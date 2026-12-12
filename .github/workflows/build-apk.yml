@@ -36,24 +36,96 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON || vars.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            printf '%s\n' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-            echo "Loaded app/google-services.json from GOOGLE_SERVICES_JSON."
-          elif [ ! -s app/google-services.json ]; then
-            FOUND_GS="$(find . -maxdepth 3 -name '*google-services*.json' -type f ! -path './app/build/*' | head -n 1 || true)"
-            if [ -n "$FOUND_GS" ]; then
-              cp "$FOUND_GS" app/google-services.json
-              echo "Copied Firebase config from $FOUND_GS to app/google-services.json."
-            fi
-          fi
-          if [ -s app/google-services.json ]; then
-            python3 -m json.tool app/google-services.json >/dev/null
-            echo "Verified app/google-services.json is valid JSON and ready for Gradle."
-            echo "### Firebase Config: Loaded and validated" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::warning::app/google-services.json is missing! Add secret GOOGLE_SERVICES_JSON or upload google-services.json into your repo, then re-run this workflow."
-            echo "### Firebase Config: Missing app/google-services.json" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          python3 - <<'PY'
+          import base64, glob, json, os, re, sys
+
+          def try_parse_firebase_json(raw_text):
+              if not raw_text:
+                  return None, "empty"
+              text = raw_text.strip()
+              # Strip accidental markdown code fences
+              if text.startswith("```"):
+                  text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
+                  text = re.sub(r"\s*```$", "", text).strip()
+              # Normalize curly quotes from mobile keyboards
+              text = text.replace("\u201c", '"').replace("\u201d", '"').replace("\u2018", "'").replace("\u2019", "'")
+              # Strip editor line numbers like "1: {"
+              if re.search(r"(?m)^\s*\d+:\s*", text):
+                  stripped = "\n".join(re.sub(r"^\s*\d+:\s?", "", line) for line in text.splitlines()).strip()
+                  if "{" in stripped:
+                      text = stripped
+
+              candidates = [text]
+              # Extract outermost {...} in case user pasted prefix like "GOOGLE_SERVICES_JSON=" or extra text
+              first_brace = text.find("{")
+              last_brace = text.rfind("}")
+              if first_brace != -1 and last_brace > first_brace:
+                  candidates.append(text[first_brace:last_brace + 1])
+
+              # Try base64 decode as fallback
+              try:
+                  decoded = base64.b64decode(re.sub(r"\s+", "", text)).decode("utf-8").strip()
+                  if decoded.startswith("{"):
+                      candidates.append(decoded)
+              except Exception:
+                  pass
+
+              last_err = "not valid JSON"
+              for cand in candidates:
+                  try:
+                      parsed = json.loads(cand)
+                      if isinstance(parsed, dict) and "project_info" in parsed and "client" in parsed:
+                          return parsed, None
+                      last_err = "JSON is missing 'project_info' or 'client' keys"
+                  except Exception as err:
+                      last_err = str(err)
+              return None, last_err
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          def write_summary(md):
+              if summary_path:
+                  with open(summary_path, "a", encoding="utf-8") as f:
+                      f.write(md + "\n")
+
+          sources = []
+          secret_val = os.environ.get("GOOGLE_SERVICES_JSON", "")
+          if secret_val.strip():
+              sources.append(("GitHub Secret GOOGLE_SERVICES_JSON", secret_val))
+
+          if os.path.isfile("app/google-services.json"):
+              sources.append(("app/google-services.json", open("app/google-services.json", "r", encoding="utf-8", errors="replace").read()))
+
+          for pattern in ["*google-services*.json", "*/*google-services*.json", "*/*/*google-services*.json"]:
+              for match in sorted(glob.glob(pattern)):
+                  if "app/build/" in match or match == "app/google-services.json":
+                      continue
+                  if os.path.isfile(match):
+                      sources.append((match, open(match, "r", encoding="utf-8", errors="replace").read()))
+
+          errors = []
+          for label, content in sources:
+              parsed, err = try_parse_firebase_json(content)
+              if parsed is not None:
+                  os.makedirs("app", exist_ok=True)
+                  with open("app/google-services.json", "w", encoding="utf-8") as f:
+                      json.dump(parsed, f, indent=2)
+                  print(f"Verified valid Firebase config loaded from: {label}")
+                  write_summary(f"### Firebase Config: Valid google-services.json loaded from `{label}`")
+                  sys.exit(0)
+              else:
+                  errors.append(f"{label}: {err} (length={len(content.strip())})")
+
+          if errors:
+              msg = "Invalid Firebase config found. Details: " + " | ".join(errors)
+              print(f"::error::{msg}")
+              write_summary(f"### Firebase Config Error\n{msg}\n\nPlease paste the full JSON starting with `{{` and ending with `}}` into the `GOOGLE_SERVICES_JSON` repository secret.")
+              sys.exit(1)
+          else:
+              msg = "app/google-services.json is missing! Add repository secret GOOGLE_SERVICES_JSON (starting with '{' and ending with '}') and re-run."
+              print(f"::error::{msg}")
+              write_summary(f"### Firebase Config Missing\n{msg}")
+              sys.exit(1)
+          PY
 
       - name: Restore registered debug keystore
         shell: bash
