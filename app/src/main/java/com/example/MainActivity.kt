@@ -154,16 +154,23 @@ private fun PredictorRoot() {
     }
 
     val auth = Firebase.auth
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    val authFlow = remember(auth) { auth.authStateFlow() }
+    val flowUser by authFlow.collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    var immediateUser by remember { mutableStateOf<FirebaseUser?>(auth.currentUser) }
+    LaunchedEffect(flowUser) {
+        immediateUser = flowUser
+    }
     var returnToAdminAfterSignIn by rememberSaveable { mutableStateOf(false) }
 
-    val user = currentUser
+    val user = flowUser ?: immediateUser ?: auth.currentUser
     if (user == null) {
         AuthScreen(
             adminLoginPending = returnToAdminAfterSignIn,
             onPrepareAdminLogin = { returnToAdminAfterSignIn = true },
             onPrepareUserLogin = { returnToAdminAfterSignIn = false },
-            onAuthSuccess = {}
+            onAuthSuccess = {
+                immediateUser = auth.currentUser
+            }
         )
     } else {
         key(user.uid) {
@@ -171,7 +178,8 @@ private fun PredictorRoot() {
                 user = user,
                 startInAdmin = returnToAdminAfterSignIn,
                 onConsumeStartInAdmin = { returnToAdminAfterSignIn = false },
-                onRequestAdminAccountSwitch = { returnToAdminAfterSignIn = true }
+                onRequestAdminAccountSwitch = { returnToAdminAfterSignIn = true },
+                onSignedOut = { immediateUser = null }
             )
         }
     }
@@ -212,7 +220,8 @@ private fun AuthenticatedPredictorApp(
     user: FirebaseUser,
     startInAdmin: Boolean,
     onConsumeStartInAdmin: () -> Unit,
-    onRequestAdminAccountSwitch: () -> Unit
+    onRequestAdminAccountSwitch: () -> Unit,
+    onSignedOut: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -276,12 +285,20 @@ private fun AuthenticatedPredictorApp(
     }
 
     val performSignOut: () -> Unit = {
-        signOutUser(credentialManager = credentialManager, scope = scope)
+        signOutUser(
+            credentialManager = credentialManager,
+            scope = scope,
+            onSignOutComplete = onSignedOut
+        )
     }
 
     val performAdminAccountSwitch: () -> Unit = {
         onRequestAdminAccountSwitch()
-        signOutUser(credentialManager = credentialManager, scope = scope)
+        signOutUser(
+            credentialManager = credentialManager,
+            scope = scope,
+            onSignOutComplete = onSignedOut
+        )
     }
 
     AnimatedContent(

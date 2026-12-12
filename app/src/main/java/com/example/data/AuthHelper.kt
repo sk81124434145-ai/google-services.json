@@ -3,7 +3,11 @@ package com.example.data
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
+import java.security.MessageDigest
+import java.util.Locale
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -102,13 +106,46 @@ fun attemptAutoSignIn(
     }
 }
 
+private const val EXPECTED_FIREBASE_SHA1 = "A6:EF:D2:75:A7:50:7C:C6:0C:2D:5C:87:B3:E3:5E:20:B5:70:03:3E"
+
+@Suppress("DEPRECATION")
+fun getAppSigningSha1(context: Context): String? {
+    return try {
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val info = context.packageManager.getPackageInfo(
+                context.packageName,
+                PackageManager.GET_SIGNING_CERTIFICATES
+            )
+            val signingInfo = info.signingInfo ?: return null
+            if (signingInfo.hasMultipleSigners()) {
+                signingInfo.apkContentsSigners
+            } else {
+                signingInfo.signingCertificateHistory
+            }
+        } else {
+            val info = context.packageManager.getPackageInfo(
+                context.packageName,
+                PackageManager.GET_SIGNATURES
+            )
+            info.signatures
+        }
+        val certBytes = signatures?.firstOrNull()?.toByteArray() ?: return null
+        val digest = MessageDigest.getInstance("SHA-1").digest(certBytes)
+        digest.joinToString(":") { byte ->
+            String.format(Locale.US, "%02X", byte)
+        }
+    } catch (_: Exception) {
+        null
+    }
+}
+
 fun onGoogleSignInClicked(
     context: Context,
     credentialManager: CredentialManager,
     onAuthSuccess: () -> Unit,
     onAuthError: (String) -> Unit,
     scope: CoroutineScope,
-    onAuthCancelled: () -> Unit = {}
+    onAuthCancelled: (String?) -> Unit = {}
 ) {
     val activity = context.findActivity() ?: run {
         onAuthError("Unable to launch Google Sign-In without an Activity context")
@@ -133,8 +170,14 @@ fun onGoogleSignInClicked(
                 onAuthError("Unexpected credential type received")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            val currentSha1 = getAppSigningSha1(context)
+            Log.w("Auth", "Google Sign-In flow cancelled or dismissed (APK SHA-1=$currentSha1): ${e.message}", e)
+            val diagnostic = if (currentSha1 != null && !currentSha1.equals(EXPECTED_FIREBASE_SHA1, ignoreCase = true)) {
+                "APK signing SHA-1 mismatch ($currentSha1). Rebuild with registered debug keystore (DEBUG_KEYSTORE_BASE64)."
+            } else {
+                "Google Sign-In was cancelled (${e.errorMessage ?: "please select a Google account to continue"})."
+            }
+            onAuthCancelled(diagnostic)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

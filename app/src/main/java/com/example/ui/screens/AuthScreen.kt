@@ -160,8 +160,9 @@ fun AuthScreen(
                                     errorMessage = msg
                                 },
                                 scope = scope,
-                                onAuthCancelled = {
+                                onAuthCancelled = { diagnostic ->
                                     isLoading = false
+                                    errorMessage = diagnostic
                                 }
                             )
                         },
@@ -195,8 +196,9 @@ fun AuthScreen(
                                     errorMessage = msg
                                 },
                                 scope = scope,
-                                onAuthCancelled = {
+                                onAuthCancelled = { diagnostic ->
                                     isAdminLoading = false
+                                    errorMessage = diagnostic
                                 }
                             )
                         },
