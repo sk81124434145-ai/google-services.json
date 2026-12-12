@@ -47,9 +47,12 @@ jobs:
             fi
           fi
           if [ -s app/google-services.json ]; then
-            echo "Verified app/google-services.json is present and ready for Gradle."
+            python3 -m json.tool app/google-services.json >/dev/null
+            echo "Verified app/google-services.json is valid JSON and ready for Gradle."
+            echo "### Firebase Config: Loaded and validated" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::app/google-services.json is missing! Add secret GOOGLE_SERVICES_JSON or upload google-services.json into your repo, then re-run this workflow."
+            echo "### Firebase Config: Missing app/google-services.json" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Restore registered debug keystore
