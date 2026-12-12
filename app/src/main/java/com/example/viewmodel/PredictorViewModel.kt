@@ -56,7 +56,8 @@ class PredictorViewModel(
     val userEmail: String?,
     val emailVerified: Boolean,
     val userDisplayName: String,
-    private val startInAdmin: Boolean = false
+    private val startInAdmin: Boolean = false,
+    private val hasPendingKeyToVerify: Boolean = false
 ) : ViewModel() {
 
     private val _destination = MutableStateFlow<AppDestination>(
@@ -184,6 +185,9 @@ class PredictorViewModel(
                 }
                 .collect { session ->
                     if (!initialRouteResolved) {
+                        if (hasPendingKeyToVerify) {
+                            return@collect
+                        }
                         initialRouteResolved = true
                         val savedKey = session?.activeKeyCode.orEmpty()
                         if (savedKey.isNotBlank()) {
@@ -227,9 +231,12 @@ class PredictorViewModel(
                 deviceSupported = telemetry.deviceSupported
             )
             _keyVerification.value = outcome
+            initialRouteResolved = true
             if (outcome is KeyVerificationOutcome.Verified) {
                 _activeKeyCode.value = outcome.accessKey.keyCode
                 _destination.value = AppDestination.WelcomeSequence
+            } else if (_destination.value == AppDestination.LoadingSession) {
+                _destination.value = AppDestination.KeyGate
             }
         }
     }

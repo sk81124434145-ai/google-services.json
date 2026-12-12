@@ -8,6 +8,7 @@
     <string name="status_device_disconnected">DEVICE DISCONNECTED</string>
     <string name="status_device_unsupported">DEVICE UNSUPPORTED</string>
     <string name="enter_key_title">ENTER KEY</string>
+    <string name="access_key_placeholder">Access Key (e.g. PRED-XXXX-XXXX)</string>
     <string name="get_key_title">GET KEY</string>
     <string name="verify_key_action">VERIFY ACCESS KEY</string>
     <string name="open_telegram_action">OPEN TELEGRAM</string>

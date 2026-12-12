@@ -161,13 +161,24 @@ private fun PredictorRoot() {
         immediateUser = flowUser
     }
     var returnToAdminAfterSignIn by rememberSaveable { mutableStateOf(false) }
+    var pendingKeyAfterSignIn by rememberSaveable { mutableStateOf<String?>(null) }
 
     val user = flowUser ?: immediateUser ?: auth.currentUser
     if (user == null) {
         AuthScreen(
             adminLoginPending = returnToAdminAfterSignIn,
-            onPrepareAdminLogin = { returnToAdminAfterSignIn = true },
-            onPrepareUserLogin = { returnToAdminAfterSignIn = false },
+            onPrepareAdminLogin = {
+                returnToAdminAfterSignIn = true
+                pendingKeyAfterSignIn = null
+            },
+            onPrepareUserLogin = {
+                returnToAdminAfterSignIn = false
+                pendingKeyAfterSignIn = null
+            },
+            onPrepareKeyLogin = { keyCode ->
+                returnToAdminAfterSignIn = false
+                pendingKeyAfterSignIn = keyCode
+            },
             onAuthSuccess = {
                 immediateUser = auth.currentUser
             }
@@ -177,9 +188,17 @@ private fun PredictorRoot() {
             AuthenticatedPredictorApp(
                 user = user,
                 startInAdmin = returnToAdminAfterSignIn,
+                pendingKeyCode = pendingKeyAfterSignIn,
                 onConsumeStartInAdmin = { returnToAdminAfterSignIn = false },
-                onRequestAdminAccountSwitch = { returnToAdminAfterSignIn = true },
-                onSignedOut = { immediateUser = null }
+                onConsumePendingKey = { pendingKeyAfterSignIn = null },
+                onRequestAdminAccountSwitch = {
+                    returnToAdminAfterSignIn = true
+                    pendingKeyAfterSignIn = null
+                },
+                onSignedOut = {
+                    immediateUser = null
+                    pendingKeyAfterSignIn = null
+                }
             )
         }
     }
@@ -219,13 +238,16 @@ private fun FirebaseConfigMissingScreen() {
 private fun AuthenticatedPredictorApp(
     user: FirebaseUser,
     startInAdmin: Boolean,
+    pendingKeyCode: String?,
     onConsumeStartInAdmin: () -> Unit,
+    onConsumePendingKey: () -> Unit,
     onRequestAdminAccountSwitch: () -> Unit,
     onSignedOut: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val initialPendingKey = remember(user.uid) { pendingKeyCode?.takeIf { it.isNotBlank() } }
 
     val viewModel: PredictorViewModel = viewModel(
         key = user.uid,
@@ -243,7 +265,8 @@ private fun AuthenticatedPredictorApp(
                     userEmail = user.email,
                     emailVerified = user.isEmailVerified,
                     userDisplayName = user.displayName ?: user.email?.substringBefore("@") ?: "Operator",
-                    startInAdmin = startInAdmin
+                    startInAdmin = startInAdmin,
+                    hasPendingKeyToVerify = initialPendingKey != null
                 )
             }
         }
@@ -274,6 +297,10 @@ private fun AuthenticatedPredictorApp(
         val loaded = withContext(Dispatchers.IO) { DeviceMonitor.readTelemetry(context) }
         telemetry = loaded
         viewModel.syncDeviceTelemetry(loaded)
+        if (initialPendingKey != null) {
+            onConsumePendingKey()
+            viewModel.verifyAccessKey(initialPendingKey, loaded)
+        }
     }
 
     val refreshTelemetry: () -> Unit = {
