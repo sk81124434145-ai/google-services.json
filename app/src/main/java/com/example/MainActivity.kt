@@ -1,0 +1,654 @@
+package com.example
+
+import android.graphics.Color as AndroidColor
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.VpnKey
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.DeviceMonitor
+import com.example.data.DeviceTelemetry
+import com.example.data.GameHistoryEntry
+import com.example.data.GameModule
+import com.example.data.KeyVerificationOutcome
+import com.example.data.PredictorRepository
+import com.example.data.UiState
+import com.example.data.authStateFlow
+import com.example.data.signOutUser
+import com.example.ui.components.JarvisHudBackground
+import com.example.ui.screens.AccessKeyGateScreen
+import com.example.ui.screens.AdminDashboardPage
+import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.DeviceConnectScreen
+import com.example.ui.screens.GameDashboardScreen
+import com.example.ui.screens.GameDetailScreen
+import com.example.ui.screens.WelcomeScreen
+import com.example.ui.theme.GlassSurface
+import com.example.ui.theme.HyperCyan
+import com.example.ui.theme.NeonBlue
+import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.PredictorTheme
+import com.example.ui.theme.StatusConnectedBlue
+import com.example.ui.theme.StatusDisconnectedRed
+import com.example.ui.theme.StatusVerifiedCyan
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.VoidDeep
+import com.example.viewmodel.AppDestination
+import com.example.viewmodel.HubTab
+import com.example.viewmodel.PredictorViewModel
+import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
+        setContent {
+            PredictorTheme {
+                PredictorRoot()
+            }
+        }
+    }
+}
+
+@Composable
+private fun PredictorRoot() {
+    val context = LocalContext.current
+    val firebaseReady = remember(context) {
+        try {
+            FirebaseApp.getApps(context).isNotEmpty() || FirebaseApp.initializeApp(context) != null
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    if (!firebaseReady) {
+        FirebaseConfigMissingScreen()
+        return
+    }
+
+    val auth = Firebase.auth
+    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    var returnToAdminAfterSignIn by rememberSaveable { mutableStateOf(false) }
+
+    val user = currentUser
+    if (user == null) {
+        AuthScreen(
+            adminLoginPending = returnToAdminAfterSignIn,
+            onPrepareAdminLogin = { returnToAdminAfterSignIn = true },
+            onPrepareUserLogin = { returnToAdminAfterSignIn = false },
+            onAuthSuccess = {}
+        )
+    } else {
+        key(user.uid) {
+            AuthenticatedPredictorApp(
+                user = user,
+                startInAdmin = returnToAdminAfterSignIn,
+                onConsumeStartInAdmin = { returnToAdminAfterSignIn = false },
+                onRequestAdminAccountSwitch = { returnToAdminAfterSignIn = true }
+            )
+        }
+    }
+}
+
+@Composable
+private fun FirebaseConfigMissingScreen() {
+    JarvisHudBackground {
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Warning,
+                contentDescription = "Firebase configuration missing",
+                tint = StatusDisconnectedRed,
+                modifier = Modifier.size(48.dp)
+            )
+            Text(
+                text = "FIREBASE CONFIG MISSING",
+                style = MaterialTheme.typography.headlineMedium,
+                color = HyperCyan
+            )
+            Text(
+                text = "This APK was compiled without app/google-services.json. Add app/google-services.json to your repository (or GitHub Secret GOOGLE_SERVICES_JSON) and rebuild the APK so Google Sign-In and Firestore can initialize.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuthenticatedPredictorApp(
+    user: FirebaseUser,
+    startInAdmin: Boolean,
+    onConsumeStartInAdmin: () -> Unit,
+    onRequestAdminAccountSwitch: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+
+    val viewModel: PredictorViewModel = viewModel(
+        key = user.uid,
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY]) {
+                    "APPLICATION_KEY missing from CreationExtras"
+                }
+                val databaseId = app.getString(R.string.firestore_database_id)
+                val db = FirebaseFirestore.getInstance(databaseId)
+                PredictorViewModel(
+                    repository = PredictorRepository(db),
+                    databaseId = databaseId,
+                    currentUserId = user.uid,
+                    userEmail = user.email,
+                    emailVerified = user.isEmailVerified,
+                    userDisplayName = user.displayName ?: user.email?.substringBefore("@") ?: "Operator",
+                    startInAdmin = startInAdmin
+                )
+            }
+        }
+    )
+
+    LaunchedEffect(startInAdmin) {
+        if (startInAdmin) {
+            onConsumeStartInAdmin()
+        }
+    }
+
+    var telemetry by remember { mutableStateOf(DeviceMonitor.initialPlaceholder()) }
+    val destination by viewModel.destination.collectAsStateWithLifecycle()
+    val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
+    val adminCheckDone by viewModel.adminCheckDone.collectAsStateWithLifecycle()
+    val activeKeyCode by viewModel.activeKeyCode.collectAsStateWithLifecycle()
+    val keyVerification by viewModel.keyVerification.collectAsStateWithLifecycle()
+    val historyState by viewModel.gameHistoryState.collectAsStateWithLifecycle()
+    val adminKeysState by viewModel.adminKeysState.collectAsStateWithLifecycle()
+    val connectedDevicesState by viewModel.connectedDevicesState.collectAsStateWithLifecycle()
+    val backendHealth by viewModel.backendHealth.collectAsStateWithLifecycle()
+    val isCheckingBackend by viewModel.isCheckingBackend.collectAsStateWithLifecycle()
+    val isAdminMutating by viewModel.isAdminMutating.collectAsStateWithLifecycle()
+    val lastGeneratedKey by viewModel.lastGeneratedKey.collectAsStateWithLifecycle()
+    val adminFeedback by viewModel.adminFeedback.collectAsStateWithLifecycle()
+
+    LaunchedEffect(user.uid) {
+        val loaded = withContext(Dispatchers.IO) { DeviceMonitor.readTelemetry(context) }
+        telemetry = loaded
+        viewModel.syncDeviceTelemetry(loaded)
+    }
+
+    val refreshTelemetry: () -> Unit = {
+        scope.launch {
+            val loaded = withContext(Dispatchers.IO) { DeviceMonitor.readTelemetry(context) }
+            telemetry = loaded
+            viewModel.syncDeviceTelemetry(loaded)
+        }
+    }
+
+    val performSignOut: () -> Unit = {
+        signOutUser(credentialManager = credentialManager, scope = scope)
+    }
+
+    val performAdminAccountSwitch: () -> Unit = {
+        onRequestAdminAccountSwitch()
+        signOutUser(credentialManager = credentialManager, scope = scope)
+    }
+
+    AnimatedContent(
+        targetState = destination,
+        transitionSpec = {
+            (fadeIn(tween(320)) + scaleIn(initialScale = 0.96f, animationSpec = tween(320)))
+                .togetherWith(fadeOut(tween(240)))
+        },
+        label = "predictor_route_transition"
+    ) { target ->
+        when (target) {
+            AppDestination.LoadingSession -> {
+                JarvisHudBackground {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        CircularProgressIndicator(color = NeonBlue)
+                        Text(
+                            text = "SYNCING HOLOGRAPHIC SESSION...",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = HyperCyan
+                        )
+                    }
+                }
+            }
+
+            AppDestination.KeyGate -> {
+                AccessKeyGateScreen(
+                    userEmail = user.email,
+                    activeKeyCode = activeKeyCode,
+                    isAdmin = isAdmin,
+                    verificationOutcome = keyVerification,
+                    onVerifyKey = { code -> viewModel.verifyAccessKey(code, telemetry) },
+                    onClearError = viewModel::clearKeyVerificationError,
+                    onOpenAdminPanel = viewModel::openStandaloneAdmin,
+                    onSignOut = performSignOut,
+                    embeddedInHub = false
+                )
+            }
+
+            AppDestination.WelcomeSequence -> {
+                WelcomeScreen(
+                    activeKeyCode = activeKeyCode,
+                    onFinished = viewModel::onWelcomeAnimationFinished
+                )
+            }
+
+            AppDestination.StandaloneAdmin -> {
+                AdminDashboardPage(
+                    userEmail = user.email,
+                    isAdmin = isAdmin,
+                    adminCheckDone = adminCheckDone,
+                    keysState = adminKeysState,
+                    connectedDevicesState = connectedDevicesState,
+                    backendHealth = backendHealth,
+                    isCheckingBackend = isCheckingBackend,
+                    isMutating = isAdminMutating,
+                    lastGeneratedKey = lastGeneratedKey,
+                    feedback = adminFeedback,
+                    onCreateKey = viewModel::createAccessKey,
+                    onExpireKey = viewModel::expireAccessKey,
+                    onRevokeKey = viewModel::revokeAccessKey,
+                    onReactivateKey = viewModel::reactivateAccessKey,
+                    onDeleteKey = viewModel::deleteAccessKey,
+                    onRevokeDevice = viewModel::revokeConnectedDevice,
+                    onRunBackendVerification = viewModel::runBackendVerification,
+                    onDismissFeedback = viewModel::dismissAdminFeedback,
+                    onAdminReauthenticate = performAdminAccountSwitch,
+                    onBack = viewModel::navigateBackFromStandaloneAdmin
+                )
+            }
+
+            is AppDestination.GameInterface -> {
+                val entries = (historyState as? UiState.Success)?.data.orEmpty()
+                GameDetailScreen(
+                    game = target.game,
+                    history = entries,
+                    onBack = viewModel::closeGameToDashboard,
+                    onRecordResult = { period, interval, outcome, digit, source, note ->
+                        viewModel.recordGameResult(
+                            game = target.game,
+                            periodCode = period,
+                            timerInterval = interval,
+                            outcome = outcome,
+                            resultNumber = digit,
+                            sourceType = source,
+                            note = note
+                        )
+                    },
+                    onDeleteEntry = viewModel::deleteGameResult
+                )
+            }
+
+            is AppDestination.MainHub -> {
+                val entries = (historyState as? UiState.Success)?.data.orEmpty()
+                MainHubScaffold(
+                    activeTab = target.tab,
+                    telemetry = telemetry,
+                    userEmail = user.email,
+                    activeKeyCode = activeKeyCode,
+                    isAdmin = isAdmin,
+                    historyEntries = entries,
+                    keyVerification = keyVerification,
+                    onSelectTab = viewModel::selectHubTab,
+                    onSelectGame = viewModel::openGame,
+                    onRefreshTelemetry = refreshTelemetry,
+                    onVerifyKey = { code -> viewModel.verifyAccessKey(code, telemetry) },
+                    onClearKeyError = viewModel::clearKeyVerificationError,
+                    onOpenAdminDashboard = viewModel::openStandaloneAdmin,
+                    onSignOut = performSignOut
+                )
+            }
+        }
+    }
+}
+
+private data class NavItemSpec(
+    val tab: HubTab,
+    val label: String,
+    val icon: ImageVector,
+    val testTag: String
+)
+
+@Composable
+private fun MainHubScaffold(
+    activeTab: HubTab,
+    telemetry: DeviceTelemetry,
+    userEmail: String?,
+    activeKeyCode: String?,
+    isAdmin: Boolean,
+    historyEntries: List<GameHistoryEntry>,
+    keyVerification: KeyVerificationOutcome,
+    onSelectTab: (HubTab) -> Unit,
+    onSelectGame: (GameModule) -> Unit,
+    onRefreshTelemetry: () -> Unit,
+    onVerifyKey: (String) -> Unit,
+    onClearKeyError: () -> Unit,
+    onOpenAdminDashboard: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    val navItems = remember {
+        listOf(
+            NavItemSpec(HubTab.GAMES, "Games", Icons.Default.Dashboard, "nav_tab_games"),
+            NavItemSpec(HubTab.DEVICE, "Device", Icons.Default.Devices, "nav_tab_device"),
+            NavItemSpec(HubTab.ACCESS_KEY, "Key", Icons.Default.VpnKey, "nav_tab_key")
+        )
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useRail = maxWidth >= 700.dp
+
+        JarvisHudBackground {
+            Scaffold(
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets.safeDrawing,
+                topBar = {
+                    PredictorTopHudBar(
+                        telemetry = telemetry,
+                        isAdmin = isAdmin,
+                        onOpenAdminPanel = onOpenAdminDashboard,
+                        onSignOut = onSignOut
+                    )
+                },
+                bottomBar = {
+                    if (!useRail) {
+                        NavigationBar(
+                            containerColor = VoidDeep.copy(alpha = 0.96f),
+                            windowInsets = WindowInsets.navigationBars
+                        ) {
+                            navItems.forEach { item ->
+                                NavigationBarItem(
+                                    selected = activeTab == item.tab,
+                                    onClick = { onSelectTab(item.tab) },
+                                    icon = { Icon(item.icon, contentDescription = item.label) },
+                                    label = { Text(item.label, style = MaterialTheme.typography.labelSmall) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = ObsidianBlack,
+                                        selectedTextColor = HyperCyan,
+                                        indicatorColor = NeonBlue,
+                                        unselectedIconColor = TextMuted,
+                                        unselectedTextColor = TextMuted
+                                    ),
+                                    modifier = Modifier.testTag(item.testTag)
+                                )
+                            }
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    if (useRail) {
+                        NavigationRail(
+                            containerColor = VoidDeep.copy(alpha = 0.96f),
+                            modifier = Modifier.fillMaxHeight()
+                        ) {
+                            navItems.forEach { item ->
+                                NavigationRailItem(
+                                    selected = activeTab == item.tab,
+                                    onClick = { onSelectTab(item.tab) },
+                                    icon = { Icon(item.icon, contentDescription = item.label) },
+                                    label = { Text(item.label, style = MaterialTheme.typography.labelSmall) },
+                                    colors = NavigationRailItemDefaults.colors(
+                                        selectedIconColor = ObsidianBlack,
+                                        selectedTextColor = HyperCyan,
+                                        indicatorColor = NeonBlue,
+                                        unselectedIconColor = TextMuted,
+                                        unselectedTextColor = TextMuted
+                                    ),
+                                    modifier = Modifier.testTag(item.testTag)
+                                )
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        when (activeTab) {
+                            HubTab.GAMES -> {
+                                GameDashboardScreen(
+                                    telemetry = telemetry,
+                                    activeKeyCode = activeKeyCode,
+                                    isAdmin = isAdmin,
+                                    historyEntries = historyEntries,
+                                    onSelectGame = onSelectGame,
+                                    onOpenDeviceTab = { onSelectTab(HubTab.DEVICE) },
+                                    onOpenAdminPanel = onOpenAdminDashboard
+                                )
+                            }
+
+                            HubTab.DEVICE -> {
+                                DeviceConnectScreen(
+                                    telemetry = telemetry,
+                                    activeKeyCode = activeKeyCode,
+                                    onRefreshTelemetry = onRefreshTelemetry
+                                )
+                            }
+
+                            HubTab.ACCESS_KEY -> {
+                                AccessKeyGateScreen(
+                                    userEmail = userEmail,
+                                    activeKeyCode = activeKeyCode,
+                                    isAdmin = isAdmin,
+                                    verificationOutcome = keyVerification,
+                                    onVerifyKey = onVerifyKey,
+                                    onClearError = onClearKeyError,
+                                    onOpenAdminPanel = onOpenAdminDashboard,
+                                    onSignOut = onSignOut,
+                                    embeddedInHub = true
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PredictorTopHudBar(
+    telemetry: DeviceTelemetry,
+    isAdmin: Boolean,
+    onOpenAdminPanel: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    val indicatorColor = if (telemetry.isHealthyAndConnected) StatusConnectedBlue else StatusDisconnectedRed
+    val adminColor = if (isAdmin) StatusVerifiedCyan else NeonBlue
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(VoidDeep.copy(alpha = 0.92f))
+            .statusBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(contentAlignment = Alignment.BottomEnd) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_predictor_skull_logo_1797042885300),
+                    contentDescription = "Predictor 5.0 Logo",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, NeonBlue, CircleShape)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(indicatorColor)
+                        .border(1.5.dp, VoidDeep, CircleShape)
+                )
+            }
+            Column {
+                Text(
+                    text = stringResource(R.string.brand_header),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = HyperCyan
+                )
+                Text(
+                    text = if (telemetry.isHealthyAndConnected) "DEVICE ONLINE" else "DEVICE OFFLINE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = indicatorColor
+                )
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (isAdmin) {
+                Surface(
+                    onClick = onOpenAdminPanel,
+                    shape = RoundedCornerShape(12.dp),
+                    color = adminColor.copy(alpha = 0.14f),
+                    border = BorderStroke(1.2.dp, adminColor.copy(alpha = 0.8f)),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("top_bar_admin_panel_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AdminPanelSettings,
+                            contentDescription = null,
+                            tint = adminColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.admin_panel_title),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = HyperCyan
+                        )
+                    }
+                }
+            }
+
+            IconButton(
+                onClick = onSignOut,
+                modifier = Modifier.testTag("top_bar_sign_out_button")
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                    contentDescription = "Sign Out",
+                    tint = TextSecondary
+                )
+            }
+        }
+    }
+}

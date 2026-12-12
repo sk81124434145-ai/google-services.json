@@ -1,0 +1,188 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized administrator directory entry controlling access to the Admin Panel and key management.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email of the administrator."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the administrator."
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of the administrator who granted this entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["email", "displayName", "grantedBy", "createdAt"]
+    },
+    "AccessKey": {
+      "title": "AccessKey",
+      "description": "Access key created and managed by an administrator, verified by users via backend lookup.",
+      "type": "object",
+      "properties": {
+        "keyCode": {
+          "type": "string",
+          "description": "Normalized uppercase access key code matching the document ID."
+        },
+        "label": {
+          "type": "string",
+          "description": "Optional descriptive label or recipient tag assigned by the administrator."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "EXPIRED", "REVOKED"],
+          "description": "Current lifecycle status of the access key."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore Timestamp when the access key expires."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the administrator who generated the key."
+        },
+        "claimedByUid": {
+          "type": "string",
+          "description": "Optional UID of the user who verified and activated this key."
+        },
+        "claimedDeviceName": {
+          "type": "string",
+          "description": "Optional connected device model name recorded when verified."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["keyCode", "status", "expiresAt", "createdBy", "createdAt", "updatedAt"]
+    },
+    "UserSession": {
+      "title": "UserSession",
+      "description": "Per-user verified access key state and connected device telemetry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "activeKeyCode": {
+          "type": "string",
+          "description": "Currently verified access key code for this user."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Connected Android device manufacturer and model."
+        },
+        "deviceSupported": {
+          "type": "boolean",
+          "description": "Whether the connected device meets supported telemetry requirements."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "deviceName", "deviceSupported", "createdAt", "updatedAt"]
+    },
+    "GameHistoryEntry": {
+      "title": "GameHistoryEntry",
+      "description": "Clearly labeled sample or manually supplied Big/Small round entry for a Predictor 5.0 game module.",
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "enum": [
+            "jalwa_game",
+            "big_mumbai",
+            "raxi_win",
+            "tera_l_game",
+            "dm_play",
+            "yono_game",
+            "dragon_tiger",
+            "bingo"
+          ],
+          "description": "Identifier of the game module."
+        },
+        "periodCode": {
+          "type": "string",
+          "description": "Round/period code label."
+        },
+        "timerSeconds": {
+          "type": "integer",
+          "enum": [30, 60, 120],
+          "description": "Selected timer interval in seconds (30, 60, or 120)."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["BIG", "SMALL"],
+          "description": "Result classification (BIG or SMALL)."
+        },
+        "resultNumber": {
+          "type": "integer",
+          "description": "Result digit from 0 to 9."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["SAMPLE", "MANUAL"],
+          "description": "Explicitly indicates whether the result is a sample simulation or manually supplied."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional user note for the entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["gameId", "periodCode", "timerSeconds", "outcome", "resultNumber", "sourceType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized administrator registry."
+    },
+    "/access_keys/{keyCode}": {
+      "schema": { "$ref": "#/entities/AccessKey" },
+      "description": "Backend access keys created by administrators and verified by users."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSession" },
+      "description": "User session records storing active verified key and connected device info."
+    },
+    "/users/{userId}/game_history/{entryId}": {
+      "schema": { "$ref": "#/entities/GameHistoryEntry" },
+      "description": "Per-user sample or manually supplied game history entries."
+    }
+  }
+}

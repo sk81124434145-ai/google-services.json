@@ -1,0 +1,6 @@
+{
+  "name": "Predictor 5.0",
+  "description": "Futuristic JARVIS-inspired 3D Android app with holographic dashboard, access key verification, device status monitor, and secure admin key management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

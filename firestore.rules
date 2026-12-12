@@ -1,0 +1,184 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Security Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Strict single-owner server-side admin lock: ONLY the owner's verified Google account is permitted.
+    function isAdmin() {
+      return isSignedIn() &&
+        'email_verified' in request.auth.token &&
+        'email' in request.auth.token &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'sk81124434145@gmail.com';
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'displayName', 'grantedBy', 'createdAt']) &&
+             data.keys().hasOnly(['email', 'displayName', 'grantedBy', 'createdAt']) &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAccessKey(data) {
+      return data.keys().hasAll(['keyCode', 'status', 'expiresAt', 'createdBy', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['keyCode', 'label', 'status', 'expiresAt', 'createdBy', 'claimedByUid', 'claimedDeviceName', 'createdAt', 'updatedAt']) &&
+             data.keyCode is string && data.keyCode.size() >= 6 && data.keyCode.size() <= 40 &&
+             data.keyCode.matches('^[A-Z0-9\\-]+$') &&
+             (!('label' in data) || (data.label is string && data.label.size() <= 80)) &&
+             data.status is string && data.status in ['ACTIVE', 'EXPIRED', 'REVOKED'] &&
+             data.expiresAt is timestamp &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             (!('claimedByUid' in data) || (data.claimedByUid is string && data.claimedByUid.size() <= 128)) &&
+             (!('claimedDeviceName' in data) || (data.claimedDeviceName is string && data.claimedDeviceName.size() <= 100)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserSession(data, userId) {
+      return data.keys().hasAll(['userId', 'displayName', 'deviceName', 'deviceSupported', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'displayName', 'activeKeyCode', 'deviceName', 'deviceSupported', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('activeKeyCode' in data) || (data.activeKeyCode is string && data.activeKeyCode.size() <= 40)) &&
+             data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 100 &&
+             data.deviceSupported is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGameHistoryEntry(data) {
+      return data.keys().hasAll(['gameId', 'periodCode', 'timerSeconds', 'outcome', 'resultNumber', 'sourceType', 'createdAt']) &&
+             data.keys().hasOnly(['gameId', 'periodCode', 'timerSeconds', 'outcome', 'resultNumber', 'sourceType', 'note', 'createdAt']) &&
+             data.gameId is string && data.gameId in ['jalwa_game', 'big_mumbai', 'raxi_win', 'tera_l_game', 'dm_play', 'yono_game', 'dragon_tiger', 'bingo'] &&
+             data.periodCode is string && data.periodCode.size() >= 1 && data.periodCode.size() <= 40 &&
+             data.timerSeconds is int && data.timerSeconds in [30, 60, 120] &&
+             data.outcome is string && data.outcome in ['BIG', 'SMALL'] &&
+             data.resultNumber is int && data.resultNumber >= 0 && data.resultNumber <= 9 &&
+             data.sourceType is string && data.sourceType in ['SAMPLE', 'MANUAL'] &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 120)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- Collection: /admins/{adminUid} ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(adminUid) &&
+                       isValidAdminRecord(incoming()) &&
+                       incoming().grantedBy == request.auth.uid;
+      allow update: if isAdmin() &&
+                       isValidId(adminUid) &&
+                       isValidAdminRecord(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().grantedBy == existing().grantedBy &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName']);
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // --- Collection: /access_keys/{keyCode} ---
+    match /access_keys/{keyCode} {
+      // Signed-in users can verify a specific key by exact ID, but CANNOT enumerate/list keys.
+      allow get: if isSignedIn() && isValidId(keyCode);
+      allow list: if isAdmin();
+
+      // Only administrators can create access keys.
+      allow create: if isAdmin() &&
+                       isValidId(keyCode) &&
+                       isValidAccessKey(incoming()) &&
+                       incoming().keyCode == keyCode &&
+                       incoming().createdBy == request.auth.uid;
+
+      // Action-based update: Admin management OR signed-in user claiming an active, unexpired key.
+      allow update: if isSignedIn() &&
+                       isValidId(keyCode) &&
+                       isValidAccessKey(incoming()) &&
+                       incoming().keyCode == existing().keyCode &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Admin modifies status, expiry, label, or clears claim
+                         (isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'expiresAt', 'label', 'claimedByUid', 'claimedDeviceName', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 2: Normal user verifies/claims an ACTIVE, unexpired, unclaimed (or self-claimed) key
+                         (existing().status == 'ACTIVE' &&
+                           existing().expiresAt > request.time &&
+                           (!('claimedByUid' in existing()) || existing().claimedByUid == '' || existing().claimedByUid == request.auth.uid) &&
+                           incoming().claimedByUid == request.auth.uid &&
+                           incoming().status == existing().status &&
+                           incoming().expiresAt == existing().expiresAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['claimedByUid', 'claimedDeviceName', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(keyCode);
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserSession(incoming(), userId);
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserSession(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'displayName', 'activeKeyCode', 'deviceName', 'deviceSupported', 'updatedAt'
+                           ])
+                         ) ||
+                         (isOwner(userId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'displayName', 'activeKeyCode', 'deviceName', 'deviceSupported', 'updatedAt'
+                           ])
+                         )
+                       );
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Subcollection: /users/{userId}/game_history/{entryId} ---
+      match /game_history/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidGameHistoryEntry(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+    }
+  }
+}
