@@ -106,6 +106,27 @@ object DemoPeriodClock {
             interval = interval
         )
     }
+
+    /**
+     * Deterministic 32-bit hash shared identically with web/index.html so the
+     * Android app and standalone WinGo Demo Website produce the exact same
+     * simulated digit (0-9), BIG/SMALL, and Color for every Period ID.
+     */
+    fun syncedDemoDigitForPeriod(periodId: String): Int {
+        val input = "PRED5_DEMO_SYNC:$periodId"
+        var h = 0x811c9dc5.toInt()
+        for (ch in input) {
+            h = h xor (ch.code and 0xFF)
+            h *= 0x01000193
+        }
+        h = h xor (h ushr 16)
+        h *= 0x7feb352d
+        h = h xor (h ushr 15)
+        h *= 0x846ca68b.toInt()
+        h = h xor (h ushr 16)
+        val unsigned = h.toLong() and 0xFFFFFFFFL
+        return (unsigned % 10L).toInt()
+    }
 }
 
 @Composable

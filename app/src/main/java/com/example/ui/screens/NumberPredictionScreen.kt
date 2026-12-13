@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.TimerInterval
+import com.example.ui.components.DemoPeriodClock
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.NeonButton3D
 import com.example.ui.components.PeriodSystemHudCard
@@ -92,6 +93,10 @@ fun NumberPredictionScreen(
     var savedBanner by remember { mutableStateOf<String?>(null) }
 
     val periodState = rememberDemoPeriodState(selectedInterval)
+    androidx.compose.runtime.LaunchedEffect(periodState.currentPeriodId) {
+        currentDemoDigit = DemoPeriodClock.syncedDemoDigitForPeriod(periodState.currentPeriodId)
+        lastSimulatedPeriod = periodState.currentPeriodId
+    }
     val recentDemoEntries = remember(historyEntries) { historyEntries.take(10) }
 
     val primaryColor = numberAccentColor(currentDemoDigit)
@@ -259,7 +264,7 @@ fun NumberPredictionScreen(
                             icon = Icons.Default.Casino,
                             accentColor = NeonGreen,
                             onClick = {
-                                currentDemoDigit = demoNumberRandom.nextInt(10)
+                                currentDemoDigit = DemoPeriodClock.syncedDemoDigitForPeriod(periodState.currentPeriodId)
                                 lastSimulatedPeriod = periodState.currentPeriodId
                                 savedBanner = null
                             },

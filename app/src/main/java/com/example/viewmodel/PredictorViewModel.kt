@@ -44,7 +44,6 @@ sealed interface AppDestination {
     data object WelcomeSequence : AppDestination
     data class MainHub(val tab: HubTab = HubTab.HOME) : AppDestination
     data class GameInterface(val game: GameModule) : AppDestination
-    data object WinGoSimulator : AppDestination
     data object StandaloneAdmin : AppDestination
 }
 
@@ -393,10 +392,6 @@ class PredictorViewModel(
 
     fun openGame(game: GameModule) {
         _destination.value = AppDestination.GameInterface(game)
-    }
-
-    fun openWinGoSimulator() {
-        _destination.value = AppDestination.WinGoSimulator
     }
 
     fun closeGameToDashboard() {

@@ -78,15 +78,13 @@ data class InstantTapPrediction(
     val rollNonce: Int
 )
 
-private val instantPredictionRng = SecureRandom()
-
 fun generateInstantPrediction(
     game: GameModule,
     periodCode: String,
     interval: TimerInterval,
     nonce: Int
 ): InstantTapPrediction {
-    val digit = instantPredictionRng.nextInt(10)
+    val digit = DemoPeriodClock.syncedDemoDigitForPeriod(periodCode)
     val outcome = if (digit >= 5) "BIG" else "SMALL"
     val colorLabel = when (digit) {
         0 -> "RED + VIOLET"

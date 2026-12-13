@@ -772,11 +772,11 @@
     <div class="top-bar">
       <div class="brand-block">
         <div class="brand-title">PREDICTOR 5.0 • WINGO</div>
-        <div class="brand-sub">DEMO PRACTICE SIMULATOR • VIRTUAL COINS</div>
+        <div class="brand-sub">SYNCED WITH APP CLOCK • DEMO VIRTUAL COINS</div>
       </div>
       <div class="api-pill">
         <span class="blink-dot"></span>
-        <span>API ONLINE</span>
+        <span>SYNC ONLINE</span>
       </div>
     </div>
 
@@ -784,7 +784,7 @@
     <div class="wallet-card">
       <div class="wallet-top">
         <span class="balance-label">Virtual Demo Balance</span>
-        <span class="demo-chip">DEMO MODE ONLY</span>
+        <span class="demo-chip">DEMO MODE • VIRTUAL COINS</span>
       </div>
       <div class="wallet-balance-row">
         <div>
@@ -798,7 +798,7 @@
       </div>
     </div>
 
-    <!-- Timer Mode Tabs -->
+    <!-- Timer Mode Tabs (Matched with PREDICTOR 5.0 App: 30S / 1 MIN / 2 MIN) -->
     <div class="mode-tabs">
       <button class="mode-tab active" data-sec="30" onclick="selectMode(30, this)">
         <span>WinGo</span>
@@ -808,9 +808,9 @@
         <span>WinGo</span>
         <span class="small">1 Min</span>
       </button>
-      <button class="mode-tab" data-sec="180" onclick="selectMode(180, this)">
+      <button class="mode-tab" data-sec="120" onclick="selectMode(120, this)">
         <span>WinGo</span>
-        <span class="small">3 Min</span>
+        <span class="small">2 Min</span>
       </button>
     </div>
 
@@ -908,7 +908,7 @@
     </div>
 
     <div class="disclaimer">
-      <strong>DEMO PRACTICE SIMULATOR ONLY:</strong> All results are randomly simulated for entertainment and UI practice. Uses virtual Demo Coins only — no real money, no deposits, no withdrawals, and no financial betting.
+      <strong>DEMO PRACTICE SIMULATOR ONLY:</strong> Results are synchronized with the PREDICTOR 5.0 companion demo clock for UI practice and entertainment. Uses virtual Demo Coins only — no real money, no deposits, no withdrawals, and no financial betting.
     </div>
   </div>
 
@@ -959,8 +959,8 @@
       pendingPick: null,
       activeEntries: [],
       myEntries: [],
-      historyByMode: { 30: [], 60: [], 180: [] },
-      lastResolvedPeriod: { 30: "", 60: "", 180: "" }
+      historyByMode: { 30: [], 60: [], 120: [] },
+      lastResolvedPeriod: { 30: "", 60: "", 120: "" }
     };
 
     try {
@@ -985,11 +985,11 @@
       const secInDay = nowSec % 86400;
       const roundIdx = Math.floor(secInDay / intervalSec) + 1 + offsetRounds;
       const remaining = intervalSec - (secInDay % intervalSec);
-      const d = new Date();
+      const d = new Date(nowSec * 1000);
       const yyyy = d.getUTCFullYear();
       const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
       const dd = String(d.getUTCDate()).padStart(2, "0");
-      const codePrefix = intervalSec === 30 ? "30" : intervalSec === 60 ? "01" : "03";
+      const codePrefix = intervalSec === 30 ? "30" : intervalSec === 60 ? "60" : "12";
       const seq = String(Math.max(1, roundIdx)).padStart(4, "0");
       return {
         periodId: `${yyyy}${mm}${dd}${codePrefix}${seq}`,
@@ -1009,18 +1009,28 @@
       return n % 2 === 1 ? "ball-green" : "ball-red";
     }
 
-    function randomDigit() {
-      const arr = new Uint32Array(1);
-      crypto.getRandomValues(arr);
-      return arr[0] % 10;
+    // Exact bit-for-bit match with DemoPeriodClock.syncedDemoDigitForPeriod() in PREDICTOR 5.0 Android App
+    function syncedDemoDigitForPeriod(periodId) {
+      const input = "PRED5_DEMO_SYNC:" + periodId;
+      let h = 0x811c9dc5 | 0;
+      for (let i = 0; i < input.length; i++) {
+        h = h ^ (input.charCodeAt(i) & 0xff);
+        h = Math.imul(h, 0x01000193);
+      }
+      h = h ^ (h >>> 16);
+      h = Math.imul(h, 0x7feb352d);
+      h = h ^ (h >>> 15);
+      h = Math.imul(h, 0x846ca68b | 0);
+      h = h ^ (h >>> 16);
+      return (h >>> 0) % 10;
     }
 
     function seedInitialHistory() {
-      [30, 60, 180].forEach(sec => {
+      [30, 60, 120].forEach(sec => {
         const list = [];
         for (let i = 1; i <= 12; i++) {
           const p = computePeriodInfo(sec, -i);
-          const digit = randomDigit();
+          const digit = syncedDemoDigitForPeriod(p.periodId);
           list.push({
             periodId: p.periodId,
             digit,
@@ -1080,17 +1090,20 @@
       }
     }
 
-    function evaluateRound(modeSec, periodId) {
-      const digit = randomDigit();
+    function evaluateRound(modeSec, periodId, forcePopup = false) {
+      const digit = syncedDemoDigitForPeriod(periodId);
       const size = digit >= 5 ? "BIG" : "SMALL";
       const colors = digitColors(digit);
       const record = { periodId, digit, size, colors };
 
-      state.historyByMode[modeSec].unshift(record);
-      state.historyByMode[modeSec] = state.historyByMode[modeSec].slice(0, 25);
+      const existingIdx = state.historyByMode[modeSec].findIndex(r => r.periodId === periodId);
+      if (existingIdx === -1) {
+        state.historyByMode[modeSec].unshift(record);
+        state.historyByMode[modeSec] = state.historyByMode[modeSec].slice(0, 25);
+      }
 
-      const matchedEntries = state.activeEntries.filter(e => e.modeSeconds === modeSec);
-      state.activeEntries = state.activeEntries.filter(e => e.modeSeconds !== modeSec);
+      const matchedEntries = state.activeEntries.filter(e => e.modeSeconds === modeSec && e.periodId === periodId);
+      state.activeEntries = state.activeEntries.filter(e => !(e.modeSeconds === modeSec && e.periodId === periodId));
 
       let totalWon = 0;
       let totalStaked = 0;
@@ -1122,7 +1135,7 @@
       renderBalance();
       renderHistory();
 
-      if (matchedEntries.length > 0 && modeSec === state.modeSeconds) {
+      if ((matchedEntries.length > 0 || forcePopup) && modeSec === state.modeSeconds) {
         showResultPopup(record, totalWon, totalStaked);
       }
     }
@@ -1136,15 +1149,23 @@
       const coins = document.getElementById("resultCoins");
       const meta = document.getElementById("resultMeta");
 
+      const hasStake = totalStaked > 0;
       const isWin = totalWon > 0;
-      box.className = "result-box" + (isWin ? "" : " miss");
-      badge.textContent = isWin ? "CONGRATULATIONS! DEMO WIN" : "ROUND COMPLETED";
-      badge.style.color = isWin ? "#22c55e" : "#f87171";
+      box.className = "result-box" + (!hasStake || isWin ? "" : " miss");
+      if (!hasStake) {
+        badge.textContent = "SYNCED DEMO RESULT";
+        badge.style.color = "#22d3ee";
+        coins.textContent = "Matched With App Clock";
+        coins.style.color = "#22d3ee";
+      } else {
+        badge.textContent = isWin ? "CONGRATULATIONS! DEMO WIN" : "ROUND COMPLETED";
+        badge.style.color = isWin ? "#22c55e" : "#f87171";
+        coins.textContent = isWin ? `+${totalWon.toLocaleString()} Demo Coins` : `-${totalStaked.toLocaleString()} Demo Coins`;
+        coins.style.color = isWin ? "#fbbf24" : "#f87171";
+      }
       orb.className = "result-orb " + ballClass(record.digit);
       orb.textContent = record.digit;
       summary.textContent = `${record.size} • ${record.colors.join(" + ")}`;
-      coins.textContent = isWin ? `+${totalWon.toLocaleString()} Demo Coins` : `-${totalStaked.toLocaleString()} Demo Coins`;
-      coins.style.color = isWin ? "#fbbf24" : "#f87171";
       meta.textContent = `Period ${record.periodId} • Virtual Demo Mode`;
       modal.classList.add("open");
     }
@@ -1155,14 +1176,14 @@
 
     function resolveInstantDemoRound() {
       const p = computePeriodInfo(state.modeSeconds, 0);
-      evaluateRound(state.modeSeconds, `${p.periodId}-R`);
+      evaluateRound(state.modeSeconds, p.periodId, true);
     }
 
     function selectMode(sec, btn) {
       state.modeSeconds = sec;
       document.querySelectorAll(".mode-tab").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
-      document.getElementById("modeLabel").textContent = sec === 30 ? "30S" : sec === 60 ? "1 MIN" : "3 MIN";
+      document.getElementById("modeLabel").textContent = sec === 30 ? "30S" : sec === 60 ? "1 MIN" : "2 MIN";
       renderBalance();
       renderHistory();
       tickClock();
@@ -1239,7 +1260,7 @@
     }
 
     function tickClock() {
-      [30, 60, 180].forEach(sec => {
+      [30, 60, 120].forEach(sec => {
         const info = computePeriodInfo(sec, 0);
         if (state.lastResolvedPeriod[sec] && state.lastResolvedPeriod[sec] !== info.periodId) {
           evaluateRound(sec, state.lastResolvedPeriod[sec]);

@@ -63,6 +63,7 @@ import com.example.data.GameModule
 import com.example.data.PlatformCategory
 import com.example.data.TimerInterval
 import com.example.ui.components.BlinkingApiOnlineBadge
+import com.example.ui.components.DemoPeriodClock
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.InstantPredictionResultDialog
 import com.example.ui.components.InstantTapPrediction
@@ -103,7 +104,6 @@ fun GameDashboardScreen(
     isAdmin: Boolean,
     historyEntries: List<GameHistoryEntry>,
     onSelectGame: (GameModule) -> Unit,
-    onOpenWinGoSimulator: () -> Unit,
     onRecordResult: (
         game: GameModule,
         periodCode: String,
@@ -128,9 +128,10 @@ fun GameDashboardScreen(
 
     val triggerInstantResult: (GameModule, TimerInterval) -> Unit = { game, interval ->
         rollNonce += 1
+        val livePeriodId = DemoPeriodClock.compute(interval).currentPeriodId
         val next = generateInstantPrediction(
             game = game,
-            periodCode = periodState.currentPeriodId,
+            periodCode = livePeriodId,
             interval = interval,
             nonce = rollNonce
         )
@@ -234,17 +235,6 @@ fun GameDashboardScreen(
                             .testTag("dashboard_quick_big_small_tile")
                     )
                 }
-
-                QuickCommandTile(
-                    title = "WINGO DEMO SIMULATOR",
-                    subtitle = "Virtual Demo Coins • 0–9 Balls • Green/Violet/Red • Big/Small",
-                    icon = Icons.Default.SportsEsports,
-                    accent = HyperCyan,
-                    onClick = onOpenWinGoSimulator,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("dashboard_quick_wingo_demo_tile")
-                )
 
                 if (isAdmin) {
                     Row(

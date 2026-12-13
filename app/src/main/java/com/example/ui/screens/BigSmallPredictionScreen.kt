@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.TimerInterval
+import com.example.ui.components.DemoPeriodClock
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.NeonButton3D
 import com.example.ui.components.PeriodSystemHudCard
@@ -88,6 +89,10 @@ fun BigSmallPredictionScreen(
     var feedback by remember { mutableStateOf<String?>(null) }
 
     val periodState = rememberDemoPeriodState(selectedInterval)
+    androidx.compose.runtime.LaunchedEffect(periodState.currentPeriodId) {
+        simulatedDigit = DemoPeriodClock.syncedDemoDigitForPeriod(periodState.currentPeriodId)
+        lastPeriod = periodState.currentPeriodId
+    }
     val isBig = simulatedDigit >= 5
     val outcomeText = if (isBig) "BIG" else "SMALL"
     val recentEntries = remember(historyEntries) { historyEntries.take(12) }
@@ -270,7 +275,7 @@ fun BigSmallPredictionScreen(
                             icon = Icons.Default.Casino,
                             accentColor = NeonBlue,
                             onClick = {
-                                simulatedDigit = demoBigSmallRandom.nextInt(10)
+                                simulatedDigit = DemoPeriodClock.syncedDemoDigitForPeriod(periodState.currentPeriodId)
                                 lastPeriod = periodState.currentPeriodId
                                 feedback = null
                             },
