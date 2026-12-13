@@ -60,10 +60,13 @@ import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.PlatformCategory
 import com.example.data.TimerInterval
+import com.example.ui.components.BlinkingApiOnlineBadge
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.PeriodSystemHudCard
+import com.example.ui.components.PredictorShowcaseFooterCard
 import com.example.ui.components.SkullHologramCore
 import com.example.ui.components.StatusBadgePill
+import com.example.ui.components.TelegramSupportSectionCard
 import com.example.ui.components.UniqueGameEmblem
 import com.example.ui.components.rememberDemoPeriodState
 import com.example.ui.theme.GlassOutline
@@ -158,7 +161,7 @@ fun GameDashboardScreen(
                 ) {
                     QuickCommandTile(
                         title = "NUMBERS 0–9",
-                        subtitle = "Color Demo",
+                        subtitle = "Color Engine",
                         icon = Icons.Default.Numbers,
                         accent = NeonGreen,
                         onClick = onOpenNumbersTab,
@@ -184,7 +187,7 @@ fun GameDashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         QuickCommandTile(
-                            title = "DEMO HISTORY",
+                            title = "ROUND HISTORY",
                             subtitle = "${historyEntries.size} Records",
                             icon = Icons.Default.History,
                             accent = NeonBlue,
@@ -287,12 +290,12 @@ fun GameDashboardScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "NO LOGGED DEMO PLATFORMS YET",
+                            text = "NO LOGGED PLATFORMS YET",
                             style = MaterialTheme.typography.titleSmall,
                             color = HyperCyan
                         )
                         Text(
-                            text = "Open any platform card or use Number / Big Small demo mode to save simulated rounds.",
+                            text = "Open any platform card or use Number / Big Small panels to save simulated rounds.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -310,7 +313,14 @@ fun GameDashboardScreen(
             }
         }
 
-        // 6. Demo Transparency Disclaimer
+        // 6. Dedicated Official Telegram Support Section (@lAnimeshTrader)
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            TelegramSupportSectionCard(
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+
+        // 7. Responsible Simulation Footer
         item(span = { GridItemSpan(maxLineSpan) }) {
             Surface(
                 shape = RoundedCornerShape(14.dp),
@@ -318,7 +328,7 @@ fun GameDashboardScreen(
                 border = BorderStroke(1.dp, GlassOutline.copy(alpha = 0.5f)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 14.dp)
+                    .padding(top = 2.dp)
             ) {
                 Text(
                     text = stringResource(R.string.sample_disclaimer),
@@ -327,6 +337,13 @@ fun GameDashboardScreen(
                     modifier = Modifier.padding(12.dp)
                 )
             }
+        }
+
+        // 8. PREDICTOR 5.0 Showcase & Features Banner (Bottom of Dashboard)
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            PredictorShowcaseFooterCard(
+                modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
+            )
         }
     }
 }
@@ -378,11 +395,7 @@ private fun CommandCenterHeroCard(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        StatusBadgePill(
-                            label = if (telemetry.isHealthyAndConnected) "SYSTEM ONLINE • DEMO" else "OFFLINE MODE",
-                            color = deviceColor,
-                            icon = Icons.Default.VerifiedUser
-                        )
+                        BlinkingApiOnlineBadge(online = telemetry.networkConnected)
                         Text(
                             text = "PREDICTOR 5.0",
                             style = MaterialTheme.typography.headlineMedium,
@@ -410,8 +423,8 @@ private fun CommandCenterHeroCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     HeroMetric(label = "PLATFORMS", value = "14", accent = NeonGreen)
-                    HeroMetric(label = "DEMO LOGS", value = totalLogs.toString(), accent = NeonBlue)
-                    HeroMetric(label = "MODE", value = "SIM", accent = NeonPurple)
+                    HeroMetric(label = "LOGS", value = totalLogs.toString(), accent = NeonBlue)
+                    HeroMetric(label = "API", value = if (telemetry.networkConnected) "LIVE" else "OFF", accent = NeonGreen)
                     HeroMetric(
                         label = "NETWORK",
                         value = telemetry.networkTypeLabel.uppercase().take(6),
@@ -579,7 +592,7 @@ private fun GameModuleCard3D(
                 val badgeText = when {
                     latestEntry != null -> "${latestEntry.outcome} • #${latestEntry.resultNumber}"
                     loggedCount > 0 -> "$loggedCount LOGS"
-                    else -> "DEMO READY"
+                    else -> "READY"
                 }
                 val badgeColor = when (latestEntry?.outcome) {
                     "BIG" -> NeonGreen

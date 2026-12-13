@@ -22,9 +22,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.VpnKey
@@ -52,11 +52,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.KeyVerificationOutcome
+import com.example.ui.components.BlinkingApiOnlineBadge
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.JarvisHudBackground
 import com.example.ui.components.NeonButton3D
 import com.example.ui.components.SkullHologramCore
-import com.example.ui.components.StatusBadgePill
+import com.example.ui.components.TelegramSupportSectionCard
 import com.example.ui.theme.GlassOutline
 import com.example.ui.theme.GlassSurface
 import com.example.ui.theme.HyperCyan
@@ -100,10 +101,7 @@ fun AccessKeyGateScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    StatusBadgePill(
-                        label = userEmail?.take(20) ?: "SIGNED IN",
-                        color = NeonBlue
-                    )
+                    BlinkingApiOnlineBadge(online = true, compact = true)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -282,12 +280,33 @@ fun AccessKeyGateScreen(
                     )
 
                     if (verificationOutcome is KeyVerificationOutcome.Denied) {
-                        Text(
-                            text = verificationOutcome.reason,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = StatusDisconnectedRed,
-                            modifier = Modifier.testTag("key_error_text")
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = StatusDisconnectedRed.copy(alpha = 0.16f),
+                            border = BorderStroke(1.2.dp, StatusDisconnectedRed.copy(alpha = 0.85f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ErrorOutline,
+                                    contentDescription = "Key Error",
+                                    tint = StatusDisconnectedRed,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Text(
+                                    text = verificationOutcome.reason,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = StatusDisconnectedRed,
+                                    modifier = Modifier.testTag("key_error_text")
+                                )
+                            }
+                        }
                     }
 
                     NeonButton3D(
@@ -303,56 +322,8 @@ fun AccessKeyGateScreen(
                 }
             }
 
-            // SECTION 2: GET KEY (TELEGRAM)
-            Glass3DCard(
-                modifier = Modifier.fillMaxWidth(),
-                accentColor = HyperCyan
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Send,
-                            contentDescription = null,
-                            tint = HyperCyan,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Column {
-                            Text(
-                                text = stringResource(R.string.get_key_title),
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = HyperCyan
-                            )
-                            Text(
-                                text = "Official key provider on Telegram: @lAnimeshTrader",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TextSecondary
-                            )
-                        }
-                    }
-
-                    NeonButton3D(
-                        text = stringResource(R.string.open_telegram_action),
-                        icon = Icons.AutoMirrored.Filled.Send,
-                        filled = false,
-                        accentColor = HyperCyan,
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(telegramUrl))
-                            context.startActivity(intent)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("get_key_telegram_button")
-                    )
-                }
-            }
+            // SECTION 2: DEDICATED SUPPORT SECTION (@lAnimeshTrader)
+            TelegramSupportSectionCard(modifier = Modifier.fillMaxWidth())
 
             if (!embeddedInHub && isAdmin) {
                 Glass3DCard(

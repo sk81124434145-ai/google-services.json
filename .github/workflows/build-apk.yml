@@ -190,11 +190,11 @@ jobs:
       - name: Prepare downloadable APK artifact
         run: |
           mkdir -p apk-artifact
-          cp app/build/outputs/apk/debug/app-debug.apk apk-artifact/PREDICTOR-5.0-v5.0.2.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk-artifact/PREDICTOR-5.0-v5.0.3.apk
 
       - name: Upload PREDICTOR 5.0 APK
         uses: actions/upload-artifact@v4
         with:
-          name: PREDICTOR-5.0-v5.0.2-APK
-          path: apk-artifact/PREDICTOR-5.0-v5.0.2.apk
+          name: PREDICTOR-5.0-v5.0.3-APK
+          path: apk-artifact/PREDICTOR-5.0-v5.0.3.apk
           retention-days: 30

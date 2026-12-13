@@ -52,6 +52,7 @@ import com.example.ui.components.Glass3DCard
 import com.example.ui.components.NeonButton3D
 import com.example.ui.components.PeriodSystemHudCard
 import com.example.ui.components.StatusBadgePill
+import com.example.ui.components.TelegramSupportSectionCard
 import com.example.ui.components.rememberDemoPeriodState
 import com.example.ui.theme.GlassOutline
 import com.example.ui.theme.HyperCyan
@@ -117,12 +118,12 @@ fun NumberPredictionScreen(
                         color = HyperCyan
                     )
                     Text(
-                        text = "0–9 Color-Coded Random Demonstration Engine",
+                        text = "0–9 Color-Coded Random Signal Engine",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
                 }
-                StatusBadgePill(label = "DEMO ONLY", color = NeonGreen, pulsing = false)
+                StatusBadgePill(label = "ACTIVE", color = NeonGreen, pulsing = true)
             }
         }
 
@@ -138,7 +139,7 @@ fun NumberPredictionScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "DEMO PLATFORM TAG",
+                    text = "SELECT PLATFORM",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = TextMuted
                 )
@@ -190,7 +191,7 @@ fun NumberPredictionScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     StatusBadgePill(
-                        label = "SIMULATED DEMO OUTPUT • NOT A LIVE PREDICTION",
+                        label = "SIMULATED SIGNAL OUTPUT",
                         color = primaryColor,
                         icon = Icons.Default.AutoAwesome
                     )
@@ -254,7 +255,7 @@ fun NumberPredictionScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         NeonButton3D(
-                            text = "SIMULATE 0–9",
+                            text = "GENERATE 0–9",
                             icon = Icons.Default.Casino,
                             accentColor = NeonGreen,
                             onClick = {
@@ -267,7 +268,7 @@ fun NumberPredictionScreen(
                                 .testTag("number_simulate_button")
                         )
                         NeonButton3D(
-                            text = "LOG DEMO",
+                            text = "SAVE RESULT",
                             icon = Icons.Default.Save,
                             filled = false,
                             accentColor = NeonBlue,
@@ -280,9 +281,9 @@ fun NumberPredictionScreen(
                                     outcomeLabel,
                                     currentDemoDigit,
                                     "SAMPLE",
-                                    "Number Demo (${numberColorLabel(currentDemoDigit)})"
+                                    "Number Signal (${numberColorLabel(currentDemoDigit)})"
                                 )
-                                savedBanner = "Saved demo #$currentDemoDigit ($outcomeLabel) to history."
+                                savedBanner = "Saved #$currentDemoDigit ($outcomeLabel) to history."
                             },
                             modifier = Modifier
                                 .weight(1f)
@@ -397,12 +398,12 @@ fun NumberPredictionScreen(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "HOW RANDOM OUTCOMES WORK (DEMO NOTICE)",
+                            text = "HOW RANDOM OUTCOMES WORK",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = NeonPurple
                         )
                         Text(
-                            text = "Every digit from 0 to 9 is generated independently with an equal 10% simulated probability. Past demo results never influence future rounds, no outcome is guaranteed, and no real-money betting, deposits, or withdrawals exist in PREDICTOR 5.0.",
+                            text = "Every digit from 0 to 9 is generated independently with an equal 10% simulated probability. Past results never influence future rounds, no outcome is guaranteed, and no real-money betting, deposits, or withdrawals exist in PREDICTOR 5.0.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -411,10 +412,10 @@ fun NumberPredictionScreen(
             }
         }
 
-        // Demo Result History
+        // Result History
         item {
             Text(
-                text = "RECENT DEMO NUMBER HISTORY (${recentDemoEntries.size})",
+                text = "RECENT NUMBER HISTORY (${recentDemoEntries.size})",
                 style = MaterialTheme.typography.titleSmall,
                 color = HyperCyan
             )
@@ -424,7 +425,7 @@ fun NumberPredictionScreen(
             item {
                 Glass3DCard(modifier = Modifier.fillMaxWidth(), accentColor = GlassOutline) {
                     Text(
-                        text = "No demo records yet. Tap SIMULATE 0–9 and LOG DEMO to record a simulated result.",
+                        text = "No records yet. Tap GENERATE 0–9 and SAVE RESULT to log a round.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary,
                         modifier = Modifier.padding(16.dp)
@@ -450,7 +451,7 @@ fun NumberPredictionScreen(
                                 color = TextPrimary
                             )
                             Text(
-                                text = "${GameModule.fromId(entry.gameId).displayName} • ${entry.sourceType} DEMO",
+                                text = "${GameModule.fromId(entry.gameId).displayName} • ${entry.timerSeconds}s",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextMuted
                             )
@@ -482,6 +483,10 @@ fun NumberPredictionScreen(
                     }
                 }
             }
+        }
+
+        item {
+            TelegramSupportSectionCard()
         }
 
         item { Spacer(modifier = Modifier.height(16.dp)) }

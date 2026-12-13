@@ -16,6 +16,7 @@
     <string name="admin_panel_title">ADMIN PANEL</string>
     <string name="admin_denied_title">ADMINISTRATOR CLEARANCE REQUIRED</string>
     <string name="admin_denied_body">Only verified administrators can create, expire, or revoke access keys. Sign in with an authorized administrator Google account to continue.</string>
-    <string name="sample_disclaimer">SAMPLE &amp; MANUAL MODE ONLY — Results shown here are clearly labeled sample simulations or manually supplied entries, never fabricated live outcomes.</string>
+    <string name="sample_disclaimer">SIMULATED ENGINE — Numbers and Big/Small results are randomly generated or manually logged. No guaranteed outcomes, betting, deposits, or withdrawals.</string>
+    <string name="telegram_username">@lAnimeshTrader</string>
     <string name="telegram_url">https://t.me/lAnimeshTrader</string>
 </resources>

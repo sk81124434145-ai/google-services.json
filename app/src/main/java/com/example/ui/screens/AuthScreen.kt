@@ -51,11 +51,13 @@ import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.data.attemptAutoSignIn
 import com.example.data.onGoogleSignInClicked
+import com.example.ui.components.BlinkingApiOnlineBadge
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.JarvisHudBackground
 import com.example.ui.components.NeonButton3D
 import com.example.ui.components.SkullHologramCore
 import com.example.ui.components.StatusBadgePill
+import com.example.ui.components.TelegramSupportSectionCard
 import com.example.ui.theme.GlassOutline
 import com.example.ui.theme.HyperCyan
 import com.example.ui.theme.NeonBlue
@@ -143,6 +145,8 @@ fun AuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            BlinkingApiOnlineBadge(online = true, compact = false)
+            Spacer(modifier = Modifier.height(10.dp))
             StatusBadgePill(
                 label = if (showAdminLogin) "ADMIN LOGIN MODE" else "ACCESS KEY REQUIRED",
                 color = if (showAdminLogin) StatusVerifiedCyan else NeonBlue,
@@ -313,44 +317,7 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            Glass3DCard(
-                modifier = Modifier.fillMaxWidth(),
-                accentColor = HyperCyan
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = stringResource(R.string.get_key_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = HyperCyan
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Need an access key? Contact the official Telegram channel.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    NeonButton3D(
-                        text = stringResource(R.string.open_telegram_action),
-                        icon = Icons.AutoMirrored.Filled.Send,
-                        filled = false,
-                        accentColor = HyperCyan,
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(telegramUrl))
-                            context.startActivity(intent)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("auth_get_key_telegram_button")
-                    )
-                }
-            }
+            TelegramSupportSectionCard(modifier = Modifier.fillMaxWidth())
         }
     }
 }

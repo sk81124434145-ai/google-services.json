@@ -44,6 +44,7 @@ import com.example.data.KeyVerificationOutcome
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.NeonButton3D
 import com.example.ui.components.StatusBadgePill
+import com.example.ui.components.TelegramSupportSectionCard
 import com.example.ui.theme.HyperCyan
 import com.example.ui.theme.NeonBlue
 import com.example.ui.theme.NeonGreen
@@ -93,7 +94,7 @@ fun SettingsScreen(
                         color = HyperCyan
                     )
                     Text(
-                        text = "Device Telemetry, Access Key & Demo Controls",
+                        text = "Device Telemetry, Access Key & Support",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -307,7 +308,12 @@ fun SettingsScreen(
             }
         }
 
-        // Demo Transparency & Responsible Notice
+        // Dedicated Official Telegram Support Section (@lAnimeshTrader)
+        item {
+            TelegramSupportSectionCard()
+        }
+
+        // System & Safety Policy Notice
         item {
             Glass3DCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -328,12 +334,12 @@ fun SettingsScreen(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "PREDICTOR 5.0 — DEMO & SAFETY POLICY",
+                            text = "PREDICTOR 5.0 — SYSTEM & SAFETY POLICY",
                             style = MaterialTheme.typography.titleSmall,
                             color = NeonPurple
                         )
                         Text(
-                            text = "All number and Big/Small results shown in PREDICTOR 5.0 are clearly labeled random demonstrations or manually logged entries. This app does not claim guaranteed predictions or winning accuracy, and contains no real-money betting, deposits, or withdrawals.",
+                            text = "All number and Big/Small results in PREDICTOR 5.0 are randomly simulated or manually logged entries. This app does not claim guaranteed predictions or winning accuracy, and contains no real-money betting, deposits, or withdrawals.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )

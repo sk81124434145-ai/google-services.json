@@ -160,7 +160,15 @@ class PredictorRepository(
             }
 
             val docRef = db.collection("access_keys").document(normalized)
-            val snapshot = docRef.get().await()
+            val snapshot = try {
+                docRef.get(com.google.firebase.firestore.Source.SERVER).await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return KeyVerificationOutcome.Denied(
+                    "Unable to verify key with server. Check your internet connection and try again."
+                )
+            }
             if (!snapshot.exists()) {
                 return KeyVerificationOutcome.Denied("Access key not found in backend registry.")
             }
@@ -173,9 +181,9 @@ class PredictorRepository(
             val lifecycle = key.effectiveStatus(now)
             when (lifecycle) {
                 KeyLifecycleStatus.REVOKED ->
-                    return KeyVerificationOutcome.Denied("This access key has been revoked by the administrator.")
+                    return KeyVerificationOutcome.Denied("KEY REVOKED — This access key has been revoked by the administrator.")
                 KeyLifecycleStatus.EXPIRED ->
-                    return KeyVerificationOutcome.Denied("This access key has expired. Request a new key via Telegram.")
+                    return KeyVerificationOutcome.Denied("KEY EXPIRED — This access key has expired. Contact @lAnimeshTrader on Telegram for a new key.")
                 KeyLifecycleStatus.ACTIVE -> Unit
             }
 
@@ -222,7 +230,12 @@ class PredictorRepository(
         val path = "access_keys/$normalized"
         return try {
             requireUserId()
-            val snap = db.collection("access_keys").document(normalized).get().await()
+            val docRef = db.collection("access_keys").document(normalized)
+            val snap = try {
+                docRef.get(com.google.firebase.firestore.Source.SERVER).await()
+            } catch (_: Exception) {
+                docRef.get().await()
+            }
             if (!snap.exists()) return KeyLifecycleStatus.REVOKED
             val key = snap.toObject(
                 AccessKey::class.java,
@@ -234,6 +247,56 @@ class PredictorRepository(
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.GET, path)
             null
+        }
+    }
+
+    fun observeAccessKey(keyCode: String): Flow<AccessKey?> = flow {
+        val normalized = normalizeKeyCode(keyCode)
+        if (normalized.isBlank() || !KEY_REGEX.matches(normalized)) {
+            emit(null)
+            return@flow
+        }
+        val uid = requireUserId()
+        val path = "access_keys/$normalized"
+        emitAll(
+            db.collection("access_keys").document(normalized)
+                .snapshots()
+                .map { snapshot ->
+                    if (snapshot.exists()) {
+                        snapshot.toObject(
+                            AccessKey::class.java,
+                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        )
+                    } else null
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    suspend fun clearActiveKeyInSession(userId: String) {
+        try {
+            val uid = requireUserId()
+            if (uid != userId) return
+            db.collection("users").document(uid).update(
+                mapOf(
+                    "activeKeyCode" to "",
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "users/$userId")
         }
     }
 
@@ -328,13 +391,25 @@ class PredictorRepository(
         return try {
             requireUserId()
             require(normalized.isNotBlank()) { "Key code required" }
-            db.collection("access_keys").document(normalized).update(
+            val docRef = db.collection("access_keys").document(normalized)
+            val claimedUid = runCatching { docRef.get().await().getString("claimedByUid") }.getOrNull()
+            docRef.update(
                 mapOf(
                     "status" to KeyLifecycleStatus.EXPIRED.name,
-                    "expiresAt" to Timestamp(Date(System.currentTimeMillis() - 1000L)),
+                    "expiresAt" to Timestamp(Date(System.currentTimeMillis() - 60_000L)),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
+            if (!claimedUid.isNullOrBlank()) {
+                runCatching {
+                    db.collection("users").document(claimedUid).update(
+                        mapOf(
+                            "activeKeyCode" to "",
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                }
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -350,12 +425,24 @@ class PredictorRepository(
         return try {
             requireUserId()
             require(normalized.isNotBlank()) { "Key code required" }
-            db.collection("access_keys").document(normalized).update(
+            val docRef = db.collection("access_keys").document(normalized)
+            val claimedUid = runCatching { docRef.get().await().getString("claimedByUid") }.getOrNull()
+            docRef.update(
                 mapOf(
                     "status" to KeyLifecycleStatus.REVOKED.name,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
+            if (!claimedUid.isNullOrBlank()) {
+                runCatching {
+                    db.collection("users").document(claimedUid).update(
+                        mapOf(
+                            "activeKeyCode" to "",
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                }
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -394,7 +481,19 @@ class PredictorRepository(
         return try {
             requireUserId()
             require(normalized.isNotBlank()) { "Key code required" }
-            db.collection("access_keys").document(normalized).delete().await()
+            val docRef = db.collection("access_keys").document(normalized)
+            val claimedUid = runCatching { docRef.get().await().getString("claimedByUid") }.getOrNull()
+            docRef.delete().await()
+            if (!claimedUid.isNullOrBlank()) {
+                runCatching {
+                    db.collection("users").document(claimedUid).update(
+                        mapOf(
+                            "activeKeyCode" to "",
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                }
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

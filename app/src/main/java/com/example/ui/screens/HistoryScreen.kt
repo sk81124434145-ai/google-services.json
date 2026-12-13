@@ -67,7 +67,7 @@ private enum class HistoryFilter(val label: String) {
     ALL("ALL"),
     BIG("BIG (5-9)"),
     SMALL("SMALL (0-4)"),
-    SAMPLE("DEMO"),
+    SAMPLE("AUTO"),
     MANUAL("MANUAL")
 }
 
@@ -109,12 +109,12 @@ fun HistoryScreen(
             ) {
                 Column {
                     Text(
-                        text = "DEMO HISTORY TABLE",
+                        text = "ROUND HISTORY TABLE",
                         style = MaterialTheme.typography.headlineMedium,
                         color = HyperCyan
                     )
                     Text(
-                        text = "Period Number Archive & Simulated Round Records",
+                        text = "Period Number Archive & Round Records",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -137,7 +137,7 @@ fun HistoryScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                HistoryStatCard("TOTAL DEMO", totalCount.toString(), NeonBlue, Modifier.weight(1f))
+                HistoryStatCard("TOTAL LOGS", totalCount.toString(), NeonBlue, Modifier.weight(1f))
                 HistoryStatCard("BIG (5–9)", bigCount.toString(), NeonGreen, Modifier.weight(1f))
                 HistoryStatCard("SMALL (0–4)", smallCount.toString(), NeonPurple, Modifier.weight(1f))
             }
@@ -228,12 +228,12 @@ fun HistoryScreen(
                                 modifier = Modifier.size(30.dp)
                             )
                             Text(
-                                text = "No matching demo records yet.",
+                                text = "No matching records yet.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextSecondary
                             )
                             Text(
-                                text = "Generate simulated rounds in Number Prediction, Big Small, or any Game Platform to populate this table.",
+                                text = "Generate rounds in Number Prediction, Big Small, or any Game Platform to populate this table.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextMuted
                             )
@@ -311,7 +311,7 @@ fun HistoryScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = "Delete demo record",
+                                contentDescription = "Delete record",
                                 tint = NeonRed.copy(alpha = 0.85f)
                             )
                         }

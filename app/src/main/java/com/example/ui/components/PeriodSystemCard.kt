@@ -160,14 +160,14 @@ fun PeriodSystemHudCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "DEMO PERIOD NUMBER",
+                        text = "PERIOD NUMBER",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = HyperCyan
                     )
                 }
                 StatusBadgePill(
-                    label = "DEMO ROUND",
-                    color = NeonPurple,
+                    label = "LIVE ROUND",
+                    color = NeonGreen,
                     pulsing = true
                 )
             }
@@ -204,7 +204,7 @@ fun PeriodSystemHudCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Schedule,
-                            contentDescription = "Demo round countdown",
+                            contentDescription = "Round countdown",
                             tint = timerColor,
                             modifier = Modifier.size(16.dp)
                         )
@@ -261,7 +261,7 @@ fun PeriodSystemHudCard(
             if (!compact) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "PREVIOUS DEMO PERIODS (AUTO-GENERATED)",
+                        text = "PREVIOUS PERIODS (AUTO-GENERATED)",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextMuted
                     )

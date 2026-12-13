@@ -17,6 +17,7 @@ import com.example.data.UserSession
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -236,6 +237,15 @@ class PredictorViewModel(
                                     _destination.value = AppDestination.WelcomeSequence
                                 }
                                 return@collect
+                            } else if (status == KeyLifecycleStatus.EXPIRED || status == KeyLifecycleStatus.REVOKED) {
+                                repository.clearActiveKeyInSession(currentUserId)
+                                _keyVerification.value = KeyVerificationOutcome.Denied(
+                                    if (status == KeyLifecycleStatus.EXPIRED) {
+                                        "KEY EXPIRED — Your previous access key has expired. Contact @lAnimeshTrader on Telegram for a new key."
+                                    } else {
+                                        "KEY REVOKED — Your access key was revoked by the administrator."
+                                    }
+                                )
                             }
                         }
                         _activeKeyCode.value = null
@@ -244,6 +254,60 @@ class PredictorViewModel(
                         }
                     }
                 }
+        }
+
+        // Real-time Access Key Lifecycle Guard:
+        // The instant Admin expires, revokes, or deletes the user's active key,
+        // automatically log them out back to KeyGate with an EXPIRED / REVOKED error.
+        viewModelScope.launch {
+            _activeKeyCode.flatMapLatest { keyCode ->
+                if (keyCode.isNullOrBlank()) {
+                    flowOf(null to null)
+                } else {
+                    repository.observeAccessKey(keyCode)
+                        .map { key -> keyCode to key }
+                        .catch { error ->
+                            if (error is CancellationException) throw error
+                            Log.w(TAG, "Error observing active key $keyCode", error)
+                        }
+                }
+            }.collect { (watchedCode, liveKey) ->
+                if (watchedCode.isNullOrBlank()) return@collect
+                val status = liveKey?.effectiveStatus() ?: KeyLifecycleStatus.REVOKED
+                if (status != KeyLifecycleStatus.ACTIVE) {
+                    forceExpireLogout(status)
+                }
+            }
+        }
+
+        // Periodic natural expiry clock check (catches time-based expiry even without a doc edit)
+        viewModelScope.launch {
+            while (true) {
+                delay(15_000L)
+                val code = _activeKeyCode.value
+                if (!code.isNullOrBlank()) {
+                    val status = repository.revalidateActiveKey(code)
+                    if (status == KeyLifecycleStatus.EXPIRED || status == KeyLifecycleStatus.REVOKED) {
+                        forceExpireLogout(status)
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun forceExpireLogout(status: KeyLifecycleStatus) {
+        _activeKeyCode.value = null
+        repository.clearActiveKeyInSession(currentUserId)
+        val reason = if (status == KeyLifecycleStatus.EXPIRED) {
+            "KEY EXPIRED — Your access key has expired and your session was logged out. Contact @lAnimeshTrader on Telegram for a new key."
+        } else {
+            "KEY REVOKED — Your access key was revoked by the administrator. Contact @lAnimeshTrader on Telegram."
+        }
+        _keyVerification.value = KeyVerificationOutcome.Denied(reason)
+        if (_destination.value != AppDestination.StandaloneAdmin &&
+            _destination.value != AppDestination.DeviceNotSupported
+        ) {
+            _destination.value = AppDestination.KeyGate
         }
     }
 

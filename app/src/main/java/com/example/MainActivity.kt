@@ -96,6 +96,7 @@ import com.example.data.TimerInterval
 import com.example.data.UiState
 import com.example.data.authStateFlow
 import com.example.data.signOutUser
+import com.example.ui.components.BlinkingApiOnlineBadge
 import com.example.ui.components.JarvisHudBackground
 import com.example.ui.components.LoopingVideoBackdrop
 import com.example.ui.screens.AccessKeyGateScreen
@@ -112,6 +113,7 @@ import com.example.ui.screens.WelcomeScreen
 import com.example.ui.theme.GlassSurface
 import com.example.ui.theme.HyperCyan
 import com.example.ui.theme.NeonBlue
+import com.example.ui.theme.NeonGreen
 import com.example.ui.theme.ObsidianBlack
 import com.example.ui.theme.PredictorTheme
 import com.example.ui.theme.StatusConnectedBlue
@@ -754,7 +756,8 @@ private fun PredictorTopHudBar(
     onOpenAdminPanel: () -> Unit,
     onSignOut: () -> Unit
 ) {
-    val indicatorColor = if (telemetry.isHealthyAndConnected) StatusConnectedBlue else StatusDisconnectedRed
+    val apiOnline = telemetry.networkConnected
+    val indicatorColor = if (apiOnline) NeonGreen else StatusDisconnectedRed
     val adminColor = if (isAdmin) StatusVerifiedCyan else NeonBlue
 
     Row(
@@ -778,7 +781,7 @@ private fun PredictorTopHudBar(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .border(1.5.dp, NeonBlue, CircleShape)
+                        .border(1.5.dp, indicatorColor, CircleShape)
                 )
                 Box(
                     modifier = Modifier
@@ -788,17 +791,13 @@ private fun PredictorTopHudBar(
                         .border(1.5.dp, VoidDeep, CircleShape)
                 )
             }
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = stringResource(R.string.brand_header),
                     style = MaterialTheme.typography.titleLarge,
                     color = HyperCyan
                 )
-                Text(
-                    text = if (telemetry.isHealthyAndConnected) "DEVICE ONLINE" else "DEVICE OFFLINE",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = indicatorColor
-                )
+                BlinkingApiOnlineBadge(online = apiOnline, compact = true)
             }
         }
 

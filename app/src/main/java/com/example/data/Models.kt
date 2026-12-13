@@ -239,7 +239,7 @@ enum class GameModule(
         id = "aviator_mode",
         displayName = "Aviator Mode",
         codeTag = "AVT-13",
-        subtitle = "Flight Vector Demo",
+        subtitle = "Flight Vector Engine",
         category = PlatformCategory.SPECIAL_MODES,
         accentColor = AccentAviator,
         artworkRes = R.drawable.img_game_dragon_tiger_1797042885649,

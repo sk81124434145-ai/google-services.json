@@ -50,6 +50,7 @@ import com.example.ui.components.Glass3DCard
 import com.example.ui.components.NeonButton3D
 import com.example.ui.components.PeriodSystemHudCard
 import com.example.ui.components.StatusBadgePill
+import com.example.ui.components.TelegramSupportSectionCard
 import com.example.ui.components.rememberDemoPeriodState
 import com.example.ui.theme.GlassOutline
 import com.example.ui.theme.HyperCyan
@@ -114,12 +115,12 @@ fun BigSmallPredictionScreen(
                         color = HyperCyan
                     )
                     Text(
-                        text = "BIG (5–9) vs SMALL (0–4) Simulated Demo Panel",
+                        text = "BIG (5–9) vs SMALL (0–4) Signal Panel",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
                 }
-                StatusBadgePill(label = "DEMO ONLY", color = NeonPurple, pulsing = false)
+                StatusBadgePill(label = "ACTIVE", color = NeonGreen, pulsing = true)
             }
         }
 
@@ -222,7 +223,7 @@ fun BigSmallPredictionScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     StatusBadgePill(
-                        label = "DEMO-ONLY RESULT • RANDOM SIMULATION",
+                        label = "RANDOM SIMULATED RESULT",
                         color = activeAccent,
                         pulsing = true
                     )
@@ -254,7 +255,7 @@ fun BigSmallPredictionScreen(
                     }
 
                     Text(
-                        text = "Period ${lastPeriod.ifBlank { periodState.currentPeriodId }} • ${selectedPlatform.displayName} • 50/50 Uniform Demo",
+                        text = "Period ${lastPeriod.ifBlank { periodState.currentPeriodId }} • ${selectedPlatform.displayName} • 50/50 Uniform",
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary,
                         textAlign = TextAlign.Center
@@ -265,7 +266,7 @@ fun BigSmallPredictionScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         NeonButton3D(
-                            text = "SIMULATE ROUND",
+                            text = "GENERATE ROUND",
                             icon = Icons.Default.Casino,
                             accentColor = NeonBlue,
                             onClick = {
@@ -291,9 +292,9 @@ fun BigSmallPredictionScreen(
                                     outcomeText,
                                     simulatedDigit,
                                     "SAMPLE",
-                                    "Big/Small Demo"
+                                    "Big/Small Signal"
                                 )
-                                feedback = "Saved $outcomeText (#$simulatedDigit) demo record."
+                                feedback = "Saved $outcomeText (#$simulatedDigit) record."
                             },
                             modifier = Modifier
                                 .weight(1f)
@@ -312,10 +313,10 @@ fun BigSmallPredictionScreen(
             }
         }
 
-        // Historical Demo Records
+        // Historical Records
         item {
             Text(
-                text = "HISTORICAL DEMO RECORDS (${recentEntries.size})",
+                text = "HISTORICAL RECORDS (${recentEntries.size})",
                 style = MaterialTheme.typography.titleSmall,
                 color = HyperCyan
             )
@@ -325,7 +326,7 @@ fun BigSmallPredictionScreen(
             item {
                 Glass3DCard(modifier = Modifier.fillMaxWidth(), accentColor = GlassOutline) {
                     Text(
-                        text = "No historical demo records saved yet. Run a demo round and tap SAVE RECORD.",
+                        text = "No historical records saved yet. Run a round and tap SAVE RECORD.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary,
                         modifier = Modifier.padding(16.dp)
@@ -351,7 +352,7 @@ fun BigSmallPredictionScreen(
                                 color = TextPrimary
                             )
                             Text(
-                                text = "${GameModule.fromId(entry.gameId).displayName} • ${entry.timerSeconds}s • ${entry.sourceType}",
+                                text = "${GameModule.fromId(entry.gameId).displayName} • ${entry.timerSeconds}s",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextMuted
                             )
@@ -377,8 +378,12 @@ fun BigSmallPredictionScreen(
         }
 
         item {
+            TelegramSupportSectionCard()
+        }
+
+        item {
             Text(
-                text = "Demonstration mode only: random simulated outcomes do not guarantee accuracy. No real-money wagering, deposits, or withdrawals.",
+                text = "Simulated engine only: random outcomes do not guarantee accuracy. No real-money wagering, deposits, or withdrawals.",
                 style = MaterialTheme.typography.labelSmall,
                 color = TextMuted,
                 textAlign = TextAlign.Center,
@@ -451,7 +456,7 @@ private fun BigSmallZoneCard(
             }
 
             Text(
-                text = if (isActive) "ACTIVE DEMO • $loggedCount LOGGED" else "$loggedCount LOGGED",
+                text = if (isActive) "ACTIVE • $loggedCount LOGGED" else "$loggedCount LOGGED",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (isActive) accentColor else TextMuted
             )
