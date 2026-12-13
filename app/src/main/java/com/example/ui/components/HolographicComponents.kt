@@ -81,19 +81,18 @@ fun JarvisHudBackground(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(ObsidianBlack)
             .drawWithCache {
-                val auraBrush = Brush.radialGradient(
+                val scrimBrush = Brush.radialGradient(
                     colors = listOf(
-                        ElectricCobalt.copy(alpha = 0.22f),
-                        DeepAzure.copy(alpha = 0.12f),
-                        ObsidianBlack
+                        ObsidianBlack.copy(alpha = if (showBackdropArt) 0.34f else 0.72f),
+                        VoidDeep.copy(alpha = if (showBackdropArt) 0.50f else 0.84f),
+                        ObsidianBlack.copy(alpha = if (showBackdropArt) 0.68f else 0.92f)
                     ),
-                    center = Offset(size.width * 0.5f, size.height * 0.22f),
-                    radius = size.maxDimension * 0.72f
+                    center = Offset(size.width * 0.5f, size.height * 0.35f),
+                    radius = size.maxDimension * 0.78f
                 )
                 val gridStep = 44.dp.toPx()
-                val lineColor = NeonBlue.copy(alpha = 0.045f)
+                val lineColor = NeonBlue.copy(alpha = 0.055f)
                 val gridPath = Path().apply {
                     var x = 0f
                     while (x < size.width) {
@@ -110,21 +109,11 @@ fun JarvisHudBackground(
                 }
                 val gridStroke = Stroke(width = 1f)
                 onDrawBehind {
-                    drawRect(brush = auraBrush)
+                    drawRect(brush = scrimBrush)
                     drawPath(path = gridPath, color = lineColor, style = gridStroke)
                 }
             }
     ) {
-        if (showBackdropArt) {
-            Image(
-                painter = painterResource(id = R.drawable.img_hud_backdrop_1797042885318),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .alpha(0.14f)
-            )
-        }
         content()
     }
 }
@@ -342,8 +331,8 @@ fun SkullHologramCore(
             contentAlignment = Alignment.Center
         ) {
             Image(
-                painter = painterResource(id = R.drawable.img_predictor_skull_logo_1797042885300),
-                contentDescription = "Predictor 5.0 Hooded Skull Logo",
+                painter = painterResource(id = R.drawable.img_predictor_logo_v5),
+                contentDescription = "Predictor 5.0 Logo",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -656,30 +645,31 @@ fun UniqueGameEmblem(
                     val r = size.minDimension * 0.44f
                     val cx = size.width / 2f
                     val cy = size.height / 2f
-                    val sides = when (game.emblemIndex) {
-                        0 -> 6 // Jalwa: Hexagon
-                        1 -> 4 // Big Mumbai: Diamond
-                        2 -> 3 // RAXI WIN: Delta Prism
-                        3 -> 8 // Tera L: Octagon
-                        4 -> 5 // DM Play: Pentagon
-                        5 -> 6 // Yono: Double Orbit
-                        6 -> 4 // Dragon Tiger: Twin Crosshair
-                        else -> 8 // Bingo: Matrix Star
+                    val sides = when (game.emblemIndex % 8) {
+                        0 -> 6 // Hexagon
+                        1 -> 4 // Diamond
+                        2 -> 3 // Delta Prism
+                        3 -> 8 // Octagon
+                        4 -> 5 // Pentagon
+                        5 -> 6 // Hex Core
+                        6 -> 4 // Quad Vector
+                        else -> 8 // Star Matrix
                     }
                     val path = Path().apply {
+                        val offsetAngle = if (game.emblemIndex >= 8) PI / sides else 0.0
                         for (i in 0 until sides) {
-                            val angle = (2.0 * PI * i / sides) - PI / 2.0
+                            val angle = (2.0 * PI * i / sides) - PI / 2.0 + offsetAngle
                             val px = cx + (r * cos(angle)).toFloat()
                             val py = cy + (r * sin(angle)).toFloat()
                             if (i == 0) moveTo(px, py) else lineTo(px, py)
                         }
                         close()
                     }
-                    val outerColor = game.accentColor.copy(alpha = 0.9f)
+                    val outerColor = game.accentColor.copy(alpha = 0.92f)
                     val outerStroke = Stroke(width = 2.dp.toPx())
-                    val innerColor = HyperCyan.copy(alpha = 0.45f)
-                    val innerStroke = Stroke(width = 1.2.dp.toPx())
-                    val innerRadius = r * 0.55f
+                    val innerColor = HyperCyan.copy(alpha = 0.52f)
+                    val innerStroke = Stroke(width = 1.25.dp.toPx())
+                    val innerRadius = r * (if (game.emblemIndex % 2 == 0) 0.58f else 0.48f)
                     onDrawBehind {
                         drawPath(path = path, color = outerColor, style = outerStroke)
                         drawCircle(color = innerColor, radius = innerRadius, style = innerStroke)

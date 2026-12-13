@@ -99,6 +99,10 @@
           "type": "boolean",
           "description": "Whether the connected device meets supported telemetry requirements."
         },
+        "deviceBlocked": {
+          "type": "boolean",
+          "description": "Admin-controlled flag; when true the device is removed/blocked and displays Device Not Supported until Admin grants permission again."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -120,11 +124,20 @@
         "gameId": {
           "type": "string",
           "enum": [
-            "jalwa_game",
-            "big_mumbai",
-            "raxi_win",
             "tera_l_game",
+            "manwin",
+            "yarwin",
+            "jalwa_game",
+            "bdg",
+            "big_mumbai",
+            "next_win",
+            "dg_win",
             "dm_play",
+            "raxi_win",
+            "club_91",
+            "andar_game",
+            "aviator_mode",
+            "other_games",
             "yono_game",
             "dragon_tiger",
             "bingo"

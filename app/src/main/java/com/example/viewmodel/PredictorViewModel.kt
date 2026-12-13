@@ -29,16 +29,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class HubTab {
-    GAMES,
-    DEVICE,
-    ACCESS_KEY
+    HOME,
+    NUMBERS,
+    BIG_SMALL,
+    HISTORY,
+    SETTINGS
 }
 
 sealed interface AppDestination {
     data object LoadingSession : AppDestination
+    data object DeviceNotSupported : AppDestination
     data object KeyGate : AppDestination
     data object WelcomeSequence : AppDestination
-    data class MainHub(val tab: HubTab = HubTab.GAMES) : AppDestination
+    data class MainHub(val tab: HubTab = HubTab.HOME) : AppDestination
     data class GameInterface(val game: GameModule) : AppDestination
     data object StandaloneAdmin : AppDestination
 }
@@ -91,6 +94,15 @@ class PredictorViewModel(
 
     private val _isCheckingBackend = MutableStateFlow(false)
     val isCheckingBackend: StateFlow<Boolean> = _isCheckingBackend.asStateFlow()
+
+    private val _isDeviceBlocked = MutableStateFlow(false)
+    val isDeviceBlocked: StateFlow<Boolean> = _isDeviceBlocked.asStateFlow()
+
+    private val _isRecheckingPermission = MutableStateFlow(false)
+    val isRecheckingPermission: StateFlow<Boolean> = _isRecheckingPermission.asStateFlow()
+
+    private val isOwnerAdminAccount: Boolean =
+        emailVerified && userEmail.equals(PredictorRepository.BOOTSTRAPPED_ADMIN_EMAIL, ignoreCase = true)
 
     private var initialRouteResolved = false
 
@@ -184,6 +196,32 @@ class PredictorViewModel(
                     }
                 }
                 .collect { session ->
+                    val blockedByAdmin = session?.deviceBlocked == true && !_isAdmin.value && !isOwnerAdminAccount
+                    _isDeviceBlocked.value = blockedByAdmin
+
+                    if (blockedByAdmin) {
+                        initialRouteResolved = true
+                        _destination.value = AppDestination.DeviceNotSupported
+                        return@collect
+                    }
+
+                    // If device was previously blocked and Admin just granted permission, auto-unlock in real time!
+                    if (_destination.value == AppDestination.DeviceNotSupported) {
+                        initialRouteResolved = true
+                        val savedKey = session?.activeKeyCode.orEmpty()
+                        if (savedKey.isNotBlank()) {
+                            val status = repository.revalidateActiveKey(savedKey)
+                            if (status == KeyLifecycleStatus.ACTIVE) {
+                                _activeKeyCode.value = savedKey
+                                _destination.value = AppDestination.WelcomeSequence
+                                return@collect
+                            }
+                        }
+                        _activeKeyCode.value = null
+                        _destination.value = AppDestination.KeyGate
+                        return@collect
+                    }
+
                     if (!initialRouteResolved) {
                         if (hasPendingKeyToVerify) {
                             return@collect
@@ -209,6 +247,30 @@ class PredictorViewModel(
         }
     }
 
+    fun recheckDevicePermission() {
+        viewModelScope.launch {
+            _isRecheckingPermission.value = true
+            val session = repository.fetchUserSessionFromServer(currentUserId)
+            val blocked = session?.deviceBlocked == true && !_isAdmin.value && !isOwnerAdminAccount
+            _isDeviceBlocked.value = blocked
+            if (!blocked && _destination.value == AppDestination.DeviceNotSupported) {
+                val savedKey = session?.activeKeyCode.orEmpty()
+                if (savedKey.isNotBlank()) {
+                    val status = repository.revalidateActiveKey(savedKey)
+                    if (status == KeyLifecycleStatus.ACTIVE) {
+                        _activeKeyCode.value = savedKey
+                        _destination.value = AppDestination.WelcomeSequence
+                        _isRecheckingPermission.value = false
+                        return@launch
+                    }
+                }
+                _activeKeyCode.value = null
+                _destination.value = AppDestination.KeyGate
+            }
+            _isRecheckingPermission.value = false
+        }
+    }
+
     fun syncDeviceTelemetry(telemetry: DeviceTelemetry) {
         viewModelScope.launch {
             repository.syncUserSession(
@@ -223,6 +285,10 @@ class PredictorViewModel(
 
     fun verifyAccessKey(rawKey: String, telemetry: DeviceTelemetry) {
         viewModelScope.launch {
+            if (_isDeviceBlocked.value && !_isAdmin.value && !isOwnerAdminAccount) {
+                _destination.value = AppDestination.DeviceNotSupported
+                return@launch
+            }
             _keyVerification.value = KeyVerificationOutcome.Verifying
             val outcome = repository.verifyAccessKey(
                 rawKeyCode = rawKey,
@@ -235,6 +301,11 @@ class PredictorViewModel(
             if (outcome is KeyVerificationOutcome.Verified) {
                 _activeKeyCode.value = outcome.accessKey.keyCode
                 _destination.value = AppDestination.WelcomeSequence
+            } else if (outcome is KeyVerificationOutcome.Denied &&
+                outcome.reason.contains("DEVICE NOT SUPPORTED", ignoreCase = true)
+            ) {
+                _isDeviceBlocked.value = true
+                _destination.value = AppDestination.DeviceNotSupported
             } else if (_destination.value == AppDestination.LoadingSession) {
                 _destination.value = AppDestination.KeyGate
             }
@@ -248,7 +319,7 @@ class PredictorViewModel(
     }
 
     fun onWelcomeAnimationFinished() {
-        _destination.value = AppDestination.MainHub(HubTab.GAMES)
+        _destination.value = AppDestination.MainHub(HubTab.HOME)
     }
 
     fun selectHubTab(tab: HubTab) {
@@ -260,7 +331,7 @@ class PredictorViewModel(
     }
 
     fun closeGameToDashboard() {
-        _destination.value = AppDestination.MainHub(HubTab.GAMES)
+        _destination.value = AppDestination.MainHub(HubTab.HOME)
     }
 
     fun openStandaloneAdmin() {
@@ -270,7 +341,7 @@ class PredictorViewModel(
 
     fun navigateBackFromStandaloneAdmin() {
         _destination.value = if (_activeKeyCode.value != null) {
-            AppDestination.MainHub(HubTab.GAMES)
+            AppDestination.MainHub(HubTab.HOME)
         } else {
             AppDestination.KeyGate
         }
@@ -394,8 +465,47 @@ class PredictorViewModel(
         }
     }
 
+    fun setDevicePermission(targetUserId: String, deviceName: String, allow: Boolean) {
+        if (!_isAdmin.value) return
+        if (!allow && targetUserId == currentUserId) {
+            _adminFeedback.value = AdminFeedback(
+                "You cannot remove your own Administrator device.",
+                isError = true
+            )
+            return
+        }
+        viewModelScope.launch {
+            _isAdminMutating.value = true
+            val result = repository.setDeviceBlocked(targetUserId, blocked = !allow)
+            _isAdminMutating.value = false
+            result.fold(
+                onSuccess = {
+                    val label = deviceName.ifBlank { "Device" }
+                    _adminFeedback.value = if (allow) {
+                        AdminFeedback("Permission granted for $label — Device can now open PREDICTOR 5.0.")
+                    } else {
+                        AdminFeedback("Removed $label — Device now shows 'Device Not Supported'.")
+                    }
+                },
+                onFailure = { e ->
+                    _adminFeedback.value = AdminFeedback(
+                        e.localizedMessage ?: "Failed to update device permission",
+                        isError = true
+                    )
+                }
+            )
+        }
+    }
+
     fun revokeConnectedDevice(targetUserId: String, boundKeyCode: String, deviceName: String) {
         if (!_isAdmin.value) return
+        if (targetUserId == currentUserId) {
+            _adminFeedback.value = AdminFeedback(
+                "You cannot revoke your own Administrator device.",
+                isError = true
+            )
+            return
+        }
         viewModelScope.launch {
             _isAdminMutating.value = true
             val result = repository.revokeDeviceAccess(targetUserId, boundKeyCode)
@@ -403,7 +513,7 @@ class PredictorViewModel(
             result.fold(
                 onSuccess = {
                     val detail = if (boundKeyCode.isNotBlank()) " & revoked $boundKeyCode" else ""
-                    _adminFeedback.value = AdminFeedback("Disconnected $deviceName$detail")
+                    _adminFeedback.value = AdminFeedback("Removed $deviceName$detail — Device Not Supported active.")
                 },
                 onFailure = { e ->
                     _adminFeedback.value = AdminFeedback(

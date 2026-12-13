@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.HourglassDisabled
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PhonelinkErase
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -58,6 +59,7 @@ import com.example.ui.theme.GlassOutline
 import com.example.ui.theme.GlassSurface
 import com.example.ui.theme.HyperCyan
 import com.example.ui.theme.NeonBlue
+import com.example.ui.theme.NeonGreen
 import com.example.ui.theme.StatusConnectedBlue
 import com.example.ui.theme.StatusDisconnectedRed
 import com.example.ui.theme.StatusVerifiedCyan
@@ -434,12 +436,15 @@ fun GenerateKeySectionCard(
 @Composable
 fun AdminKeyItemCard(
     accessKey: AccessKey,
+    boundSession: UserSession?,
+    isOwnAdminDevice: Boolean,
     dateFormatter: SimpleDateFormat,
     onCopy: () -> Unit,
     onExpire: () -> Unit,
     onRevoke: () -> Unit,
     onReactivate: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onSetDevicePermission: (userId: String, deviceName: String, allow: Boolean) -> Unit
 ) {
     val lifecycle = accessKey.effectiveStatus()
     val statusColor = when (lifecycle) {
@@ -448,6 +453,10 @@ fun AdminKeyItemCard(
         KeyLifecycleStatus.REVOKED -> StatusDisconnectedRed
     }
     val expiryFormatted = accessKey.expiresAt?.toDate()?.let { dateFormatter.format(it) } ?: "Unknown"
+    val resolvedDeviceName = boundSession?.deviceName?.takeIf { it.isNotBlank() }
+        ?: accessKey.claimedDeviceName
+    val deviceBlocked = boundSession?.deviceBlocked == true
+    val hasClaimedDevice = accessKey.claimedByUid.isNotBlank() || resolvedDeviceName.isNotBlank()
 
     Glass3DCard(
         modifier = Modifier
@@ -508,12 +517,68 @@ fun AdminKeyItemCard(
                 color = TextSecondary
             )
 
-            if (accessKey.claimedDeviceName.isNotBlank() || accessKey.claimedByUid.isNotBlank()) {
-                Text(
-                    text = "Bound Device: ${accessKey.claimedDeviceName.ifBlank { "Verified User" }}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NeonBlue
-                )
+            if (hasClaimedDevice) {
+                val deviceAccent = if (deviceBlocked) StatusDisconnectedRed else NeonBlue
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = deviceAccent.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, deviceAccent.copy(alpha = 0.55f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Devices,
+                                    contentDescription = null,
+                                    tint = deviceAccent,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Device: ${resolvedDeviceName.ifBlank { "Verified User" }}",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            StatusBadgePill(
+                                label = if (deviceBlocked) "BLOCKED" else "ALLOWED",
+                                color = if (deviceBlocked) StatusDisconnectedRed else NeonGreen,
+                                pulsing = false
+                            )
+                        }
+
+                        if (accessKey.claimedByUid.isNotBlank() && !isOwnAdminDevice) {
+                            AdminCompactActionButton(
+                                label = if (deviceBlocked) "ALLOW DEVICE (GRANT PERMISSION)" else "REMOVE DEVICE (NOT SUPPORTED)",
+                                icon = if (deviceBlocked) Icons.Default.VerifiedUser else Icons.Default.PhonelinkErase,
+                                color = if (deviceBlocked) NeonGreen else StatusDisconnectedRed,
+                                onClick = {
+                                    onSetDevicePermission(
+                                        accessKey.claimedByUid,
+                                        resolvedDeviceName.ifBlank { "Device" },
+                                        deviceBlocked
+                                    )
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("key_toggle_device_permission_${accessKey.keyCode}")
+                            )
+                        }
+                    }
+                }
             }
 
             Row(
@@ -570,10 +635,17 @@ fun AdminKeyItemCard(
 @Composable
 fun ConnectedDeviceCard(
     session: UserSession,
+    isOwnAdminDevice: Boolean,
     dateFormatter: SimpleDateFormat,
+    onSetDevicePermission: (allow: Boolean) -> Unit,
     onRevokeDevice: () -> Unit
 ) {
-    val deviceColor = if (session.deviceSupported) StatusConnectedBlue else StatusDisconnectedRed
+    val isBlocked = session.deviceBlocked
+    val deviceColor = when {
+        isBlocked -> StatusDisconnectedRed
+        session.deviceSupported -> NeonGreen
+        else -> StatusDisconnectedRed
+    }
     val lastSeen = (session.updatedAt ?: session.createdAt)?.toDate()?.let { dateFormatter.format(it) } ?: "Active now"
     val hasActiveKey = session.activeKeyCode.isNotBlank()
 
@@ -600,7 +672,7 @@ fun ConnectedDeviceCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Devices,
+                        imageVector = if (isBlocked) Icons.Default.PhonelinkErase else Icons.Default.Devices,
                         contentDescription = null,
                         tint = deviceColor,
                         modifier = Modifier.size(24.dp)
@@ -614,16 +686,20 @@ fun ConnectedDeviceCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Operator: ${session.displayName.ifBlank { "Unknown" }}",
+                            text = "User: ${session.displayName.ifBlank { "Unknown" }}",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
                     }
                 }
                 StatusBadgePill(
-                    label = if (session.deviceSupported) "SUPPORTED" else "UNSUPPORTED",
-                    color = deviceColor,
-                    pulsing = session.deviceSupported
+                    label = when {
+                        isOwnAdminDevice -> "ADMIN"
+                        isBlocked -> "NOT SUPPORTED"
+                        else -> "ALLOWED"
+                    },
+                    color = if (isOwnAdminDevice) StatusVerifiedCyan else deviceColor,
+                    pulsing = !isBlocked
                 )
             }
 
@@ -644,16 +720,53 @@ fun ConnectedDeviceCard(
                 )
             }
 
-            if (hasActiveKey) {
+            if (isOwnAdminDevice) {
+                Text(
+                    text = "Administrator Device — Protected from removal",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = StatusVerifiedCyan
+                )
+            } else if (isBlocked) {
+                Text(
+                    text = "This device currently displays the 'DEVICE NOT SUPPORTED' error screen.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StatusDisconnectedRed
+                )
                 AdminCompactActionButton(
-                    label = "REVOKE KEY & DISCONNECT DEVICE",
-                    icon = Icons.Default.Block,
-                    color = StatusDisconnectedRed,
-                    onClick = onRevokeDevice,
+                    label = "ALLOW DEVICE (GRANT PERMISSION)",
+                    icon = Icons.Default.VerifiedUser,
+                    color = NeonGreen,
+                    onClick = { onSetDevicePermission(true) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("revoke_device_button_${session.id}")
+                        .testTag("allow_device_button_${session.id}")
                 )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AdminCompactActionButton(
+                        label = "REMOVE DEVICE",
+                        icon = Icons.Default.PhonelinkErase,
+                        color = StatusDisconnectedRed,
+                        onClick = { onSetDevicePermission(false) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("remove_device_button_${session.id}")
+                    )
+                    if (hasActiveKey) {
+                        AdminCompactActionButton(
+                            label = "REVOKE KEY",
+                            icon = Icons.Default.Block,
+                            color = StatusWarningAmber,
+                            onClick = onRevokeDevice,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("revoke_device_button_${session.id}")
+                        )
+                    }
+                }
             }
         }
     }

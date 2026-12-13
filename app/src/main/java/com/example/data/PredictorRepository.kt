@@ -103,13 +103,14 @@ class PredictorRepository(
             val docRef = db.collection("users").document(uid)
             val existing = docRef.get().await()
             if (existing.exists()) {
+                val currentlyBlocked = existing.getBoolean("deviceBlocked") == true
                 val updateMap = mutableMapOf<String, Any>(
                     "displayName" to safeDisplay,
                     "deviceName" to safeDevice,
-                    "deviceSupported" to deviceSupported,
+                    "deviceSupported" to if (currentlyBlocked) false else deviceSupported,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
-                if (!safeKey.isNullOrBlank()) {
+                if (!safeKey.isNullOrBlank() && !currentlyBlocked) {
                     updateMap["activeKeyCode"] = safeKey
                 }
                 docRef.update(updateMap).await()
@@ -119,6 +120,7 @@ class PredictorRepository(
                     "displayName" to safeDisplay,
                     "deviceName" to safeDevice,
                     "deviceSupported" to deviceSupported,
+                    "deviceBlocked" to false,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -149,6 +151,14 @@ class PredictorRepository(
         val path = "access_keys/$normalized"
         return try {
             val uid = requireUserId()
+            // Enforce admin device block before allowing key verification
+            val sessionSnap = db.collection("users").document(uid).get().await()
+            if (sessionSnap.exists() && sessionSnap.getBoolean("deviceBlocked") == true) {
+                return KeyVerificationOutcome.Denied(
+                    "DEVICE NOT SUPPORTED — This device has been removed by the administrator. Wait for admin permission."
+                )
+            }
+
             val docRef = db.collection("access_keys").document(normalized)
             val snapshot = docRef.get().await()
             if (!snapshot.exists()) {
@@ -421,6 +431,48 @@ class PredictorRepository(
         )
     }
 
+    suspend fun setDeviceBlocked(targetUserId: String, blocked: Boolean): Result<Unit> {
+        val userPath = "users/$targetUserId"
+        return try {
+            requireUserId()
+            require(targetUserId.isNotBlank()) { "Target user ID required" }
+            db.collection("users").document(targetUserId).update(
+                mapOf(
+                    "deviceBlocked" to blocked,
+                    "deviceSupported" to !blocked,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, userPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchUserSessionFromServer(userId: String): UserSession? {
+        return try {
+            val uid = requireUserId()
+            if (uid != userId) return null
+            val snap = db.collection("users").document(uid)
+                .get(com.google.firebase.firestore.Source.SERVER)
+                .await()
+            if (snap.exists()) {
+                snap.toObject(
+                    UserSession::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+            } else null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, "users/$userId")
+            null
+        }
+    }
+
     suspend fun revokeDeviceAccess(targetUserId: String, boundKeyCode: String): Result<Unit> {
         val userPath = "users/$targetUserId"
         return try {
@@ -442,6 +494,8 @@ class PredictorRepository(
             db.collection("users").document(targetUserId).update(
                 mapOf(
                     "activeKeyCode" to "",
+                    "deviceBlocked" to true,
+                    "deviceSupported" to false,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()

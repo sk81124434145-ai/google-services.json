@@ -330,6 +330,45 @@ test("User session and game history: owner CRUD works, cross-user access denied"
     })
   );
 
+  // Alice logs demo entries for new PREDICTOR 5.0 platforms (aviator_mode, club_91, manwin)
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("game_history").doc("entry_aviator").set({
+      gameId: "aviator_mode",
+      periodCode: "20261212-101",
+      timerSeconds: 30,
+      outcome: "BIG",
+      resultNumber: 9,
+      sourceType: "SAMPLE",
+      note: "Number prediction demo",
+      createdAt: pastDate(1000),
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("game_history").doc("entry_club91").set({
+      gameId: "club_91",
+      periodCode: "20261212-102",
+      timerSeconds: 60,
+      outcome: "SMALL",
+      resultNumber: 3,
+      sourceType: "SAMPLE",
+      note: "Big Small demo",
+      createdAt: pastDate(900),
+    })
+  );
+
+  // Reject unknown gameId
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("game_history").doc("entry_unknown_game").set({
+      gameId: "unknown_platform_xyz",
+      periodCode: "20261212-103",
+      timerSeconds: 30,
+      outcome: "BIG",
+      resultNumber: 6,
+      sourceType: "SAMPLE",
+      createdAt: pastDate(800),
+    })
+  );
+
   // Reject invalid sourceType or out-of-range resultNumber
   await assertFails(
     aliceDb.collection("users").doc(ALICE_UID).collection("game_history").doc("entry_bad").set({
@@ -379,6 +418,32 @@ test("Admin Connected Devices: admin can list /users and unbind key; normal user
 
   // Admin can list all connected devices ordered by updatedAt (mirrors Kotlin repository)
   await assertSucceeds(adminDb.collection("users").orderBy("updatedAt", "desc").get());
+
+  // Admin can remove/block a device (triggers Device Not Supported on target device)
+  await assertSucceeds(
+    adminDb.collection("users").doc(ALICE_UID).update({
+      deviceBlocked: true,
+      deviceSupported: false,
+      updatedAt: pastDate(1200),
+    })
+  );
+
+  // Blocked user CANNOT unblock themselves by modifying deviceBlocked
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      deviceBlocked: false,
+      updatedAt: pastDate(1100),
+    })
+  );
+
+  // Admin can grant permission again (unblocks device in real time)
+  await assertSucceeds(
+    adminDb.collection("users").doc(ALICE_UID).update({
+      deviceBlocked: false,
+      deviceSupported: true,
+      updatedAt: pastDate(1050),
+    })
+  );
 
   // Admin can unbind a revoked key from a connected user device
   await assertSucceeds(

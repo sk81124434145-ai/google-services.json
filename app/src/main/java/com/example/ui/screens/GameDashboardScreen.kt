@@ -16,19 +16,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.CompareArrows
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +47,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,15 +58,20 @@ import com.example.R
 import com.example.data.DeviceTelemetry
 import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
+import com.example.data.PlatformCategory
+import com.example.data.TimerInterval
 import com.example.ui.components.Glass3DCard
-import com.example.ui.components.NeonButton3D
+import com.example.ui.components.PeriodSystemHudCard
 import com.example.ui.components.SkullHologramCore
 import com.example.ui.components.StatusBadgePill
 import com.example.ui.components.UniqueGameEmblem
+import com.example.ui.components.rememberDemoPeriodState
 import com.example.ui.theme.GlassOutline
-import com.example.ui.theme.GlassSurface
 import com.example.ui.theme.HyperCyan
 import com.example.ui.theme.NeonBlue
+import com.example.ui.theme.NeonGreen
+import com.example.ui.theme.NeonPurple
+import com.example.ui.theme.NeonRed
 import com.example.ui.theme.StatusConnectedBlue
 import com.example.ui.theme.StatusDisconnectedRed
 import com.example.ui.theme.StatusVerifiedCyan
@@ -72,10 +80,11 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VoidDeep
 
-private enum class DashboardFilter(val label: String) {
-    ALL("ALL MODULES"),
-    CORE_GRID("BIG / SMALL"),
-    ARENA("CARDS & BINGO"),
+private enum class GalleryFilter(val label: String) {
+    ALL("ALL (14)"),
+    WIN_SERIES("WIN SERIES"),
+    CLUB_HUB("CLUB & PLAY"),
+    SPECIAL_MODES("SPECIAL MODES"),
     LOGGED("LOGGED")
 }
 
@@ -86,82 +95,120 @@ fun GameDashboardScreen(
     isAdmin: Boolean,
     historyEntries: List<GameHistoryEntry>,
     onSelectGame: (GameModule) -> Unit,
-    onOpenDeviceTab: () -> Unit,
+    onOpenNumbersTab: () -> Unit,
+    onOpenBigSmallTab: () -> Unit,
+    onOpenHistoryTab: () -> Unit,
     onOpenAdminPanel: () -> Unit
 ) {
+    var selectedFilter by rememberSaveable { mutableStateOf(GalleryFilter.ALL) }
+    var heroInterval by rememberSaveable { mutableStateOf(TimerInterval.SEC_30) }
+    val periodState = rememberDemoPeriodState(heroInterval)
+
+    val countsByGame = remember(historyEntries) {
+        historyEntries.groupingBy { it.gameId }.eachCount()
+    }
     val latestByGame = remember(historyEntries) {
         historyEntries.groupBy { it.gameId }.mapValues { it.value.firstOrNull() }
     }
-    var selectedFilter by rememberSaveable { mutableStateOf(DashboardFilter.ALL) }
 
-    val visibleGames = remember(selectedFilter, latestByGame) {
+    val displayedGames = remember(selectedFilter, countsByGame) {
         when (selectedFilter) {
-            DashboardFilter.ALL -> GameModule.entries
-            DashboardFilter.CORE_GRID -> GameModule.entries.filter {
-                it != GameModule.DRAGON_TIGER && it != GameModule.BINGO
-            }
-            DashboardFilter.ARENA -> listOf(GameModule.DRAGON_TIGER, GameModule.BINGO)
-            DashboardFilter.LOGGED -> GameModule.entries.filter { latestByGame.containsKey(it.id) }
+            GalleryFilter.ALL -> GameModule.entries
+            GalleryFilter.WIN_SERIES -> GameModule.entries.filter { it.category == PlatformCategory.WIN_SERIES }
+            GalleryFilter.CLUB_HUB -> GameModule.entries.filter { it.category == PlatformCategory.CLUB_HUB }
+            GalleryFilter.SPECIAL_MODES -> GameModule.entries.filter { it.category == PlatformCategory.SPECIAL_MODES }
+            GalleryFilter.LOGGED -> GameModule.entries.filter { (countsByGame[it.id] ?: 0) > 0 }
         }
     }
 
-    val deviceColor = if (telemetry.isHealthyAndConnected) StatusConnectedBlue else StatusDisconnectedRed
-
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 164.dp),
+        columns = GridCells.Adaptive(minSize = 158.dp),
         modifier = Modifier
             .fillMaxSize()
-            .testTag("game_dashboard_grid"),
+            .widthIn(max = 920.dp),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. JARVIS Holographic Command Center Hero Banner
+        // 1. Futuristic 3D Command Hero Card
         item(span = { GridItemSpan(maxLineSpan) }) {
             CommandCenterHeroCard(
-                activeKeyCode = activeKeyCode,
-                isAdmin = isAdmin,
                 telemetry = telemetry,
-                totalLoggedCount = historyEntries.size,
-                deviceColor = deviceColor
+                activeKeyCode = activeKeyCode,
+                totalLogs = historyEntries.size
             )
         }
 
-        // 2. Quick-Command Tiles (Device Connect + Admin Dashboard for verified owner only)
+        // 2. Live Compact Period Number HUD
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                QuickCommandTile(
-                    title = "DEVICE LINK",
-                    subtitle = telemetry.deviceName,
-                    badge = if (telemetry.isHealthyAndConnected) "CONNECTED" else "OFFLINE",
-                    accentColor = deviceColor,
-                    icon = Icons.Default.Devices,
-                    onClick = onOpenDeviceTab,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("dashboard_device_banner")
-                )
+            PeriodSystemHudCard(
+                periodState = periodState,
+                selectedInterval = heroInterval,
+                onSelectInterval = { heroInterval = it },
+                compact = true
+            )
+        }
 
-                if (isAdmin) {
+        // 3. Quick Action Tiles (Number 0-9, Big/Small, History, plus owner-only Admin)
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     QuickCommandTile(
-                        title = stringResource(R.string.admin_panel_title),
-                        subtitle = "Keys & Devices",
-                        badge = "ADMIN ACTIVE",
-                        accentColor = StatusVerifiedCyan,
-                        icon = Icons.Default.AdminPanelSettings,
-                        onClick = onOpenAdminPanel,
+                        title = "NUMBERS 0–9",
+                        subtitle = "Color Demo",
+                        icon = Icons.Default.Numbers,
+                        accent = NeonGreen,
+                        onClick = onOpenNumbersTab,
                         modifier = Modifier
                             .weight(1f)
-                            .testTag("dashboard_admin_panel_button")
+                            .testTag("dashboard_quick_numbers_tile")
                     )
+                    QuickCommandTile(
+                        title = "BIG / SMALL",
+                        subtitle = "5–9 vs 0–4",
+                        icon = Icons.Default.CompareArrows,
+                        accent = NeonPurple,
+                        onClick = onOpenBigSmallTab,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("dashboard_quick_big_small_tile")
+                    )
+                }
+
+                if (isAdmin) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        QuickCommandTile(
+                            title = "DEMO HISTORY",
+                            subtitle = "${historyEntries.size} Records",
+                            icon = Icons.Default.History,
+                            accent = NeonBlue,
+                            onClick = onOpenHistoryTab,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("dashboard_quick_history_tile")
+                        )
+                        QuickCommandTile(
+                            title = "ADMIN PANEL",
+                            subtitle = "Owner Controls",
+                            icon = Icons.Default.AdminPanelSettings,
+                            accent = StatusVerifiedCyan,
+                            onClick = onOpenAdminPanel,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("dashboard_quick_admin_tile")
+                        )
+                    }
                 }
             }
         }
 
-        // 3. Section Header + Interactive Filter Chips
+        // 4. Section Header + Category Filter Chips
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -169,30 +216,27 @@ fun GameDashboardScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.GridView,
+                            contentDescription = null,
+                            tint = NeonBlue,
+                            modifier = Modifier.size(18.dp)
+                        )
                         Text(
-                            text = "3D GAME MODULES",
-                            style = MaterialTheme.typography.headlineMedium,
+                            text = "GAME PLATFORM GALLERY",
+                            style = MaterialTheme.typography.titleMedium,
                             color = HyperCyan
                         )
-                        Text(
-                            text = "Dedicated 30S · 1M · 2M timers & result history per module",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
                     }
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = NeonBlue.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, NeonBlue.copy(alpha = 0.5f))
-                    ) {
-                        Text(
-                            text = "${visibleGames.size} / ${GameModule.entries.size}",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = HyperCyan,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
+                    Text(
+                        text = "${displayedGames.size} / ${GameModule.entries.size}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NeonGreen
+                    )
                 }
 
                 Row(
@@ -201,33 +245,28 @@ fun GameDashboardScreen(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    DashboardFilter.entries.forEach { filter ->
+                    GalleryFilter.entries.forEach { filter ->
                         val selected = selectedFilter == filter
-                        val label = when (filter) {
-                            DashboardFilter.ALL -> "${filter.label} (${GameModule.entries.size})"
-                            DashboardFilter.LOGGED -> "${filter.label} (${latestByGame.size})"
-                            else -> filter.label
-                        }
                         Surface(
                             onClick = { selectedFilter = filter },
                             shape = RoundedCornerShape(12.dp),
-                            color = if (selected) NeonBlue.copy(alpha = 0.22f) else VoidDeep.copy(alpha = 0.85f),
+                            color = if (selected) NeonBlue.copy(alpha = 0.24f) else VoidDeep.copy(alpha = 0.85f),
                             border = BorderStroke(
-                                width = if (selected) 1.5.dp else 1.dp,
-                                color = if (selected) HyperCyan else GlassOutline
+                                width = 1.dp,
+                                color = if (selected) HyperCyan else GlassOutline.copy(alpha = 0.65f)
                             ),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
                                 .testTag("dashboard_filter_${filter.name.lowercase()}")
                         ) {
                             Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 14.dp)
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (selected) HyperCyan else TextMuted
+                                    text = filter.label,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = if (selected) HyperCyan else TextSecondary
                                 )
                             }
                         }
@@ -236,113 +275,90 @@ fun GameDashboardScreen(
             }
         }
 
-        // 4. Filtered 3D Game Module Cards (or friendly empty state for LOGGED filter)
-        if (visibleGames.isEmpty()) {
+        // 5. 14-Game 3D Platform Cards
+        if (displayedGames.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Glass3DCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    accentColor = NeonBlue
-                ) {
+                Glass3DCard(modifier = Modifier.fillMaxWidth(), accentColor = NeonBlue) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.History,
-                            contentDescription = null,
-                            tint = NeonBlue,
-                            modifier = Modifier.size(34.dp)
+                        Text(
+                            text = "NO LOGGED DEMO PLATFORMS YET",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = HyperCyan
                         )
                         Text(
-                            text = "No results logged yet",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = "Open any game module to record sample or manual results into your history.",
+                            text = "Open any platform card or use Number / Big Small demo mode to save simulated rounds.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
-                        )
-                        NeonButton3D(
-                            text = "SHOW ALL 8 MODULES",
-                            filled = false,
-                            onClick = { selectedFilter = DashboardFilter.ALL },
-                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             }
         } else {
-            items(visibleGames, key = { it.id }) { game ->
-                val lastEntry = latestByGame[game.id]
-                GameModuleCard(
+            items(displayedGames, key = { it.id }) { game ->
+                GameModuleCard3D(
                     game = game,
-                    lastEntry = lastEntry,
+                    loggedCount = countsByGame[game.id] ?: 0,
+                    latestEntry = latestByGame[game.id],
                     onClick = { onSelectGame(game) }
                 )
             }
         }
 
-        // 5. Transparent Sample/Manual Disclaimer Footer
+        // 6. Demo Transparency Disclaimer
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text(
-                text = stringResource(R.string.sample_disclaimer),
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMuted,
-                modifier = Modifier.padding(top = 6.dp, bottom = 14.dp)
-            )
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = VoidDeep.copy(alpha = 0.78f),
+                border = BorderStroke(1.dp, GlassOutline.copy(alpha = 0.5f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 14.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.sample_disclaimer),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun CommandCenterHeroCard(
-    activeKeyCode: String?,
-    isAdmin: Boolean,
     telemetry: DeviceTelemetry,
-    totalLoggedCount: Int,
-    deviceColor: Color
+    activeKeyCode: String?,
+    totalLogs: Int
 ) {
+    val deviceColor = if (telemetry.isHealthyAndConnected) StatusConnectedBlue else StatusDisconnectedRed
+
     Glass3DCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("dashboard_hero_card"),
-        accentColor = HyperCyan,
+        modifier = Modifier.fillMaxWidth(),
+        accentColor = NeonBlue,
         cornerRadius = 22.dp
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            // Subtle JARVIS corner HUD brackets drawn on Canvas
             Canvas(modifier = Modifier.matchParentSize()) {
-                val bracket = 18.dp.toPx()
-                val inset = 10.dp.toPx()
-                val stroke = 1.6.dp.toPx()
-                val color = NeonBlue.copy(alpha = 0.45f)
+                val stroke = 2.dp.toPx()
+                val len = 18.dp.toPx()
+                val pad = 10.dp.toPx()
+                val bracketColor = NeonGreen.copy(alpha = 0.55f)
 
-                // Top-left
-                drawLine(color, Offset(inset, inset), Offset(inset + bracket, inset), stroke)
-                drawLine(color, Offset(inset, inset), Offset(inset, inset + bracket), stroke)
-                // Top-right
-                drawLine(color, Offset(size.width - inset, inset), Offset(size.width - inset - bracket, inset), stroke)
-                drawLine(color, Offset(size.width - inset, inset), Offset(size.width - inset, inset + bracket), stroke)
-                // Bottom-left
-                drawLine(color, Offset(inset, size.height - inset), Offset(inset + bracket, size.height - inset), stroke)
-                drawLine(color, Offset(inset, size.height - inset), Offset(inset, size.height - inset - bracket), stroke)
-                // Bottom-right
-                drawLine(
-                    color,
-                    Offset(size.width - inset, size.height - inset),
-                    Offset(size.width - inset - bracket, size.height - inset),
-                    stroke
-                )
-                drawLine(
-                    color,
-                    Offset(size.width - inset, size.height - inset),
-                    Offset(size.width - inset, size.height - inset - bracket),
-                    stroke
-                )
+                drawLine(bracketColor, Offset(pad, pad), Offset(pad + len, pad), stroke, StrokeCap.Round)
+                drawLine(bracketColor, Offset(pad, pad), Offset(pad, pad + len), stroke, StrokeCap.Round)
+                drawLine(bracketColor, Offset(size.width - pad, pad), Offset(size.width - pad - len, pad), stroke, StrokeCap.Round)
+                drawLine(bracketColor, Offset(size.width - pad, pad), Offset(size.width - pad, pad + len), stroke, StrokeCap.Round)
+                drawLine(bracketColor, Offset(pad, size.height - pad), Offset(pad + len, size.height - pad), stroke, StrokeCap.Round)
+                drawLine(bracketColor, Offset(pad, size.height - pad), Offset(pad, size.height - pad - len), stroke, StrokeCap.Round)
+                drawLine(bracketColor, Offset(size.width - pad, size.height - pad), Offset(size.width - pad - len, size.height - pad), stroke, StrokeCap.Round)
+                drawLine(bracketColor, Offset(size.width - pad, size.height - pad), Offset(size.width - pad, size.height - pad - len), stroke, StrokeCap.Round)
             }
 
             Column(
@@ -353,8 +369,8 @@ private fun CommandCenterHeroCard(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     SkullHologramCore(size = 86.dp)
 
@@ -363,27 +379,20 @@ private fun CommandCenterHeroCard(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         StatusBadgePill(
-                            label = if (!activeKeyCode.isNullOrBlank()) {
-                                stringResource(R.string.status_access_granted)
-                            } else if (isAdmin) {
-                                "ADMIN CLEARANCE"
-                            } else {
-                                "HUD STANDBY"
-                            },
-                            color = StatusVerifiedCyan,
+                            label = if (telemetry.isHealthyAndConnected) "SYSTEM ONLINE • DEMO" else "OFFLINE MODE",
+                            color = deviceColor,
                             icon = Icons.Default.VerifiedUser
                         )
                         Text(
-                            text = "COMMAND DASHBOARD",
-                            style = MaterialTheme.typography.headlineSmall,
+                            text = "PREDICTOR 5.0",
+                            style = MaterialTheme.typography.headlineMedium,
                             color = HyperCyan,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = activeKeyCode?.let { "ACTIVE KEY: $it" }
-                                ?: "JARVIS 3D Tactical Interface Ready",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "Key: ${activeKeyCode ?: "ACTIVE"} • 14 Platforms",
+                            style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -391,33 +400,22 @@ private fun CommandCenterHeroCard(
                     }
                 }
 
-                // Live 3-Metric HUD Telemetry Strip
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(VoidDeep.copy(alpha = 0.72f))
                         .padding(vertical = 10.dp, horizontal = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HeroStatPill(
-                        label = "MODULES",
-                        value = "${GameModule.entries.size} READY",
-                        accent = HyperCyan,
-                        modifier = Modifier.weight(1f)
-                    )
-                    HeroStatPill(
-                        label = "HISTORY",
-                        value = "$totalLoggedCount LOGS",
-                        accent = NeonBlue,
-                        modifier = Modifier.weight(1f)
-                    )
-                    HeroStatPill(
-                        label = "UPLINK",
-                        value = if (telemetry.isHealthyAndConnected) "ONLINE" else "OFFLINE",
-                        accent = deviceColor,
-                        modifier = Modifier.weight(1f)
+                    HeroMetric(label = "PLATFORMS", value = "14", accent = NeonGreen)
+                    HeroMetric(label = "DEMO LOGS", value = totalLogs.toString(), accent = NeonBlue)
+                    HeroMetric(label = "MODE", value = "SIM", accent = NeonPurple)
+                    HeroMetric(
+                        label = "NETWORK",
+                        value = telemetry.networkTypeLabel.uppercase().take(6),
+                        accent = deviceColor
                     )
                 }
             }
@@ -426,29 +424,17 @@ private fun CommandCenterHeroCard(
 }
 
 @Composable
-private fun HeroStatPill(
-    label: String,
-    value: String,
-    accent: Color,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
+private fun HeroMetric(label: String, value: String, accent: Color) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = accent
+        )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = TextMuted,
-            maxLines = 1
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = accent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            color = TextMuted
         )
     }
 }
@@ -457,85 +443,53 @@ private fun HeroStatPill(
 private fun QuickCommandTile(
     title: String,
     subtitle: String,
-    badge: String,
-    accentColor: Color,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
+    accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Glass3DCard(
         modifier = modifier,
-        accentColor = accentColor,
+        accentColor = accent,
         cornerRadius = 16.dp,
         onClick = onClick
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(accentColor.copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(accentColor)
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = accent,
+                    modifier = Modifier.size(20.dp)
                 )
             }
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = badge,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = accentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Open $title",
-                    tint = accentColor,
-                    modifier = Modifier.size(15.dp)
                 )
             }
         }
@@ -543,9 +497,10 @@ private fun QuickCommandTile(
 }
 
 @Composable
-private fun GameModuleCard(
+private fun GameModuleCard3D(
     game: GameModule,
-    lastEntry: GameHistoryEntry?,
+    loggedCount: Int,
+    latestEntry: GameHistoryEntry?,
     onClick: () -> Unit
 ) {
     Glass3DCard(
@@ -556,126 +511,92 @@ private fun GameModuleCard(
         cornerRadius = 18.dp,
         onClick = onClick
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // Neon accent energy bar across top edge
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(3.dp)
+                    .height(92.dp)
+            ) {
+                UniqueGameEmblem(
+                    game = game,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = VoidDeep.copy(alpha = 0.85f),
+                    border = BorderStroke(1.dp, game.accentColor.copy(alpha = 0.65f)),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                ) {
+                    Text(
+                        text = game.codeTag,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = game.accentColor,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = game.displayName,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = game.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                game.accentColor,
-                                HyperCyan,
-                                Color.Transparent
-                            )
+                            listOf(game.accentColor.copy(alpha = 0.7f), Color.Transparent)
                         )
                     )
             )
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                UniqueGameEmblem(
-                    game = game,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(94.dp)
+                val badgeText = when {
+                    latestEntry != null -> "${latestEntry.outcome} • #${latestEntry.resultNumber}"
+                    loggedCount > 0 -> "$loggedCount LOGS"
+                    else -> "DEMO READY"
+                }
+                val badgeColor = when (latestEntry?.outcome) {
+                    "BIG" -> NeonGreen
+                    "SMALL" -> NeonPurple
+                    else -> game.accentColor
+                }
+                StatusBadgePill(
+                    label = badgeText,
+                    color = badgeColor,
+                    pulsing = false
                 )
-
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = game.codeTag,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = game.accentColor
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = if (lastEntry != null) {
-                                game.accentColor.copy(alpha = 0.18f)
-                            } else {
-                                GlassSurface.copy(alpha = 0.65f)
-                            },
-                            border = BorderStroke(
-                                1.dp,
-                                if (lastEntry != null) game.accentColor.copy(alpha = 0.6f) else GlassOutline
-                            )
-                        ) {
-                            Text(
-                                text = lastEntry?.let { "${it.outcome} · ${it.resultNumber}" } ?: "READY",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = if (lastEntry != null) HyperCyan else TextMuted,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = game.displayName,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Text(
-                        text = game.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Timer,
-                            contentDescription = null,
-                            tint = NeonBlue,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Text(
-                            text = "30S · 1M · 2M",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextMuted
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(
-                            text = "OPEN",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = game.accentColor
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Open ${game.displayName}",
-                            tint = game.accentColor,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = "Open ${game.displayName}",
+                    tint = game.accentColor,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
     }

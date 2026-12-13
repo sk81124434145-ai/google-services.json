@@ -1,7 +1,9 @@
 package com.example
 
 import android.graphics.Color as AndroidColor
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -38,9 +40,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Devices
-import androidx.compose.material.icons.filled.VpnKey
+import androidx.compose.material.icons.filled.CompareArrows
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Numbers
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -88,16 +92,22 @@ import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.KeyVerificationOutcome
 import com.example.data.PredictorRepository
+import com.example.data.TimerInterval
 import com.example.data.UiState
 import com.example.data.authStateFlow
 import com.example.data.signOutUser
 import com.example.ui.components.JarvisHudBackground
+import com.example.ui.components.LoopingVideoBackdrop
 import com.example.ui.screens.AccessKeyGateScreen
 import com.example.ui.screens.AdminDashboardPage
 import com.example.ui.screens.AuthScreen
-import com.example.ui.screens.DeviceConnectScreen
+import com.example.ui.screens.BigSmallPredictionScreen
+import com.example.ui.screens.DeviceNotSupportedScreen
 import com.example.ui.screens.GameDashboardScreen
 import com.example.ui.screens.GameDetailScreen
+import com.example.ui.screens.HistoryScreen
+import com.example.ui.screens.NumberPredictionScreen
+import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.WelcomeScreen
 import com.example.ui.theme.GlassSurface
 import com.example.ui.theme.HyperCyan
@@ -125,15 +135,84 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enforceScreenCaptureProtection()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         )
         setContent {
             PredictorTheme {
-                PredictorRoot()
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LoopingVideoBackdrop(
+                        rawResId = R.raw.bg_neon_tunnel,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    PredictorRoot()
+                }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        enforceScreenCaptureProtection()
+    }
+
+    private fun enforceScreenCaptureProtection() {
+        if (!isRunningOnEmulator()) {
+            window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                setRecentsScreenshotEnabled(false)
+            }
+        }
+    }
+
+    private fun isRunningOnEmulator(): Boolean {
+        val fingerprint = Build.FINGERPRINT.lowercase()
+        val model = Build.MODEL.lowercase()
+        val hardware = Build.HARDWARE.lowercase()
+        val product = Build.PRODUCT.lowercase()
+        val device = Build.DEVICE.lowercase()
+        val board = Build.BOARD.lowercase()
+        val brand = Build.BRAND.lowercase()
+        val manufacturer = Build.MANUFACTURER.lowercase()
+
+        return fingerprint.startsWith("generic") ||
+            fingerprint.startsWith("unknown") ||
+            fingerprint.contains("emulator") ||
+            fingerprint.contains("cuttlefish") ||
+            fingerprint.contains("vsoc") ||
+            model.contains("google_sdk") ||
+            model.contains("emulator") ||
+            model.contains("android sdk built for") ||
+            model.contains("cuttlefish") ||
+            model.contains("vsoc") ||
+            hardware.contains("goldfish") ||
+            hardware.contains("ranchu") ||
+            hardware.contains("cutf") ||
+            hardware.contains("vsoc") ||
+            product.contains("sdk_gphone") ||
+            product.contains("google_sdk") ||
+            product.contains("emulator") ||
+            product.contains("simulator") ||
+            product.contains("cf_x86") ||
+            product.contains("cf_arm") ||
+            product.contains("aosp_cf") ||
+            product.contains("sdk_x86") ||
+            product.contains("vbox86p") ||
+            device.startsWith("generic") ||
+            device.startsWith("emulator") ||
+            device.startsWith("emu64") ||
+            device.contains("vsoc") ||
+            board.contains("goldfish") ||
+            board.contains("ranchu") ||
+            board.contains("cutf") ||
+            board.contains("vsoc") ||
+            manufacturer.contains("genymotion") ||
+            (brand.startsWith("generic") && device.startsWith("generic"))
     }
 }
 
@@ -289,6 +368,7 @@ private fun AuthenticatedPredictorApp(
     val connectedDevicesState by viewModel.connectedDevicesState.collectAsStateWithLifecycle()
     val backendHealth by viewModel.backendHealth.collectAsStateWithLifecycle()
     val isCheckingBackend by viewModel.isCheckingBackend.collectAsStateWithLifecycle()
+    val isRecheckingPermission by viewModel.isRecheckingPermission.collectAsStateWithLifecycle()
     val isAdminMutating by viewModel.isAdminMutating.collectAsStateWithLifecycle()
     val lastGeneratedKey by viewModel.lastGeneratedKey.collectAsStateWithLifecycle()
     val adminFeedback by viewModel.adminFeedback.collectAsStateWithLifecycle()
@@ -354,6 +434,16 @@ private fun AuthenticatedPredictorApp(
                 }
             }
 
+            AppDestination.DeviceNotSupported -> {
+                DeviceNotSupportedScreen(
+                    telemetry = telemetry,
+                    userEmail = user.email,
+                    isChecking = isRecheckingPermission,
+                    onRecheckPermission = viewModel::recheckDevicePermission,
+                    onSignOut = performSignOut
+                )
+            }
+
             AppDestination.KeyGate -> {
                 AccessKeyGateScreen(
                     userEmail = user.email,
@@ -377,6 +467,7 @@ private fun AuthenticatedPredictorApp(
 
             AppDestination.StandaloneAdmin -> {
                 AdminDashboardPage(
+                    currentAdminUid = user.uid,
                     userEmail = user.email,
                     isAdmin = isAdmin,
                     adminCheckDone = adminCheckDone,
@@ -392,6 +483,7 @@ private fun AuthenticatedPredictorApp(
                     onRevokeKey = viewModel::revokeAccessKey,
                     onReactivateKey = viewModel::reactivateAccessKey,
                     onDeleteKey = viewModel::deleteAccessKey,
+                    onSetDevicePermission = viewModel::setDevicePermission,
                     onRevokeDevice = viewModel::revokeConnectedDevice,
                     onRunBackendVerification = viewModel::runBackendVerification,
                     onDismissFeedback = viewModel::dismissAdminFeedback,
@@ -433,6 +525,18 @@ private fun AuthenticatedPredictorApp(
                     keyVerification = keyVerification,
                     onSelectTab = viewModel::selectHubTab,
                     onSelectGame = viewModel::openGame,
+                    onRecordResult = { game, period, interval, outcome, digit, source, note ->
+                        viewModel.recordGameResult(
+                            game = game,
+                            periodCode = period,
+                            timerInterval = interval,
+                            outcome = outcome,
+                            resultNumber = digit,
+                            sourceType = source,
+                            note = note
+                        )
+                    },
+                    onDeleteEntry = viewModel::deleteGameResult,
                     onRefreshTelemetry = refreshTelemetry,
                     onVerifyKey = { code -> viewModel.verifyAccessKey(code, telemetry) },
                     onClearKeyError = viewModel::clearKeyVerificationError,
@@ -462,6 +566,16 @@ private fun MainHubScaffold(
     keyVerification: KeyVerificationOutcome,
     onSelectTab: (HubTab) -> Unit,
     onSelectGame: (GameModule) -> Unit,
+    onRecordResult: (
+        game: GameModule,
+        periodCode: String,
+        interval: TimerInterval,
+        outcome: String,
+        digit: Int,
+        sourceType: String,
+        note: String
+    ) -> Unit,
+    onDeleteEntry: (String) -> Unit,
     onRefreshTelemetry: () -> Unit,
     onVerifyKey: (String) -> Unit,
     onClearKeyError: () -> Unit,
@@ -470,9 +584,11 @@ private fun MainHubScaffold(
 ) {
     val navItems = remember {
         listOf(
-            NavItemSpec(HubTab.GAMES, "Games", Icons.Default.Dashboard, "nav_tab_games"),
-            NavItemSpec(HubTab.DEVICE, "Device", Icons.Default.Devices, "nav_tab_device"),
-            NavItemSpec(HubTab.ACCESS_KEY, "Key", Icons.Default.VpnKey, "nav_tab_key")
+            NavItemSpec(HubTab.HOME, "Home", Icons.Default.Home, "nav_tab_home"),
+            NavItemSpec(HubTab.NUMBERS, "Numbers", Icons.Default.Numbers, "nav_tab_numbers"),
+            NavItemSpec(HubTab.BIG_SMALL, "Big Small", Icons.Default.CompareArrows, "nav_tab_big_small"),
+            NavItemSpec(HubTab.HISTORY, "History", Icons.Default.History, "nav_tab_history"),
+            NavItemSpec(HubTab.SETTINGS, "Settings", Icons.Default.Settings, "nav_tab_settings")
         )
     }
 
@@ -502,7 +618,13 @@ private fun MainHubScaffold(
                                     selected = activeTab == item.tab,
                                     onClick = { onSelectTab(item.tab) },
                                     icon = { Icon(item.icon, contentDescription = item.label) },
-                                    label = { Text(item.label, style = MaterialTheme.typography.labelSmall) },
+                                    label = {
+                                        Text(
+                                            text = item.label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1
+                                        )
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = ObsidianBlack,
                                         selectedTextColor = HyperCyan,
@@ -532,7 +654,13 @@ private fun MainHubScaffold(
                                     selected = activeTab == item.tab,
                                     onClick = { onSelectTab(item.tab) },
                                     icon = { Icon(item.icon, contentDescription = item.label) },
-                                    label = { Text(item.label, style = MaterialTheme.typography.labelSmall) },
+                                    label = {
+                                        Text(
+                                            text = item.label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1
+                                        )
+                                    },
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = ObsidianBlack,
                                         selectedTextColor = HyperCyan,
@@ -552,39 +680,64 @@ private fun MainHubScaffold(
                             .fillMaxHeight(),
                         contentAlignment = Alignment.TopCenter
                     ) {
-                        when (activeTab) {
-                            HubTab.GAMES -> {
-                                GameDashboardScreen(
-                                    telemetry = telemetry,
-                                    activeKeyCode = activeKeyCode,
-                                    isAdmin = isAdmin,
-                                    historyEntries = historyEntries,
-                                    onSelectGame = onSelectGame,
-                                    onOpenDeviceTab = { onSelectTab(HubTab.DEVICE) },
-                                    onOpenAdminPanel = onOpenAdminDashboard
-                                )
-                            }
+                        AnimatedContent(
+                            targetState = activeTab,
+                            transitionSpec = {
+                                (fadeIn(tween(240)) + scaleIn(initialScale = 0.98f, animationSpec = tween(240)))
+                                    .togetherWith(fadeOut(tween(180)))
+                            },
+                            label = "predictor_hub_tab_transition"
+                        ) { tab ->
+                            when (tab) {
+                                HubTab.HOME -> {
+                                    GameDashboardScreen(
+                                        telemetry = telemetry,
+                                        activeKeyCode = activeKeyCode,
+                                        isAdmin = isAdmin,
+                                        historyEntries = historyEntries,
+                                        onSelectGame = onSelectGame,
+                                        onOpenNumbersTab = { onSelectTab(HubTab.NUMBERS) },
+                                        onOpenBigSmallTab = { onSelectTab(HubTab.BIG_SMALL) },
+                                        onOpenHistoryTab = { onSelectTab(HubTab.HISTORY) },
+                                        onOpenAdminPanel = onOpenAdminDashboard
+                                    )
+                                }
 
-                            HubTab.DEVICE -> {
-                                DeviceConnectScreen(
-                                    telemetry = telemetry,
-                                    activeKeyCode = activeKeyCode,
-                                    onRefreshTelemetry = onRefreshTelemetry
-                                )
-                            }
+                                HubTab.NUMBERS -> {
+                                    NumberPredictionScreen(
+                                        historyEntries = historyEntries,
+                                        onRecordResult = onRecordResult
+                                    )
+                                }
 
-                            HubTab.ACCESS_KEY -> {
-                                AccessKeyGateScreen(
-                                    userEmail = userEmail,
-                                    activeKeyCode = activeKeyCode,
-                                    isAdmin = isAdmin,
-                                    verificationOutcome = keyVerification,
-                                    onVerifyKey = onVerifyKey,
-                                    onClearError = onClearKeyError,
-                                    onOpenAdminPanel = onOpenAdminDashboard,
-                                    onSignOut = onSignOut,
-                                    embeddedInHub = true
-                                )
+                                HubTab.BIG_SMALL -> {
+                                    BigSmallPredictionScreen(
+                                        historyEntries = historyEntries,
+                                        onRecordResult = onRecordResult
+                                    )
+                                }
+
+                                HubTab.HISTORY -> {
+                                    HistoryScreen(
+                                        historyEntries = historyEntries,
+                                        onDeleteEntry = onDeleteEntry
+                                    )
+                                }
+
+                                HubTab.SETTINGS -> {
+                                    SettingsScreen(
+                                        telemetry = telemetry,
+                                        userEmail = userEmail,
+                                        activeKeyCode = activeKeyCode,
+                                        isAdmin = isAdmin,
+                                        keyVerification = keyVerification,
+                                        onRefreshTelemetry = onRefreshTelemetry,
+                                        onVerifyKey = onVerifyKey,
+                                        onClearKeyError = onClearKeyError,
+                                        onOpenAdminDashboard = onOpenAdminDashboard,
+                                        onSignOut = onSignOut
+                                    )
+                                }
                             }
                         }
                     }
@@ -619,7 +772,7 @@ private fun PredictorTopHudBar(
         ) {
             Box(contentAlignment = Alignment.BottomEnd) {
                 Image(
-                    painter = painterResource(id = R.drawable.img_predictor_skull_logo_1797042885300),
+                    painter = painterResource(id = R.drawable.img_predictor_logo_v5),
                     contentDescription = "Predictor 5.0 Logo",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

@@ -54,6 +54,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import com.example.data.AccessKey
 import com.example.data.BackendHealthReport
 import com.example.data.KeyLifecycleStatus
@@ -88,6 +90,7 @@ private enum class AdminRegistryTab {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminDashboardPage(
+    currentAdminUid: String,
     userEmail: String?,
     isAdmin: Boolean,
     adminCheckDone: Boolean,
@@ -103,6 +106,7 @@ fun AdminDashboardPage(
     onRevokeKey: (String) -> Unit,
     onReactivateKey: (String) -> Unit,
     onDeleteKey: (String) -> Unit,
+    onSetDevicePermission: (userId: String, deviceName: String, allow: Boolean) -> Unit,
     onRevokeDevice: (userId: String, boundKeyCode: String, deviceName: String) -> Unit,
     onRunBackendVerification: () -> Unit,
     onDismissFeedback: () -> Unit,
@@ -448,6 +452,7 @@ fun AdminDashboardPage(
 
                                 AdminRegistryList(
                                     tab = activeRegistryTab,
+                                    currentAdminUid = currentAdminUid,
                                     keysState = keysState,
                                     activeKeys = activeKeys,
                                     expiredKeys = expiredKeys,
@@ -462,6 +467,7 @@ fun AdminDashboardPage(
                                     onRevokeKey = onRevokeKey,
                                     onReactivateKey = onReactivateKey,
                                     onDeleteKey = onDeleteKey,
+                                    onSetDevicePermission = onSetDevicePermission,
                                     onRevokeDevice = onRevokeDevice,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -543,6 +549,7 @@ fun AdminDashboardPage(
                                 }
                                 AdminRegistryList(
                                     tab = effectiveTab,
+                                    currentAdminUid = currentAdminUid,
                                     keysState = keysState,
                                     activeKeys = activeKeys,
                                     expiredKeys = expiredKeys,
@@ -557,6 +564,7 @@ fun AdminDashboardPage(
                                     onRevokeKey = onRevokeKey,
                                     onReactivateKey = onReactivateKey,
                                     onDeleteKey = onDeleteKey,
+                                    onSetDevicePermission = onSetDevicePermission,
                                     onRevokeDevice = onRevokeDevice,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -596,6 +604,7 @@ fun AdminDashboardPage(
                             2 -> {
                                 AdminRegistryList(
                                     tab = AdminRegistryTab.CONNECTED_DEVICES,
+                                    currentAdminUid = currentAdminUid,
                                     keysState = keysState,
                                     activeKeys = activeKeys,
                                     expiredKeys = expiredKeys,
@@ -607,6 +616,7 @@ fun AdminDashboardPage(
                                     onRevokeKey = onRevokeKey,
                                     onReactivateKey = onReactivateKey,
                                     onDeleteKey = onDeleteKey,
+                                    onSetDevicePermission = onSetDevicePermission,
                                     onRevokeDevice = onRevokeDevice,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -637,6 +647,7 @@ fun AdminDashboardPage(
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = selectedExpiryMillis)
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.Inherit),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -698,6 +709,7 @@ private fun AdminKeySearchField(
 @Composable
 private fun AdminRegistryList(
     tab: AdminRegistryTab,
+    currentAdminUid: String,
     keysState: UiState<List<AccessKey>>,
     activeKeys: List<AccessKey>,
     expiredKeys: List<AccessKey>,
@@ -709,9 +721,16 @@ private fun AdminRegistryList(
     onRevokeKey: (String) -> Unit,
     onReactivateKey: (String) -> Unit,
     onDeleteKey: (String) -> Unit,
+    onSetDevicePermission: (userId: String, deviceName: String, allow: Boolean) -> Unit,
     onRevokeDevice: (userId: String, boundKeyCode: String, deviceName: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val sessionsByUid = remember(devicesState) {
+        (devicesState as? UiState.Success)?.data
+            ?.associateBy { it.userId.ifBlank { it.id } }
+            .orEmpty()
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -751,15 +770,17 @@ private fun AdminRegistryList(
                         }
                     } else {
                         items(devicesState.data, key = { it.id }) { session ->
+                            val uid = session.userId.ifBlank { session.id }
+                            val devName = session.deviceName.ifBlank { "Device" }
                             ConnectedDeviceCard(
                                 session = session,
+                                isOwnAdminDevice = uid == currentAdminUid,
                                 dateFormatter = dateFormatter,
+                                onSetDevicePermission = { allow ->
+                                    onSetDevicePermission(uid, devName, allow)
+                                },
                                 onRevokeDevice = {
-                                    onRevokeDevice(
-                                        session.userId.ifBlank { session.id },
-                                        session.activeKeyCode,
-                                        session.deviceName.ifBlank { "Device" }
-                                    )
+                                    onRevokeDevice(uid, session.activeKeyCode, devName)
                                 }
                             )
                         }
@@ -812,14 +833,18 @@ private fun AdminRegistryList(
                         }
                     } else {
                         items(list, key = { it.id }) { key ->
+                            val boundSession = key.claimedByUid.takeIf { it.isNotBlank() }?.let { sessionsByUid[it] }
                             AdminKeyItemCard(
                                 accessKey = key,
+                                boundSession = boundSession,
+                                isOwnAdminDevice = key.claimedByUid.isNotBlank() && key.claimedByUid == currentAdminUid,
                                 dateFormatter = dateFormatter,
                                 onCopy = { onCopyKey(key.keyCode) },
                                 onExpire = { onExpireKey(key.keyCode) },
                                 onRevoke = { onRevokeKey(key.keyCode) },
                                 onReactivate = { onReactivateKey(key.keyCode) },
-                                onDelete = { onDeleteKey(key.keyCode) }
+                                onDelete = { onDeleteKey(key.keyCode) },
+                                onSetDevicePermission = onSetDevicePermission
                             )
                         }
                     }

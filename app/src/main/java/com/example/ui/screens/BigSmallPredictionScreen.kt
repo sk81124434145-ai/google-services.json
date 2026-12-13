@@ -1,0 +1,460 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.example.data.GameHistoryEntry
+import com.example.data.GameModule
+import com.example.data.TimerInterval
+import com.example.ui.components.Glass3DCard
+import com.example.ui.components.NeonButton3D
+import com.example.ui.components.PeriodSystemHudCard
+import com.example.ui.components.StatusBadgePill
+import com.example.ui.components.rememberDemoPeriodState
+import com.example.ui.theme.GlassOutline
+import com.example.ui.theme.HyperCyan
+import com.example.ui.theme.NeonBlue
+import com.example.ui.theme.NeonGreen
+import com.example.ui.theme.NeonPurple
+import com.example.ui.theme.NeonRed
+import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.VoidDeep
+import com.example.ui.theme.numberAccentColor
+import java.security.SecureRandom
+
+private val demoBigSmallRandom = SecureRandom()
+
+@Composable
+fun BigSmallPredictionScreen(
+    historyEntries: List<GameHistoryEntry>,
+    onRecordResult: (
+        game: GameModule,
+        periodCode: String,
+        interval: TimerInterval,
+        outcome: String,
+        digit: Int,
+        sourceType: String,
+        note: String
+    ) -> Unit
+) {
+    var selectedInterval by rememberSaveable { mutableStateOf(TimerInterval.SEC_30) }
+    var selectedPlatform by rememberSaveable { mutableStateOf(GameModule.JALWA_GAME) }
+    var simulatedDigit by rememberSaveable { mutableIntStateOf(7) }
+    var lastPeriod by rememberSaveable { mutableStateOf("") }
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    val periodState = rememberDemoPeriodState(selectedInterval)
+    val isBig = simulatedDigit >= 5
+    val outcomeText = if (isBig) "BIG" else "SMALL"
+    val recentEntries = remember(historyEntries) { historyEntries.take(12) }
+
+    val bigCount = remember(historyEntries) { historyEntries.count { it.outcome == "BIG" } }
+    val smallCount = remember(historyEntries) { historyEntries.count { it.outcome == "SMALL" } }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .widthIn(max = 760.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "BIG / SMALL PREDICTION",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = HyperCyan
+                    )
+                    Text(
+                        text = "BIG (5–9) vs SMALL (0–4) Simulated Demo Panel",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                }
+                StatusBadgePill(label = "DEMO ONLY", color = NeonPurple, pulsing = false)
+            }
+        }
+
+        item {
+            PeriodSystemHudCard(
+                periodState = periodState,
+                selectedInterval = selectedInterval,
+                onSelectInterval = { selectedInterval = it }
+            )
+        }
+
+        // Platform quick tag strip
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                GameModule.entries.forEach { game ->
+                    val selected = game == selectedPlatform
+                    Surface(
+                        onClick = { selectedPlatform = game },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) game.accentColor.copy(alpha = 0.22f) else VoidDeep.copy(alpha = 0.8f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) game.accentColor else GlassOutline.copy(alpha = 0.6f)
+                        ),
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = game.displayName,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = if (selected) game.accentColor else TextSecondary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Separate BIG (5,6,7,8,9) and SMALL (0,1,2,3,4) 3D Cards
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                BigSmallZoneCard(
+                    title = "BIG",
+                    digits = listOf(5, 6, 7, 8, 9),
+                    accentColor = NeonGreen,
+                    isActive = isBig,
+                    loggedCount = bigCount,
+                    isUpIcon = true,
+                    onClick = {
+                        simulatedDigit = 5 + demoBigSmallRandom.nextInt(5)
+                        lastPeriod = periodState.currentPeriodId
+                        feedback = null
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("big_zone_card")
+                )
+                BigSmallZoneCard(
+                    title = "SMALL",
+                    digits = listOf(0, 1, 2, 3, 4),
+                    accentColor = NeonPurple,
+                    isActive = !isBig,
+                    loggedCount = smallCount,
+                    isUpIcon = false,
+                    onClick = {
+                        simulatedDigit = demoBigSmallRandom.nextInt(5)
+                        lastPeriod = periodState.currentPeriodId
+                        feedback = null
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("small_zone_card")
+                )
+            }
+        }
+
+        // Demo-Only Result Display & Action Buttons
+        item {
+            val activeAccent = if (isBig) NeonGreen else NeonPurple
+            Glass3DCard(
+                modifier = Modifier.fillMaxWidth(),
+                accentColor = activeAccent
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    StatusBadgePill(
+                        label = "DEMO-ONLY RESULT • RANDOM SIMULATION",
+                        color = activeAccent,
+                        pulsing = true
+                    )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text(
+                            text = outcomeText,
+                            style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
+                            color = activeAccent,
+                            modifier = Modifier.testTag("big_small_demo_outcome")
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = numberAccentColor(simulatedDigit).copy(alpha = 0.22f),
+                            border = BorderStroke(2.dp, numberAccentColor(simulatedDigit)),
+                            modifier = Modifier.size(54.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = simulatedDigit.toString(),
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = numberAccentColor(simulatedDigit)
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "Period ${lastPeriod.ifBlank { periodState.currentPeriodId }} • ${selectedPlatform.displayName} • 50/50 Uniform Demo",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextSecondary,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        NeonButton3D(
+                            text = "SIMULATE ROUND",
+                            icon = Icons.Default.Casino,
+                            accentColor = NeonBlue,
+                            onClick = {
+                                simulatedDigit = demoBigSmallRandom.nextInt(10)
+                                lastPeriod = periodState.currentPeriodId
+                                feedback = null
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("big_small_simulate_button")
+                        )
+                        NeonButton3D(
+                            text = "SAVE RECORD",
+                            icon = Icons.Default.Save,
+                            filled = false,
+                            accentColor = activeAccent,
+                            onClick = {
+                                val targetPeriod = lastPeriod.ifBlank { periodState.currentPeriodId }
+                                onRecordResult(
+                                    selectedPlatform,
+                                    targetPeriod,
+                                    selectedInterval,
+                                    outcomeText,
+                                    simulatedDigit,
+                                    "SAMPLE",
+                                    "Big/Small Demo"
+                                )
+                                feedback = "Saved $outcomeText (#$simulatedDigit) demo record."
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("big_small_save_button")
+                        )
+                    }
+
+                    if (feedback != null) {
+                        Text(
+                            text = feedback.orEmpty(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NeonGreen
+                        )
+                    }
+                }
+            }
+        }
+
+        // Historical Demo Records
+        item {
+            Text(
+                text = "HISTORICAL DEMO RECORDS (${recentEntries.size})",
+                style = MaterialTheme.typography.titleSmall,
+                color = HyperCyan
+            )
+        }
+
+        if (recentEntries.isEmpty()) {
+            item {
+                Glass3DCard(modifier = Modifier.fillMaxWidth(), accentColor = GlassOutline) {
+                    Text(
+                        text = "No historical demo records saved yet. Run a demo round and tap SAVE RECORD.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        } else {
+            items(recentEntries, key = { it.id.ifBlank { "${it.periodCode}_${it.outcome}_${it.resultNumber}" } }) { entry ->
+                val isRowBig = entry.outcome == "BIG"
+                val rowAccent = if (isRowBig) NeonGreen else NeonPurple
+                Glass3DCard(modifier = Modifier.fillMaxWidth(), accentColor = rowAccent) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = entry.periodCode,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "${GameModule.fromId(entry.gameId).displayName} • ${entry.timerSeconds}s • ${entry.sourceType}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextMuted
+                            )
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            StatusBadgePill(
+                                label = entry.outcome,
+                                color = rowAccent,
+                                pulsing = false
+                            )
+                            Text(
+                                text = "#${entry.resultNumber}",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = numberAccentColor(entry.resultNumber.toInt().coerceIn(0, 9))
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = "Demonstration mode only: random simulated outcomes do not guarantee accuracy. No real-money wagering, deposits, or withdrawals.",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextMuted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BigSmallZoneCard(
+    title: String,
+    digits: List<Int>,
+    accentColor: Color,
+    isActive: Boolean,
+    loggedCount: Int,
+    isUpIcon: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Glass3DCard(
+        modifier = modifier,
+        accentColor = if (isActive) accentColor else accentColor.copy(alpha = 0.45f),
+        onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = if (isUpIcon) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = accentColor
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                digits.forEach { d ->
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isActive) accentColor.copy(alpha = 0.2f) else ObsidianBlack.copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.6f))
+                    ) {
+                        Text(
+                            text = d.toString(),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (isActive) TextPrimary else accentColor,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = if (isActive) "ACTIVE DEMO • $loggedCount LOGGED" else "$loggedCount LOGGED",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isActive) accentColor else TextMuted
+            )
+        }
+    }
+}

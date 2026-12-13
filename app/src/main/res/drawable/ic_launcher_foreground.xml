@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/img_predictor_skull_logo_1797042885300"
+        android:drawable="@drawable/img_predictor_logo_v5"
         android:gravity="center" />
 </layer-list>
