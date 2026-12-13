@@ -24,8 +24,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,12 +63,15 @@ import com.example.data.PlatformCategory
 import com.example.data.TimerInterval
 import com.example.ui.components.BlinkingApiOnlineBadge
 import com.example.ui.components.Glass3DCard
+import com.example.ui.components.InstantPredictionResultDialog
+import com.example.ui.components.InstantTapPrediction
 import com.example.ui.components.PeriodSystemHudCard
 import com.example.ui.components.PredictorShowcaseFooterCard
 import com.example.ui.components.SkullHologramCore
 import com.example.ui.components.StatusBadgePill
 import com.example.ui.components.TelegramSupportSectionCard
 import com.example.ui.components.UniqueGameEmblem
+import com.example.ui.components.generateInstantPrediction
 import com.example.ui.components.rememberDemoPeriodState
 import com.example.ui.theme.GlassOutline
 import com.example.ui.theme.HyperCyan
@@ -84,10 +88,10 @@ import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VoidDeep
 
 private enum class GalleryFilter(val label: String) {
-    ALL("ALL (14)"),
-    WIN_SERIES("WIN SERIES"),
+    ALL("ALL (21)"),
     CLUB_HUB("CLUB & PLAY"),
-    SPECIAL_MODES("SPECIAL MODES"),
+    WIN_SERIES("WIN SERIES"),
+    SPECIAL_MODES("SPECIAL"),
     LOGGED("LOGGED")
 }
 
@@ -98,6 +102,15 @@ fun GameDashboardScreen(
     isAdmin: Boolean,
     historyEntries: List<GameHistoryEntry>,
     onSelectGame: (GameModule) -> Unit,
+    onRecordResult: (
+        game: GameModule,
+        periodCode: String,
+        interval: TimerInterval,
+        outcome: String,
+        digit: Int,
+        sourceType: String,
+        note: String
+    ) -> Unit,
     onOpenNumbersTab: () -> Unit,
     onOpenBigSmallTab: () -> Unit,
     onOpenHistoryTab: () -> Unit,
@@ -107,20 +120,59 @@ fun GameDashboardScreen(
     var heroInterval by rememberSaveable { mutableStateOf(TimerInterval.SEC_30) }
     val periodState = rememberDemoPeriodState(heroInterval)
 
-    val countsByGame = remember(historyEntries) {
-        historyEntries.groupingBy { it.gameId }.eachCount()
-    }
-    val latestByGame = remember(historyEntries) {
-        historyEntries.groupBy { it.gameId }.mapValues { it.value.firstOrNull() }
+    var activePopupPrediction by remember { mutableStateOf<InstantTapPrediction?>(null) }
+    var instantResultsByGame by remember { mutableStateOf<Map<String, InstantTapPrediction>>(emptyMap()) }
+    var rollNonce by remember { mutableIntStateOf(0) }
+
+    val triggerInstantResult: (GameModule, TimerInterval) -> Unit = { game, interval ->
+        rollNonce += 1
+        val next = generateInstantPrediction(
+            game = game,
+            periodCode = periodState.currentPeriodId,
+            interval = interval,
+            nonce = rollNonce
+        )
+        instantResultsByGame = instantResultsByGame + (game.id to next)
+        activePopupPrediction = next
+        onRecordResult(
+            game,
+            next.periodCode,
+            interval,
+            next.outcome,
+            next.digit,
+            "SAMPLE",
+            "${game.displayName} • ${next.colorLabel}"
+        )
     }
 
-    val displayedGames = remember(selectedFilter, countsByGame) {
+    val countsByGame = remember(historyEntries) {
+        GameModule.entries.associate { game ->
+            val count = historyEntries.count { entry ->
+                entry.note.startsWith(game.displayName, ignoreCase = true) ||
+                    entry.gameId == game.id
+            }
+            game.id to count
+        }
+    }
+    val latestByGame = remember(historyEntries) {
+        GameModule.entries.associate { game ->
+            val latest = historyEntries.firstOrNull { entry ->
+                entry.note.startsWith(game.displayName, ignoreCase = true) ||
+                    entry.gameId == game.id
+            }
+            game.id to latest
+        }
+    }
+
+    val displayedGames = remember(selectedFilter, countsByGame, instantResultsByGame) {
         when (selectedFilter) {
             GalleryFilter.ALL -> GameModule.entries
             GalleryFilter.WIN_SERIES -> GameModule.entries.filter { it.category == PlatformCategory.WIN_SERIES }
             GalleryFilter.CLUB_HUB -> GameModule.entries.filter { it.category == PlatformCategory.CLUB_HUB }
             GalleryFilter.SPECIAL_MODES -> GameModule.entries.filter { it.category == PlatformCategory.SPECIAL_MODES }
-            GalleryFilter.LOGGED -> GameModule.entries.filter { (countsByGame[it.id] ?: 0) > 0 }
+            GalleryFilter.LOGGED -> GameModule.entries.filter {
+                (countsByGame[it.id] ?: 0) > 0 || instantResultsByGame.containsKey(it.id)
+            }
         }
     }
 
@@ -230,7 +282,7 @@ fun GameDashboardScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "GAME PLATFORM GALLERY",
+                            text = "PREDICTION ICONS • TAP FOR RESULT",
                             style = MaterialTheme.typography.titleMedium,
                             color = HyperCyan
                         )
@@ -308,7 +360,8 @@ fun GameDashboardScreen(
                     game = game,
                     loggedCount = countsByGame[game.id] ?: 0,
                     latestEntry = latestByGame[game.id],
-                    onClick = { onSelectGame(game) }
+                    instantTapResult = instantResultsByGame[game.id],
+                    onClick = { triggerInstantResult(game, heroInterval) }
                 )
             }
         }
@@ -345,6 +398,21 @@ fun GameDashboardScreen(
                 modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
             )
         }
+    }
+
+    activePopupPrediction?.let { popup ->
+        InstantPredictionResultDialog(
+            prediction = popup,
+            onGenerateNext = { chosenInterval ->
+                triggerInstantResult(popup.game, chosenInterval)
+            },
+            onOpenFullPanel = {
+                val targetGame = popup.game
+                activePopupPrediction = null
+                onSelectGame(targetGame)
+            },
+            onDismiss = { activePopupPrediction = null }
+        )
     }
 }
 
@@ -514,6 +582,7 @@ private fun GameModuleCard3D(
     game: GameModule,
     loggedCount: Int,
     latestEntry: GameHistoryEntry?,
+    instantTapResult: InstantTapPrediction?,
     onClick: () -> Unit
 ) {
     Glass3DCard(
@@ -533,7 +602,7 @@ private fun GameModuleCard3D(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(92.dp)
+                    .height(104.dp)
             ) {
                 UniqueGameEmblem(
                     game = game,
@@ -589,25 +658,27 @@ private fun GameModuleCard3D(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val activeOutcome = instantTapResult?.outcome ?: latestEntry?.outcome
+                val activeDigit = instantTapResult?.digit ?: latestEntry?.resultNumber?.toInt()
                 val badgeText = when {
-                    latestEntry != null -> "${latestEntry.outcome} • #${latestEntry.resultNumber}"
+                    activeOutcome != null && activeDigit != null -> "$activeOutcome • #$activeDigit"
                     loggedCount > 0 -> "$loggedCount LOGS"
-                    else -> "READY"
+                    else -> "TAP RESULT"
                 }
-                val badgeColor = when (latestEntry?.outcome) {
+                val badgeColor = when (activeOutcome) {
                     "BIG" -> NeonGreen
                     "SMALL" -> NeonPurple
-                    else -> game.accentColor
+                    else -> HyperCyan
                 }
                 StatusBadgePill(
                     label = badgeText,
                     color = badgeColor,
-                    pulsing = false
+                    pulsing = activeOutcome == null
                 )
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Open ${game.displayName}",
-                    tint = game.accentColor,
+                    imageVector = Icons.Default.Bolt,
+                    contentDescription = "Get Result for ${game.displayName}",
+                    tint = badgeColor,
                     modifier = Modifier.size(18.dp)
                 )
             }

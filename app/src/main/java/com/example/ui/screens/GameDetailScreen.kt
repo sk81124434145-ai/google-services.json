@@ -120,7 +120,11 @@ fun GameDetailScreen(
     var showManualDialog by remember { mutableStateOf(false) }
 
     val gameHistory = remember(history, game.id) {
-        history.filter { it.gameId == game.id }
+        history.filter { entry ->
+            entry.note.startsWith(game.displayName, ignoreCase = true) ||
+                entry.gameId == game.id ||
+                (entry.gameId == game.firestoreGameId && entry.note.isBlank())
+        }
     }
     val latestEntry = gameHistory.firstOrNull()
 

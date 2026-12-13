@@ -729,6 +729,7 @@ private fun MainHubScaffold(
                                         isAdmin = isAdmin,
                                         historyEntries = historyEntries,
                                         onSelectGame = onSelectGame,
+                                        onRecordResult = onRecordResult,
                                         onOpenNumbersTab = { onSelectTab(HubTab.NUMBERS) },
                                         onOpenBigSmallTab = { onSelectTab(HubTab.BIG_SMALL) },
                                         onOpenHistoryTab = { onSelectTab(HubTab.HISTORY) },

@@ -597,18 +597,25 @@ fun UniqueGameEmblem(
     modifier: Modifier = Modifier
 ) {
     if (game.hasOfficialLogo) {
+        val bgColor = if (game.id == "tera_l_game" || game.id == "jai_club") {
+            Color.White
+        } else {
+            ObsidianBlack
+        }
         Box(
             modifier = modifier
                 .clip(RoundedCornerShape(14.dp))
-                .background(ObsidianBlack)
+                .background(bgColor)
                 .border(1.4.dp, game.accentColor.copy(alpha = 0.85f), RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center
         ) {
             Image(
                 painter = painterResource(id = game.artworkRes),
                 contentDescription = "${game.displayName} logo",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                contentScale = if (game.useFitScale) ContentScale.Fit else ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (game.useFitScale) Modifier.padding(4.dp) else Modifier)
             )
         }
         return

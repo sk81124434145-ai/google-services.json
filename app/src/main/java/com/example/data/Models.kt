@@ -107,6 +107,7 @@ enum class PlatformCategory(val label: String) {
 
 enum class GameModule(
     val id: String,
+    val firestoreGameId: String,
     val displayName: String,
     val codeTag: String,
     val subtitle: String,
@@ -114,169 +115,250 @@ enum class GameModule(
     val accentColor: Color,
     @DrawableRes val artworkRes: Int,
     val emblemIndex: Int,
-    val hasOfficialLogo: Boolean = false
+    val hasOfficialLogo: Boolean = true,
+    val useFitScale: Boolean = false
 ) {
+    TIRANGA_GAMES(
+        id = "tiranga_games",
+        firestoreGameId = "dragon_tiger",
+        displayName = "Tiranga Games",
+        codeTag = "TRG-01",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.CLUB_HUB,
+        accentColor = AccentNextWin,
+        artworkRes = R.drawable.logo_tiranga_games,
+        emblemIndex = 0
+    ),
     CLUB_91(
         id = "club_91",
+        firestoreGameId = "club_91",
         displayName = "91 Club",
-        codeTag = "C91-01",
-        subtitle = "Official 91 Club Hub",
+        codeTag = "C91-02",
+        subtitle = "Tap Icon for Result",
         category = PlatformCategory.CLUB_HUB,
         accentColor = AccentClub91,
         artworkRes = R.drawable.logo_91club,
-        emblemIndex = 0,
-        hasOfficialLogo = true
+        emblemIndex = 1
     ),
-    DM_PLAY(
-        id = "dm_play",
+    DAMAN(
+        id = "daman",
+        firestoreGameId = "dm_play",
         displayName = "Daman",
-        codeTag = "DMN-02",
-        subtitle = "Daman Official Arena",
+        codeTag = "DMN-03",
+        subtitle = "Tap Icon for Result",
         category = PlatformCategory.CLUB_HUB,
         accentColor = AccentBdg,
         artworkRes = R.drawable.logo_daman,
-        emblemIndex = 1,
-        hasOfficialLogo = true
-    ),
-    RAXI_WIN(
-        id = "raxi_win",
-        displayName = "RAXI.WIN",
-        codeTag = "RXW-03",
-        subtitle = "RAXI.WIN Crown Engine",
-        category = PlatformCategory.WIN_SERIES,
-        accentColor = AccentRaxiWin,
-        artworkRes = R.drawable.logo_raxi_win,
-        emblemIndex = 2,
-        hasOfficialLogo = true
-    ),
-    BDG(
-        id = "bdg",
-        displayName = "BDG Game",
-        codeTag = "BDG-04",
-        subtitle = "BDG Gold Arena",
-        category = PlatformCategory.CLUB_HUB,
-        accentColor = AccentBigMumbai,
-        artworkRes = R.drawable.logo_bdg_game,
-        emblemIndex = 3,
-        hasOfficialLogo = true
-    ),
-    SIKKIM(
-        id = "yono_game",
-        displayName = "Sikkim",
-        codeTag = "SKM-05",
-        subtitle = "Sikkim Speed Hub",
-        category = PlatformCategory.CLUB_HUB,
-        accentColor = AccentNextWin,
-        artworkRes = R.drawable.logo_sikkim,
-        emblemIndex = 4,
-        hasOfficialLogo = true
-    ),
-    MANWIN(
-        id = "manwin",
-        displayName = "Maan.win",
-        codeTag = "MNW-06",
-        subtitle = "Maan.win Pulse Grid",
-        category = PlatformCategory.WIN_SERIES,
-        accentColor = AccentManwin,
-        artworkRes = R.drawable.logo_maan_win,
-        emblemIndex = 5,
-        hasOfficialLogo = true
-    ),
-    YARWIN(
-        id = "yarwin",
-        displayName = "YaarWin",
-        codeTag = "YRW-07",
-        subtitle = "YaarWin Emerald Engine",
-        category = PlatformCategory.WIN_SERIES,
-        accentColor = AccentJalwa,
-        artworkRes = R.drawable.logo_yaarwin,
-        emblemIndex = 6,
-        hasOfficialLogo = true
-    ),
-    TERA_L_GAME(
-        id = "tera_l_game",
-        displayName = "Tera L Game",
-        codeTag = "TRL-08",
-        subtitle = "Tera Flux Core",
-        category = PlatformCategory.CLUB_HUB,
-        accentColor = AccentTeraL,
-        artworkRes = R.drawable.img_game_cyber_vault_1797042887572,
-        emblemIndex = 7
+        emblemIndex = 2
     ),
     JALWA_GAME(
         id = "jalwa_game",
+        firestoreGameId = "jalwa_game",
         displayName = "Jalwa Game",
-        codeTag = "JLW-09",
-        subtitle = "Pulse Matrix Core",
+        codeTag = "JLW-04",
+        subtitle = "Tap Icon for Result",
         category = PlatformCategory.CLUB_HUB,
         accentColor = AccentJalwa,
-        artworkRes = R.drawable.img_game_neon_skyline_1797042910003,
-        emblemIndex = 8
+        artworkRes = R.drawable.logo_jalwa_game,
+        emblemIndex = 3
+    ),
+    BDG(
+        id = "bdg",
+        firestoreGameId = "bdg",
+        displayName = "BDG Game",
+        codeTag = "BDG-05",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.CLUB_HUB,
+        accentColor = AccentBigMumbai,
+        artworkRes = R.drawable.logo_bdg_game,
+        emblemIndex = 4
     ),
     BIG_MUMBAI(
         id = "big_mumbai",
+        firestoreGameId = "big_mumbai",
         displayName = "Big Mumbai",
-        codeTag = "BMB-10",
-        subtitle = "Metro Skyline Grid",
+        codeTag = "BMB-06",
+        subtitle = "Tap Icon for Result",
         category = PlatformCategory.CLUB_HUB,
         accentColor = AccentBigMumbai,
-        artworkRes = R.drawable.img_game_neon_skyline_1797042910003,
+        artworkRes = R.drawable.logo_big_mumbai,
+        emblemIndex = 5,
+        useFitScale = true
+    ),
+    LOTTERY_7(
+        id = "lottery_7",
+        firestoreGameId = "bingo",
+        displayName = "Lottery 7",
+        codeTag = "LT7-07",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.WIN_SERIES,
+        accentColor = AccentRaxiWin,
+        artworkRes = R.drawable.logo_lottery7,
+        emblemIndex = 6
+    ),
+    GAME_51(
+        id = "game_51",
+        firestoreGameId = "next_win",
+        displayName = "51 Game",
+        codeTag = "G51-08",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.CLUB_HUB,
+        accentColor = AccentBigMumbai,
+        artworkRes = R.drawable.logo_51_game,
+        emblemIndex = 7
+    ),
+    RAJA_GAMES(
+        id = "raja_games",
+        firestoreGameId = "andar_game",
+        displayName = "RAJA Games",
+        codeTag = "RJG-09",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.CLUB_HUB,
+        accentColor = AccentRaxiWin,
+        artworkRes = R.drawable.logo_raja_games,
+        emblemIndex = 8
+    ),
+    GOAGAMES(
+        id = "goagames",
+        firestoreGameId = "aviator_mode",
+        displayName = "Goagames",
+        codeTag = "GOA-10",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.CLUB_HUB,
+        accentColor = AccentManwin,
+        artworkRes = R.drawable.logo_goagames,
         emblemIndex = 9
     ),
-    NEXT_WIN(
-        id = "next_win",
-        displayName = "Next Win",
-        codeTag = "NXW-11",
-        subtitle = "Hyper Sync Terminal",
+    DIUWIN(
+        id = "diuwin",
+        firestoreGameId = "dg_win",
+        displayName = "DiuWin",
+        codeTag = "DUW-11",
+        subtitle = "Tap Icon for Result",
         category = PlatformCategory.WIN_SERIES,
-        accentColor = AccentNextWin,
-        artworkRes = R.drawable.img_hud_backdrop_1797042885318,
+        accentColor = AccentJalwa,
+        artworkRes = R.drawable.logo_diuwin,
         emblemIndex = 10
     ),
-    DG_WIN(
-        id = "dg_win",
-        displayName = "DG Win",
-        codeTag = "DGW-12",
-        subtitle = "Quantum Prism Hub",
-        category = PlatformCategory.WIN_SERIES,
-        accentColor = AccentDgWin,
-        artworkRes = R.drawable.img_game_cyber_vault_1797042887572,
+    SIKKIM(
+        id = "yono_game",
+        firestoreGameId = "yono_game",
+        displayName = "Sikkim",
+        codeTag = "SKM-12",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.CLUB_HUB,
+        accentColor = AccentNextWin,
+        artworkRes = R.drawable.logo_sikkim,
         emblemIndex = 11
     ),
-    ANDAR_GAME(
-        id = "andar_game",
-        displayName = "Andar Game",
-        codeTag = "AND-13",
-        subtitle = "Dual Deck Telemetry",
-        category = PlatformCategory.SPECIAL_MODES,
-        accentColor = AccentAndar,
-        artworkRes = R.drawable.img_game_dragon_tiger_1797042885649,
+    RAXI_WIN(
+        id = "raxi_win",
+        firestoreGameId = "raxi_win",
+        displayName = "RAXI.WIN",
+        codeTag = "RXW-13",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.WIN_SERIES,
+        accentColor = AccentRaxiWin,
+        artworkRes = R.drawable.logo_raxi_win,
         emblemIndex = 12
     ),
-    AVIATOR_MODE(
-        id = "aviator_mode",
-        displayName = "Aviator Mode",
-        codeTag = "AVT-14",
-        subtitle = "Flight Vector Engine",
-        category = PlatformCategory.SPECIAL_MODES,
-        accentColor = AccentAviator,
-        artworkRes = R.drawable.img_game_dragon_tiger_1797042885649,
+    MANWIN(
+        id = "manwin",
+        firestoreGameId = "manwin",
+        displayName = "Maan.win",
+        codeTag = "MNW-14",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.WIN_SERIES,
+        accentColor = AccentManwin,
+        artworkRes = R.drawable.logo_maan_win,
         emblemIndex = 13
     ),
-    OTHER_GAMES(
-        id = "other_games",
-        displayName = "Other Games",
-        codeTag = "OTH-15",
-        subtitle = "Multi-Mode Sandbox",
+    YARWIN(
+        id = "yarwin",
+        firestoreGameId = "yarwin",
+        displayName = "YaarWin",
+        codeTag = "YRW-15",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.WIN_SERIES,
+        accentColor = AccentJalwa,
+        artworkRes = R.drawable.logo_yaarwin,
+        emblemIndex = 14,
+        useFitScale = true
+    ),
+    DM_FIRST(
+        id = "dm_first",
+        firestoreGameId = "other_games",
+        displayName = "DmFirst",
+        codeTag = "DMF-16",
+        subtitle = "Tap Icon for Result",
         category = PlatformCategory.SPECIAL_MODES,
-        accentColor = AccentOtherGames,
-        artworkRes = R.drawable.img_hud_backdrop_1797042885318,
-        emblemIndex = 14
+        accentColor = AccentBigMumbai,
+        artworkRes = R.drawable.logo_dm_first,
+        emblemIndex = 15
+    ),
+    DM_PLAY(
+        id = "dm_play",
+        firestoreGameId = "dm_play",
+        displayName = "DmPlay",
+        codeTag = "DMP-17",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.SPECIAL_MODES,
+        accentColor = AccentBdg,
+        artworkRes = R.drawable.logo_dm_play,
+        emblemIndex = 16
+    ),
+    TERA_L_GAME(
+        id = "tera_l_game",
+        firestoreGameId = "tera_l_game",
+        displayName = "13L Game",
+        codeTag = "13L-18",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.SPECIAL_MODES,
+        accentColor = AccentTeraL,
+        artworkRes = R.drawable.logo_13l_game,
+        emblemIndex = 17,
+        useFitScale = true
+    ),
+    DM_WIN(
+        id = "dm_win",
+        firestoreGameId = "other_games",
+        displayName = "DmWin",
+        codeTag = "DMW-19",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.WIN_SERIES,
+        accentColor = AccentDgWin,
+        artworkRes = R.drawable.logo_dm_win,
+        emblemIndex = 18
+    ),
+    CLUB_6(
+        id = "club_6",
+        firestoreGameId = "other_games",
+        displayName = "6CLUB.COM",
+        codeTag = "6CL-20",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.CLUB_HUB,
+        accentColor = AccentBigMumbai,
+        artworkRes = R.drawable.logo_6club,
+        emblemIndex = 19
+    ),
+    JAI_CLUB(
+        id = "jai_club",
+        firestoreGameId = "other_games",
+        displayName = "JAI CLUB",
+        codeTag = "JAI-21",
+        subtitle = "Tap Icon for Result",
+        category = PlatformCategory.CLUB_HUB,
+        accentColor = AccentYarWin,
+        artworkRes = R.drawable.logo_jai_club,
+        emblemIndex = 20,
+        useFitScale = true
     );
 
     companion object {
         fun fromId(id: String): GameModule =
-            entries.firstOrNull { it.id == id } ?: CLUB_91
+            entries.firstOrNull { it.id == id }
+                ?: entries.firstOrNull { it.firestoreGameId == id }
+                ?: TIRANGA_GAMES
     }
 }
 

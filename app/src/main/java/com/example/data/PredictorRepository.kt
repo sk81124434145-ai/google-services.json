@@ -725,11 +725,17 @@ class PredictorRepository(
             val safeOutcome = if (outcome.uppercase() == "SMALL") "SMALL" else "BIG"
             val safeDigit = resultNumber.coerceIn(0, 9).toLong()
             val safeSource = if (sourceType.uppercase() == "MANUAL") "MANUAL" else "SAMPLE"
-            val safeNote = note.trim().take(120)
+            val safeNote = note.trim().let { raw ->
+                when {
+                    raw.isBlank() -> "${gameModule.displayName} • Instant Result"
+                    raw.startsWith(gameModule.displayName, ignoreCase = true) -> raw
+                    else -> "${gameModule.displayName} • $raw"
+                }
+            }.take(120)
 
             val docRef = db.collection("users").document(uid).collection("game_history").document()
             val payload = mutableMapOf<String, Any>(
-                "gameId" to gameModule.id,
+                "gameId" to gameModule.firestoreGameId,
                 "periodCode" to safePeriod,
                 "timerSeconds" to timerInterval.seconds.toLong(),
                 "outcome" to safeOutcome,
