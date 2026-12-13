@@ -110,6 +110,7 @@ import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.NumberPredictionScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.WelcomeScreen
+import com.example.ui.screens.WinGoDemoSimulatorScreen
 import com.example.ui.theme.GlassSurface
 import com.example.ui.theme.HyperCyan
 import com.example.ui.theme.NeonBlue
@@ -400,7 +401,8 @@ private fun AuthenticatedPredictorApp(
     val unlockedWithKey = !activeKeyCode.isNullOrBlank() && (
         destination is AppDestination.WelcomeSequence ||
             destination is AppDestination.MainHub ||
-            destination is AppDestination.GameInterface
+            destination is AppDestination.GameInterface ||
+            destination is AppDestination.WinGoSimulator
         )
     LaunchedEffect(unlockedWithKey) {
         onAllowScreenCaptureChanged(unlockedWithKey)
@@ -546,6 +548,23 @@ private fun AuthenticatedPredictorApp(
                 )
             }
 
+            AppDestination.WinGoSimulator -> {
+                WinGoDemoSimulatorScreen(
+                    onBack = viewModel::closeGameToDashboard,
+                    onRecordResult = { game, period, interval, outcome, digit, source, note ->
+                        viewModel.recordGameResult(
+                            game = game,
+                            periodCode = period,
+                            timerInterval = interval,
+                            outcome = outcome,
+                            resultNumber = digit,
+                            sourceType = source,
+                            note = note
+                        )
+                    }
+                )
+            }
+
             is AppDestination.MainHub -> {
                 val entries = (historyState as? UiState.Success)?.data.orEmpty()
                 MainHubScaffold(
@@ -558,6 +577,7 @@ private fun AuthenticatedPredictorApp(
                     keyVerification = keyVerification,
                     onSelectTab = viewModel::selectHubTab,
                     onSelectGame = viewModel::openGame,
+                    onOpenWinGoSimulator = viewModel::openWinGoSimulator,
                     onRecordResult = { game, period, interval, outcome, digit, source, note ->
                         viewModel.recordGameResult(
                             game = game,
@@ -599,6 +619,7 @@ private fun MainHubScaffold(
     keyVerification: KeyVerificationOutcome,
     onSelectTab: (HubTab) -> Unit,
     onSelectGame: (GameModule) -> Unit,
+    onOpenWinGoSimulator: () -> Unit,
     onRecordResult: (
         game: GameModule,
         periodCode: String,
@@ -729,6 +750,7 @@ private fun MainHubScaffold(
                                         isAdmin = isAdmin,
                                         historyEntries = historyEntries,
                                         onSelectGame = onSelectGame,
+                                        onOpenWinGoSimulator = onOpenWinGoSimulator,
                                         onRecordResult = onRecordResult,
                                         onOpenNumbersTab = { onSelectTab(HubTab.NUMBERS) },
                                         onOpenBigSmallTab = { onSelectTab(HubTab.BIG_SMALL) },

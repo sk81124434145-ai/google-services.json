@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PREDICTOR 5.0 — WinGo Demo Practice Simulator</title>
+  <style>
+    :root {
+      --bg-deep: #070b14;
+      --bg-surface: #0f172a;
+      --bg-card: #151f38;
+      --border-soft: rgba(56, 189, 248, 0.22);
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --green: #16a34a;
+      --green-bright: #22c55e;
+      --red: #dc2626;
+      --red-bright: #ef4444;
+      --violet: #9333ea;
+      --violet-bright: #a855f7;
+      --gold: #f59e0b;
+      --amber: #fbbf24;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top center, #112240 0%, var(--bg-deep) 58%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding-bottom: 36px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      padding: 12px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Top Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, rgba(21, 31, 56, 0.95), rgba(15, 23, 42, 0.92));
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--cyan);
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--amber);
+      letter-spacing: 0.4px;
+    }
+
+    .api-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.65);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--green-bright);
+    }
+
+    .blink-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green-bright);
+      box-shadow: 0 0 10px var(--green-bright);
+      animation: pulseDot 0.9s infinite alternate ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0% { opacity: 0.25; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1.2); }
+    }
+
+    /* Virtual Demo Balance Card */
+    .wallet-card {
+      background: linear-gradient(145deg, #162447 0%, #0f172a 100%);
+      border: 1px solid rgba(34, 211, 238, 0.32);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .wallet-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .demo-chip {
+      font-size: 10px;
+      font-weight: 800;
+      color: #0b1120;
+      background: linear-gradient(90deg, var(--cyan), #60a5fa);
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+    }
+
+    .wallet-balance-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .balance-label {
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .balance-value {
+      font-size: 28px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+    }
+
+    .balance-unit {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--amber);
+      margin-left: 4px;
+    }
+
+    .wallet-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .wallet-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .wallet-btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-refill {
+      background: linear-gradient(135deg, var(--green), var(--green-bright));
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+    }
+
+    .btn-reset {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+    }
+
+    /* Timer Mode Selector Tabs (WinGo 30s / 1Min / 3Min) */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--bg-surface);
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid var(--border-soft);
+    }
+
+    .mode-tab {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 6px;
+      background: transparent;
+      color: var(--text-sub);
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.2s ease;
+    }
+
+    .mode-tab span.small {
+      font-size: 10px;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .mode-tab.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+    }
+
+    /* Period & Countdown Banner */
+    .period-banner {
+      background: linear-gradient(135deg, #1d4ed8 0%, #0ea5e9 100%);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 10px 24px rgba(14, 165, 233, 0.28);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .period-left {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .period-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.88);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .period-code {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+    }
+
+    .recent-mini-balls {
+      display: flex;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .mini-ball {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+    }
+
+    .period-right {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .timer-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .timer-digits {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .t-box {
+      background: rgba(7, 11, 20, 0.85);
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 900;
+      width: 28px;
+      height: 34px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .t-colon {
+      font-weight: 900;
+      font-size: 20px;
+      color: #ffffff;
+    }
+
+    /* Main WinGo Board Card */
+    .board-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+    }
+
+    .lock-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 11, 20, 0.78);
+      backdrop-filter: blur(4px);
+      border-radius: 20px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .lock-overlay.show {
+      display: flex;
+    }
+
+    .lock-count {
+      font-size: 64px;
+      font-weight: 900;
+      color: var(--cyan);
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.8);
+    }
+
+    .lock-text {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--amber);
+      letter-spacing: 0.8px;
+    }
+
+    /* Color Buttons Row */
+    .color-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .color-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 8px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+      transition: transform 0.12s ease;
+    }
+
+    .color-btn:active { transform: scale(0.95); }
+    .c-green { background: linear-gradient(135deg, #16a34a, #22c55e); }
+    .c-violet { background: linear-gradient(135deg, #7e22ce, #a855f7); }
+    .c-red { background: linear-gradient(135deg, #dc2626, #ef4444); }
+
+    /* 0-9 Number Balls Grid */
+    .balls-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      background: rgba(7, 11, 20, 0.55);
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .num-ball {
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.72);
+      color: #ffffff;
+      font-size: 21px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.4);
+      transition: transform 0.12s ease;
+    }
+
+    .num-ball:active { transform: scale(0.92); }
+    .ball-green { background: radial-gradient(circle at 30% 30%, #4ade80, #15803d); }
+    .ball-red { background: radial-gradient(circle at 30% 30%, #f87171, #b91c1c); }
+    .ball-0 { background: linear-gradient(135deg, #ef4444 50%, #9333ea 50%); }
+    .ball-5 { background: linear-gradient(135deg, #22c55e 50%, #9333ea 50%); }
+
+    /* Big / Small Split Bar */
+    .big-small-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .bs-btn {
+      border: none;
+      padding: 13px 10px;
+      font-size: 15px;
+      font-weight: 900;
+      color: #ffffff;
+      cursor: pointer;
+      letter-spacing: 0.6px;
+    }
+
+    .bs-big { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .bs-small { background: linear-gradient(135deg, #2563eb, #0284c7); }
+
+    /* Instant Resolve Demo Action */
+    .instant-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .active-entries-chip {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+
+    .instant-btn {
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--amber);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    /* History Section */
+    .history-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .history-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-surface);
+      padding: 6px;
+      gap: 6px;
+    }
+
+    .h-tab {
+      border: none;
+      border-radius: 10px;
+      padding: 9px;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .h-tab.active {
+      background: rgba(34, 211, 238, 0.18);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead {
+      background: rgba(37, 99, 235, 0.22);
+      color: var(--cyan);
+    }
+
+    th, td {
+      padding: 10px 8px;
+      text-align: center;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    th {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .num-pill {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .dot-group {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .c-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .bs-badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .bs-badge.big {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+
+    .bs-badge.small {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+    }
+
+    .status-win { color: var(--green-bright); font-weight: 900; }
+    .status-miss { color: var(--red-bright); font-weight: 700; }
+    .status-pending { color: var(--amber); font-weight: 800; }
+
+    /* Stake Bottom Sheet Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      border-top: 2px solid var(--cyan);
+      padding: 18px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-header {
+      text-align: center;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+    }
+
+    .sheet-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .sheet-sub {
+      font-size: 11px;
+      color: var(--cyan);
+      margin-top: 3px;
+      font-weight: 700;
+    }
+
+    .stake-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .stake-chip {
+      border: 1px solid var(--border-soft);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      padding: 10px 4px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .stake-chip.active {
+      background: var(--cyan);
+      color: #070b14;
+      border-color: var(--cyan);
+    }
+
+    .sheet-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 10px;
+    }
+
+    .btn-cancel {
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: transparent;
+      color: var(--text-sub);
+      border-radius: 12px;
+      padding: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-confirm {
+      border: none;
+      background: linear-gradient(135deg, var(--green), var(--green-bright));
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* Result Popup Dialog */
+    .result-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 120;
+    }
+
+    .result-backdrop.open {
+      display: flex;
+    }
+
+    .result-box {
+      width: 100%;
+      max-width: 340px;
+      background: linear-gradient(160deg, #162447, #0b1120);
+      border-radius: 24px;
+      border: 2px solid var(--green-bright);
+      padding: 22px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .result-box.miss {
+      border-color: var(--red-bright);
+    }
+
+    .result-badge {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+    }
+
+    .result-orb {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      font-size: 32px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid #ffffff;
+      color: #ffffff;
+    }
+
+    .result-coins {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--amber);
+    }
+
+    .result-meta {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .disclaimer {
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <div class="top-bar">
+      <div class="brand-block">
+        <div class="brand-title">PREDICTOR 5.0 • WINGO</div>
+        <div class="brand-sub">DEMO PRACTICE SIMULATOR • VIRTUAL COINS</div>
+      </div>
+      <div class="api-pill">
+        <span class="blink-dot"></span>
+        <span>API ONLINE</span>
+      </div>
+    </div>
+
+    <!-- Virtual Demo Balance Card (No real money / no deposit or withdraw) -->
+    <div class="wallet-card">
+      <div class="wallet-top">
+        <span class="balance-label">Virtual Demo Balance</span>
+        <span class="demo-chip">DEMO MODE ONLY</span>
+      </div>
+      <div class="wallet-balance-row">
+        <div>
+          <span id="demoBalance" class="balance-value">10,000</span>
+          <span class="balance-unit">DEMO COINS</span>
+        </div>
+      </div>
+      <div class="wallet-actions">
+        <button class="wallet-btn btn-refill" onclick="addDemoCoins()">+5,000 Demo Coins</button>
+        <button class="wallet-btn btn-reset" onclick="resetDemoBalance()">Reset Balance</button>
+      </div>
+    </div>
+
+    <!-- Timer Mode Tabs -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-sec="30" onclick="selectMode(30, this)">
+        <span>WinGo</span>
+        <span class="small">30 Sec</span>
+      </button>
+      <button class="mode-tab" data-sec="60" onclick="selectMode(60, this)">
+        <span>WinGo</span>
+        <span class="small">1 Min</span>
+      </button>
+      <button class="mode-tab" data-sec="180" onclick="selectMode(180, this)">
+        <span>WinGo</span>
+        <span class="small">3 Min</span>
+      </button>
+    </div>
+
+    <!-- Live Period & Countdown Banner -->
+    <div class="period-banner">
+      <div class="period-left">
+        <div class="period-tag">LIVE PERIOD • <span id="modeLabel">30S</span></div>
+        <div id="periodCode" class="period-code">20261213-0001</div>
+        <div id="miniBalls" class="recent-mini-balls"></div>
+      </div>
+      <div class="period-right">
+        <div class="timer-label">Time Remaining</div>
+        <div class="timer-digits">
+          <span id="m1" class="t-box">0</span>
+          <span id="m2" class="t-box">0</span>
+          <span class="t-colon">:</span>
+          <span id="s1" class="t-box">3</span>
+          <span id="s2" class="t-box">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main WinGo Selection Board -->
+    <div class="board-card">
+      <div id="lockOverlay" class="lock-overlay">
+        <div id="lockCount" class="lock-count">5</div>
+        <div class="lock-text">ROUND LOCKING • REVEALING RESULT</div>
+      </div>
+
+      <!-- Color Buttons -->
+      <div class="color-row">
+        <button class="color-btn c-green" onclick="openStakeModal('COLOR', 'GREEN', '2x')">Green</button>
+        <button class="color-btn c-violet" onclick="openStakeModal('COLOR', 'VIOLET', '4.5x')">Violet</button>
+        <button class="color-btn c-red" onclick="openStakeModal('COLOR', 'RED', '2x')">Red</button>
+      </div>
+
+      <!-- 0-9 Glossy Balls -->
+      <div class="balls-grid">
+        <button class="num-ball ball-0" onclick="openStakeModal('NUMBER', '0', '9x')">0</button>
+        <button class="num-ball ball-green" onclick="openStakeModal('NUMBER', '1', '9x')">1</button>
+        <button class="num-ball ball-red" onclick="openStakeModal('NUMBER', '2', '9x')">2</button>
+        <button class="num-ball ball-green" onclick="openStakeModal('NUMBER', '3', '9x')">3</button>
+        <button class="num-ball ball-red" onclick="openStakeModal('NUMBER', '4', '9x')">4</button>
+        <button class="num-ball ball-5" onclick="openStakeModal('NUMBER', '5', '9x')">5</button>
+        <button class="num-ball ball-red" onclick="openStakeModal('NUMBER', '6', '9x')">6</button>
+        <button class="num-ball ball-green" onclick="openStakeModal('NUMBER', '7', '9x')">7</button>
+        <button class="num-ball ball-red" onclick="openStakeModal('NUMBER', '8', '9x')">8</button>
+        <button class="num-ball ball-green" onclick="openStakeModal('NUMBER', '9', '9x')">9</button>
+      </div>
+
+      <!-- Big / Small Split Bar -->
+      <div class="big-small-row">
+        <button class="bs-btn bs-big" onclick="openStakeModal('SIZE', 'BIG', '2x')">BIG (5–9)</button>
+        <button class="bs-btn bs-small" onclick="openStakeModal('SIZE', 'SMALL', '2x')">SMALL (0–4)</button>
+      </div>
+
+      <div class="instant-row">
+        <div id="activeEntriesChip" class="active-entries-chip">Active Demo Entries: 0</div>
+        <button class="instant-btn" onclick="resolveInstantDemoRound()">Instant Demo Result ⚡</button>
+      </div>
+    </div>
+
+    <!-- History Table -->
+    <div class="history-card">
+      <div class="history-tabs">
+        <button id="tabGameHistory" class="h-tab active" onclick="switchHistoryTab('game')">Game History</button>
+        <button id="tabMyEntries" class="h-tab" onclick="switchHistoryTab('mine')">My Demo Entries</button>
+      </div>
+      <div id="gameHistoryPane">
+        <table>
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Number</th>
+              <th>Big / Small</th>
+              <th>Color</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+      <div id="myEntriesPane" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Pick</th>
+              <th>Coins</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="myEntriesBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <strong>DEMO PRACTICE SIMULATOR ONLY:</strong> All results are randomly simulated for entertainment and UI practice. Uses virtual Demo Coins only — no real money, no deposits, no withdrawals, and no financial betting.
+    </div>
+  </div>
+
+  <!-- Stake Bottom Sheet -->
+  <div id="stakeModal" class="modal-backdrop" onclick="if(event.target===this) closeStakeModal()">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div id="sheetTitle" class="sheet-title">Select BIG</div>
+        <div id="sheetSub" class="sheet-sub">WinGo 30S • Demo Multiplier 2x</div>
+      </div>
+
+      <div>
+        <div class="balance-label" style="margin-bottom:8px;">Choose Demo Coins</div>
+        <div class="stake-grid">
+          <button class="stake-chip active" onclick="pickStake(10, this)">10</button>
+          <button class="stake-chip" onclick="pickStake(50, this)">50</button>
+          <button class="stake-chip" onclick="pickStake(100, this)">100</button>
+          <button class="stake-chip" onclick="pickStake(500, this)">500</button>
+          <button class="stake-chip" onclick="pickStake(1000, this)">1000</button>
+        </div>
+      </div>
+
+      <div class="sheet-actions">
+        <button class="btn-cancel" onclick="closeStakeModal()">Cancel</button>
+        <button id="confirmBtn" class="btn-confirm" onclick="confirmDemoEntry()">Place 10 Demo Coins</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Round Result Popup -->
+  <div id="resultModal" class="result-backdrop" onclick="if(event.target===this) closeResultModal()">
+    <div id="resultBox" class="result-box">
+      <div id="resultBadge" class="result-badge">DEMO WIN!</div>
+      <div id="resultOrb" class="result-orb ball-green">7</div>
+      <div id="resultSummary" style="font-weight:800;font-size:15px;">BIG • GREEN</div>
+      <div id="resultCoins" class="result-coins">+200 Demo Coins</div>
+      <div id="resultMeta" class="result-meta">Period 20261213-0001 • Virtual Demo Mode</div>
+      <button class="wallet-btn btn-refill" style="width:100%;margin-top:6px;" onclick="closeResultModal()">Continue Practice</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "predictor5_wingo_demo_state_v1";
+    let state = {
+      balance: 10000,
+      modeSeconds: 30,
+      selectedStake: 10,
+      pendingPick: null,
+      activeEntries: [],
+      myEntries: [],
+      historyByMode: { 30: [], 60: [], 180: [] },
+      lastResolvedPeriod: { 30: "", 60: "", 180: "" }
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && typeof saved.balance === "number") {
+        state.balance = saved.balance;
+        if (Array.isArray(saved.myEntries)) state.myEntries = saved.myEntries.slice(0, 30);
+      }
+    } catch (_) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          balance: state.balance,
+          myEntries: state.myEntries.slice(0, 30)
+        }));
+      } catch (_) {}
+    }
+
+    function computePeriodInfo(intervalSec, offsetRounds = 0) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const secInDay = nowSec % 86400;
+      const roundIdx = Math.floor(secInDay / intervalSec) + 1 + offsetRounds;
+      const remaining = intervalSec - (secInDay % intervalSec);
+      const d = new Date();
+      const yyyy = d.getUTCFullYear();
+      const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+      const dd = String(d.getUTCDate()).padStart(2, "0");
+      const codePrefix = intervalSec === 30 ? "30" : intervalSec === 60 ? "01" : "03";
+      const seq = String(Math.max(1, roundIdx)).padStart(4, "0");
+      return {
+        periodId: `${yyyy}${mm}${dd}${codePrefix}${seq}`,
+        remaining
+      };
+    }
+
+    function digitColors(n) {
+      if (n === 0) return ["RED", "VIOLET"];
+      if (n === 5) return ["GREEN", "VIOLET"];
+      return n % 2 === 1 ? ["GREEN"] : ["RED"];
+    }
+
+    function ballClass(n) {
+      if (n === 0) return "ball-0";
+      if (n === 5) return "ball-5";
+      return n % 2 === 1 ? "ball-green" : "ball-red";
+    }
+
+    function randomDigit() {
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      return arr[0] % 10;
+    }
+
+    function seedInitialHistory() {
+      [30, 60, 180].forEach(sec => {
+        const list = [];
+        for (let i = 1; i <= 12; i++) {
+          const p = computePeriodInfo(sec, -i);
+          const digit = randomDigit();
+          list.push({
+            periodId: p.periodId,
+            digit,
+            size: digit >= 5 ? "BIG" : "SMALL",
+            colors: digitColors(digit)
+          });
+        }
+        state.historyByMode[sec] = list;
+        state.lastResolvedPeriod[sec] = computePeriodInfo(sec, 0).periodId;
+      });
+    }
+
+    function renderBalance() {
+      document.getElementById("demoBalance").textContent = state.balance.toLocaleString("en-US");
+      const count = state.activeEntries.filter(e => e.modeSeconds === state.modeSeconds).length;
+      document.getElementById("activeEntriesChip").textContent = `Active Demo Entries: ${count}`;
+    }
+
+    function renderHistory() {
+      const list = state.historyByMode[state.modeSeconds] || [];
+      const tbody = document.getElementById("historyBody");
+      tbody.innerHTML = list.slice(0, 15).map(row => {
+        const numColor = row.digit === 0 || row.digit === 5 ? "#c084fc" : (row.digit % 2 === 1 ? "#4ade80" : "#f87171");
+        const dots = row.colors.map(c => {
+          const bg = c === "GREEN" ? "#22c55e" : c === "RED" ? "#ef4444" : "#a855f7";
+          return `<span class="c-dot" style="background:${bg}"></span>`;
+        }).join("");
+        return `
+          <tr>
+            <td style="font-weight:700;color:#cbd5e1;">${row.periodId}</td>
+            <td><span class="num-pill" style="color:${numColor}">${row.digit}</span></td>
+            <td><span class="bs-badge ${row.size === 'BIG' ? 'big' : 'small'}">${row.size}</span></td>
+            <td><span class="dot-group">${dots}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      const mini = document.getElementById("miniBalls");
+      mini.innerHTML = list.slice(0, 5).map(r => `<span class="mini-ball ${ballClass(r.digit)}">${r.digit}</span>`).join("");
+
+      const myBody = document.getElementById("myEntriesBody");
+      if (!state.myEntries.length) {
+        myBody.innerHTML = `<tr><td colspan="4" style="color:#64748b;padding:18px;">No demo entries yet. Pick a color, number, or Big/Small above.</td></tr>`;
+      } else {
+        myBody.innerHTML = state.myEntries.slice(0, 20).map(e => {
+          const stClass = e.status === "WIN" ? "status-win" : e.status === "MISS" ? "status-miss" : "status-pending";
+          const stText = e.status === "WIN" ? `+${e.payout}` : e.status === "MISS" ? `-${e.stake}` : "PENDING";
+          return `
+            <tr>
+              <td style="color:#cbd5e1;">${e.periodId.slice(-6)}</td>
+              <td style="font-weight:800;color:#fff;">${e.value}</td>
+              <td>${e.stake}</td>
+              <td class="${stClass}">${stText}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    function evaluateRound(modeSec, periodId) {
+      const digit = randomDigit();
+      const size = digit >= 5 ? "BIG" : "SMALL";
+      const colors = digitColors(digit);
+      const record = { periodId, digit, size, colors };
+
+      state.historyByMode[modeSec].unshift(record);
+      state.historyByMode[modeSec] = state.historyByMode[modeSec].slice(0, 25);
+
+      const matchedEntries = state.activeEntries.filter(e => e.modeSeconds === modeSec);
+      state.activeEntries = state.activeEntries.filter(e => e.modeSeconds !== modeSec);
+
+      let totalWon = 0;
+      let totalStaked = 0;
+      matchedEntries.forEach(entry => {
+        totalStaked += entry.stake;
+        let won = false;
+        let multiplier = 0;
+        if (entry.type === "NUMBER" && Number(entry.value) === digit) {
+          won = true; multiplier = 9;
+        } else if (entry.type === "SIZE" && entry.value === size) {
+          won = true; multiplier = 2;
+        } else if (entry.type === "COLOR" && colors.includes(entry.value)) {
+          won = true;
+          multiplier = entry.value === "VIOLET" ? 4.5 : (colors.includes("VIOLET") ? 1.5 : 2);
+        }
+        const payout = won ? Math.round(entry.stake * multiplier) : 0;
+        if (won) {
+          state.balance += payout;
+          totalWon += payout;
+        }
+        const savedEntry = state.myEntries.find(x => x.id === entry.id);
+        if (savedEntry) {
+          savedEntry.status = won ? "WIN" : "MISS";
+          savedEntry.payout = payout;
+        }
+      });
+
+      saveState();
+      renderBalance();
+      renderHistory();
+
+      if (matchedEntries.length > 0 && modeSec === state.modeSeconds) {
+        showResultPopup(record, totalWon, totalStaked);
+      }
+    }
+
+    function showResultPopup(record, totalWon, totalStaked) {
+      const modal = document.getElementById("resultModal");
+      const box = document.getElementById("resultBox");
+      const badge = document.getElementById("resultBadge");
+      const orb = document.getElementById("resultOrb");
+      const summary = document.getElementById("resultSummary");
+      const coins = document.getElementById("resultCoins");
+      const meta = document.getElementById("resultMeta");
+
+      const isWin = totalWon > 0;
+      box.className = "result-box" + (isWin ? "" : " miss");
+      badge.textContent = isWin ? "CONGRATULATIONS! DEMO WIN" : "ROUND COMPLETED";
+      badge.style.color = isWin ? "#22c55e" : "#f87171";
+      orb.className = "result-orb " + ballClass(record.digit);
+      orb.textContent = record.digit;
+      summary.textContent = `${record.size} • ${record.colors.join(" + ")}`;
+      coins.textContent = isWin ? `+${totalWon.toLocaleString()} Demo Coins` : `-${totalStaked.toLocaleString()} Demo Coins`;
+      coins.style.color = isWin ? "#fbbf24" : "#f87171";
+      meta.textContent = `Period ${record.periodId} • Virtual Demo Mode`;
+      modal.classList.add("open");
+    }
+
+    function closeResultModal() {
+      document.getElementById("resultModal").classList.remove("open");
+    }
+
+    function resolveInstantDemoRound() {
+      const p = computePeriodInfo(state.modeSeconds, 0);
+      evaluateRound(state.modeSeconds, `${p.periodId}-R`);
+    }
+
+    function selectMode(sec, btn) {
+      state.modeSeconds = sec;
+      document.querySelectorAll(".mode-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("modeLabel").textContent = sec === 30 ? "30S" : sec === 60 ? "1 MIN" : "3 MIN";
+      renderBalance();
+      renderHistory();
+      tickClock();
+    }
+
+    function switchHistoryTab(tab) {
+      document.getElementById("tabGameHistory").classList.toggle("active", tab === "game");
+      document.getElementById("tabMyEntries").classList.toggle("active", tab === "mine");
+      document.getElementById("gameHistoryPane").style.display = tab === "game" ? "block" : "none";
+      document.getElementById("myEntriesPane").style.display = tab === "mine" ? "block" : "none";
+    }
+
+    function openStakeModal(type, value, mult) {
+      const p = computePeriodInfo(state.modeSeconds, 0);
+      if (p.remaining <= 5) return;
+      state.pendingPick = { type, value, mult };
+      document.getElementById("sheetTitle").textContent = `Select ${value}`;
+      document.getElementById("sheetSub").textContent = `WinGo ${state.modeSeconds}s • Demo Multiplier ${mult}`;
+      document.getElementById("confirmBtn").textContent = `Place ${state.selectedStake} Demo Coins`;
+      document.getElementById("stakeModal").classList.add("open");
+    }
+
+    function closeStakeModal() {
+      document.getElementById("stakeModal").classList.remove("open");
+      state.pendingPick = null;
+    }
+
+    function pickStake(amount, btn) {
+      state.selectedStake = amount;
+      document.querySelectorAll(".stake-chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("confirmBtn").textContent = `Place ${amount} Demo Coins`;
+    }
+
+    function confirmDemoEntry() {
+      if (!state.pendingPick) return;
+      if (state.balance < state.selectedStake) {
+        alert("Not enough Demo Coins! Tap '+5,000 Demo Coins' to refill your virtual demo balance.");
+        return;
+      }
+      const p = computePeriodInfo(state.modeSeconds, 0);
+      state.balance -= state.selectedStake;
+      const entry = {
+        id: `${Date.now()}_${Math.random()}`,
+        modeSeconds: state.modeSeconds,
+        periodId: p.periodId,
+        type: state.pendingPick.type,
+        value: state.pendingPick.value,
+        stake: state.selectedStake,
+        status: "PENDING",
+        payout: 0
+      };
+      state.activeEntries.push(entry);
+      state.myEntries.unshift(entry);
+      saveState();
+      renderBalance();
+      renderHistory();
+      closeStakeModal();
+    }
+
+    function addDemoCoins() {
+      state.balance += 5000;
+      saveState();
+      renderBalance();
+    }
+
+    function resetDemoBalance() {
+      state.balance = 10000;
+      state.activeEntries = [];
+      state.myEntries = [];
+      saveState();
+      renderBalance();
+      renderHistory();
+    }
+
+    function tickClock() {
+      [30, 60, 180].forEach(sec => {
+        const info = computePeriodInfo(sec, 0);
+        if (state.lastResolvedPeriod[sec] && state.lastResolvedPeriod[sec] !== info.periodId) {
+          evaluateRound(sec, state.lastResolvedPeriod[sec]);
+          state.lastResolvedPeriod[sec] = info.periodId;
+        }
+      });
+
+      const current = computePeriodInfo(state.modeSeconds, 0);
+      document.getElementById("periodCode").textContent = current.periodId;
+      const mins = Math.floor(current.remaining / 60);
+      const secs = current.remaining % 60;
+      const mStr = String(mins).padStart(2, "0");
+      const sStr = String(secs).padStart(2, "0");
+      document.getElementById("m1").textContent = mStr[0];
+      document.getElementById("m2").textContent = mStr[1];
+      document.getElementById("s1").textContent = sStr[0];
+      document.getElementById("s2").textContent = sStr[1];
+
+      const lockEl = document.getElementById("lockOverlay");
+      if (current.remaining <= 5) {
+        lockEl.classList.add("show");
+        document.getElementById("lockCount").textContent = current.remaining;
+      } else {
+        lockEl.classList.remove("show");
+      }
+    }
+
+    seedInitialHistory();
+    renderBalance();
+    renderHistory();
+    tickClock();
+    setInterval(tickClock, 500);
+  </script>
+</body>
+</html>

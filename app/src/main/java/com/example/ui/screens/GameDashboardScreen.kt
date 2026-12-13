@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Numbers
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -102,6 +103,7 @@ fun GameDashboardScreen(
     isAdmin: Boolean,
     historyEntries: List<GameHistoryEntry>,
     onSelectGame: (GameModule) -> Unit,
+    onOpenWinGoSimulator: () -> Unit,
     onRecordResult: (
         game: GameModule,
         periodCode: String,
@@ -232,6 +234,17 @@ fun GameDashboardScreen(
                             .testTag("dashboard_quick_big_small_tile")
                     )
                 }
+
+                QuickCommandTile(
+                    title = "WINGO DEMO SIMULATOR",
+                    subtitle = "Virtual Demo Coins • 0–9 Balls • Green/Violet/Red • Big/Small",
+                    icon = Icons.Default.SportsEsports,
+                    accent = HyperCyan,
+                    onClick = onOpenWinGoSimulator,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("dashboard_quick_wingo_demo_tile")
+                )
 
                 if (isAdmin) {
                     Row(
