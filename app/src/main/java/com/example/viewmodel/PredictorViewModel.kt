@@ -241,9 +241,9 @@ class PredictorViewModel(
                                 repository.clearActiveKeyInSession(currentUserId)
                                 _keyVerification.value = KeyVerificationOutcome.Denied(
                                     if (status == KeyLifecycleStatus.EXPIRED) {
-                                        "KEY EXPIRED — Your previous access key has expired. Contact @lAnimeshTrader on Telegram for a new key."
+                                        "KEY EXPIRED — Your previous access key has expired. Tap GET KEY ACCESS below for a new key."
                                     } else {
-                                        "KEY REVOKED — Your access key was revoked by the administrator."
+                                        "KEY REVOKED — Your access key was revoked by the administrator. Tap GET KEY ACCESS below."
                                     }
                                 )
                             }
@@ -299,9 +299,9 @@ class PredictorViewModel(
         _activeKeyCode.value = null
         repository.clearActiveKeyInSession(currentUserId)
         val reason = if (status == KeyLifecycleStatus.EXPIRED) {
-            "KEY EXPIRED — Your access key has expired and your session was logged out. Contact @lAnimeshTrader on Telegram for a new key."
+            "KEY EXPIRED — Your access key has expired and your session was logged out. Tap GET KEY ACCESS below for a new key."
         } else {
-            "KEY REVOKED — Your access key was revoked by the administrator. Contact @lAnimeshTrader on Telegram."
+            "KEY REVOKED — Your access key was revoked by the administrator. Tap GET KEY ACCESS below."
         }
         _keyVerification.value = KeyVerificationOutcome.Denied(reason)
         if (_destination.value != AppDestination.StandaloneAdmin &&

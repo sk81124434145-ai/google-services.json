@@ -135,9 +135,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private var allowScreenCapture: Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enforceScreenCaptureProtection()
+        updateScreenCapturePolicy(allowCapture = false)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
@@ -149,7 +151,11 @@ class MainActivity : ComponentActivity() {
                         rawResId = R.raw.bg_neon_tunnel,
                         modifier = Modifier.fillMaxSize()
                     )
-                    PredictorRoot()
+                    PredictorRoot(
+                        onAllowScreenCaptureChanged = { allowed ->
+                            updateScreenCapturePolicy(allowed)
+                        }
+                    )
                 }
             }
         }
@@ -157,17 +163,25 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        enforceScreenCaptureProtection()
+        updateScreenCapturePolicy(allowScreenCapture)
     }
 
-    private fun enforceScreenCaptureProtection() {
+    private fun updateScreenCapturePolicy(allowCapture: Boolean) {
+        allowScreenCapture = allowCapture
         if (!isRunningOnEmulator()) {
-            window.setFlags(
-                WindowManager.LayoutParams.FLAG_SECURE,
-                WindowManager.LayoutParams.FLAG_SECURE
-            )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                setRecentsScreenshotEnabled(false)
+            if (allowCapture) {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    setRecentsScreenshotEnabled(true)
+                }
+            } else {
+                window.setFlags(
+                    WindowManager.LayoutParams.FLAG_SECURE,
+                    WindowManager.LayoutParams.FLAG_SECURE
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    setRecentsScreenshotEnabled(false)
+                }
             }
         }
     }
@@ -219,7 +233,9 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun PredictorRoot() {
+private fun PredictorRoot(
+    onAllowScreenCaptureChanged: (Boolean) -> Unit
+) {
     val context = LocalContext.current
     val firebaseReady = remember(context) {
         try {
@@ -230,6 +246,7 @@ private fun PredictorRoot() {
     }
 
     if (!firebaseReady) {
+        LaunchedEffect(Unit) { onAllowScreenCaptureChanged(false) }
         FirebaseConfigMissingScreen()
         return
     }
@@ -246,6 +263,7 @@ private fun PredictorRoot() {
 
     val user = flowUser ?: immediateUser ?: auth.currentUser
     if (user == null) {
+        LaunchedEffect(Unit) { onAllowScreenCaptureChanged(false) }
         AuthScreen(
             adminLoginPending = returnToAdminAfterSignIn,
             onPrepareAdminLogin = {
@@ -276,7 +294,9 @@ private fun PredictorRoot() {
                     returnToAdminAfterSignIn = true
                     pendingKeyAfterSignIn = null
                 },
+                onAllowScreenCaptureChanged = onAllowScreenCaptureChanged,
                 onSignedOut = {
+                    onAllowScreenCaptureChanged(false)
                     immediateUser = null
                     pendingKeyAfterSignIn = null
                 }
@@ -323,6 +343,7 @@ private fun AuthenticatedPredictorApp(
     onConsumeStartInAdmin: () -> Unit,
     onConsumePendingKey: () -> Unit,
     onRequestAdminAccountSwitch: () -> Unit,
+    onAllowScreenCaptureChanged: (Boolean) -> Unit,
     onSignedOut: () -> Unit
 ) {
     val context = LocalContext.current
@@ -374,6 +395,16 @@ private fun AuthenticatedPredictorApp(
     val isAdminMutating by viewModel.isAdminMutating.collectAsStateWithLifecycle()
     val lastGeneratedKey by viewModel.lastGeneratedKey.collectAsStateWithLifecycle()
     val adminFeedback by viewModel.adminFeedback.collectAsStateWithLifecycle()
+
+    // Screenshots & screen recording are allowed ONLY after logging in with an active verified key.
+    val unlockedWithKey = !activeKeyCode.isNullOrBlank() && (
+        destination is AppDestination.WelcomeSequence ||
+            destination is AppDestination.MainHub ||
+            destination is AppDestination.GameInterface
+        )
+    LaunchedEffect(unlockedWithKey) {
+        onAllowScreenCaptureChanged(unlockedWithKey)
+    }
 
     LaunchedEffect(user.uid) {
         val loaded = withContext(Dispatchers.IO) { DeviceMonitor.readTelemetry(context) }

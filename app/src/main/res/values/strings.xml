@@ -9,14 +9,13 @@
     <string name="status_device_unsupported">DEVICE UNSUPPORTED</string>
     <string name="enter_key_title">ENTER KEY</string>
     <string name="access_key_placeholder">Access Key (e.g. PRED-XXXX-XXXX)</string>
-    <string name="get_key_title">GET KEY</string>
+    <string name="get_key_title">GET KEY ACCESS</string>
     <string name="verify_key_action">VERIFY ACCESS KEY</string>
-    <string name="open_telegram_action">OPEN TELEGRAM</string>
+    <string name="open_telegram_action">GET KEY ACCESS</string>
     <string name="sign_in_google">SIGN IN WITH GOOGLE</string>
     <string name="admin_panel_title">ADMIN PANEL</string>
     <string name="admin_denied_title">ADMINISTRATOR CLEARANCE REQUIRED</string>
     <string name="admin_denied_body">Only verified administrators can create, expire, or revoke access keys. Sign in with an authorized administrator Google account to continue.</string>
     <string name="sample_disclaimer">SIMULATED ENGINE — Numbers and Big/Small results are randomly generated or manually logged. No guaranteed outcomes, betting, deposits, or withdrawals.</string>
-    <string name="telegram_username">@lAnimeshTrader</string>
-    <string name="telegram_url">https://t.me/lAnimeshTrader</string>
+    <string name="telegram_url">https://t.me/lAnimeshTrader?text=Hello%2C%20I%20want%20PREDICTOR%205.0%20Access%20Key</string>
 </resources>

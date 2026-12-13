@@ -113,152 +113,170 @@ enum class GameModule(
     val category: PlatformCategory,
     val accentColor: Color,
     @DrawableRes val artworkRes: Int,
-    val emblemIndex: Int
+    val emblemIndex: Int,
+    val hasOfficialLogo: Boolean = false
 ) {
+    CLUB_91(
+        id = "club_91",
+        displayName = "91 Club",
+        codeTag = "C91-01",
+        subtitle = "Official 91 Club Hub",
+        category = PlatformCategory.CLUB_HUB,
+        accentColor = AccentClub91,
+        artworkRes = R.drawable.logo_91club,
+        emblemIndex = 0,
+        hasOfficialLogo = true
+    ),
+    DM_PLAY(
+        id = "dm_play",
+        displayName = "Daman",
+        codeTag = "DMN-02",
+        subtitle = "Daman Official Arena",
+        category = PlatformCategory.CLUB_HUB,
+        accentColor = AccentBdg,
+        artworkRes = R.drawable.logo_daman,
+        emblemIndex = 1,
+        hasOfficialLogo = true
+    ),
+    RAXI_WIN(
+        id = "raxi_win",
+        displayName = "RAXI.WIN",
+        codeTag = "RXW-03",
+        subtitle = "RAXI.WIN Crown Engine",
+        category = PlatformCategory.WIN_SERIES,
+        accentColor = AccentRaxiWin,
+        artworkRes = R.drawable.logo_raxi_win,
+        emblemIndex = 2,
+        hasOfficialLogo = true
+    ),
+    BDG(
+        id = "bdg",
+        displayName = "BDG Game",
+        codeTag = "BDG-04",
+        subtitle = "BDG Gold Arena",
+        category = PlatformCategory.CLUB_HUB,
+        accentColor = AccentBigMumbai,
+        artworkRes = R.drawable.logo_bdg_game,
+        emblemIndex = 3,
+        hasOfficialLogo = true
+    ),
+    SIKKIM(
+        id = "yono_game",
+        displayName = "Sikkim",
+        codeTag = "SKM-05",
+        subtitle = "Sikkim Speed Hub",
+        category = PlatformCategory.CLUB_HUB,
+        accentColor = AccentNextWin,
+        artworkRes = R.drawable.logo_sikkim,
+        emblemIndex = 4,
+        hasOfficialLogo = true
+    ),
+    MANWIN(
+        id = "manwin",
+        displayName = "Maan.win",
+        codeTag = "MNW-06",
+        subtitle = "Maan.win Pulse Grid",
+        category = PlatformCategory.WIN_SERIES,
+        accentColor = AccentManwin,
+        artworkRes = R.drawable.logo_maan_win,
+        emblemIndex = 5,
+        hasOfficialLogo = true
+    ),
+    YARWIN(
+        id = "yarwin",
+        displayName = "YaarWin",
+        codeTag = "YRW-07",
+        subtitle = "YaarWin Emerald Engine",
+        category = PlatformCategory.WIN_SERIES,
+        accentColor = AccentJalwa,
+        artworkRes = R.drawable.logo_yaarwin,
+        emblemIndex = 6,
+        hasOfficialLogo = true
+    ),
     TERA_L_GAME(
         id = "tera_l_game",
         displayName = "Tera L Game",
-        codeTag = "TRL-01",
+        codeTag = "TRL-08",
         subtitle = "Tera Flux Core",
         category = PlatformCategory.CLUB_HUB,
         accentColor = AccentTeraL,
         artworkRes = R.drawable.img_game_cyber_vault_1797042887572,
-        emblemIndex = 0
-    ),
-    MANWIN(
-        id = "manwin",
-        displayName = "Manwin",
-        codeTag = "MNW-02",
-        subtitle = "Neon Pulse Grid",
-        category = PlatformCategory.WIN_SERIES,
-        accentColor = AccentManwin,
-        artworkRes = R.drawable.img_game_neon_skyline_1797042910003,
-        emblemIndex = 1
-    ),
-    YARWIN(
-        id = "yarwin",
-        displayName = "YarWin",
-        codeTag = "YRW-03",
-        subtitle = "Violet Orbit Engine",
-        category = PlatformCategory.WIN_SERIES,
-        accentColor = AccentYarWin,
-        artworkRes = R.drawable.img_game_cyber_vault_1797042887572,
-        emblemIndex = 2
+        emblemIndex = 7
     ),
     JALWA_GAME(
         id = "jalwa_game",
         displayName = "Jalwa Game",
-        codeTag = "JLW-04",
+        codeTag = "JLW-09",
         subtitle = "Pulse Matrix Core",
         category = PlatformCategory.CLUB_HUB,
         accentColor = AccentJalwa,
         artworkRes = R.drawable.img_game_neon_skyline_1797042910003,
-        emblemIndex = 3
-    ),
-    BDG(
-        id = "bdg",
-        displayName = "BDG",
-        codeTag = "BDG-05",
-        subtitle = "Crimson Vector Arena",
-        category = PlatformCategory.CLUB_HUB,
-        accentColor = AccentBdg,
-        artworkRes = R.drawable.img_game_dragon_tiger_1797042885649,
-        emblemIndex = 4
+        emblemIndex = 8
     ),
     BIG_MUMBAI(
         id = "big_mumbai",
         displayName = "Big Mumbai",
-        codeTag = "BMB-06",
+        codeTag = "BMB-10",
         subtitle = "Metro Skyline Grid",
         category = PlatformCategory.CLUB_HUB,
         accentColor = AccentBigMumbai,
         artworkRes = R.drawable.img_game_neon_skyline_1797042910003,
-        emblemIndex = 5
+        emblemIndex = 9
     ),
     NEXT_WIN(
         id = "next_win",
         displayName = "Next Win",
-        codeTag = "NXW-07",
+        codeTag = "NXW-11",
         subtitle = "Hyper Sync Terminal",
         category = PlatformCategory.WIN_SERIES,
         accentColor = AccentNextWin,
         artworkRes = R.drawable.img_hud_backdrop_1797042885318,
-        emblemIndex = 6
+        emblemIndex = 10
     ),
     DG_WIN(
         id = "dg_win",
         displayName = "DG Win",
-        codeTag = "DGW-08",
+        codeTag = "DGW-12",
         subtitle = "Quantum Prism Hub",
         category = PlatformCategory.WIN_SERIES,
         accentColor = AccentDgWin,
         artworkRes = R.drawable.img_game_cyber_vault_1797042887572,
-        emblemIndex = 7
-    ),
-    DM_PLAY(
-        id = "dm_play",
-        displayName = "DM Play",
-        codeTag = "DMP-09",
-        subtitle = "Dual Module Arena",
-        category = PlatformCategory.CLUB_HUB,
-        accentColor = AccentDmPlay,
-        artworkRes = R.drawable.img_hud_backdrop_1797042885318,
-        emblemIndex = 8
-    ),
-    RAXI_WIN(
-        id = "raxi_win",
-        displayName = "Rakhi Win (RAX.I-VAN)",
-        codeTag = "RXV-10",
-        subtitle = "RAX.I-VAN Reactor",
-        category = PlatformCategory.WIN_SERIES,
-        accentColor = AccentRaxiWin,
-        artworkRes = R.drawable.img_game_dragon_tiger_1797042885649,
-        emblemIndex = 9
-    ),
-    CLUB_91(
-        id = "club_91",
-        displayName = "91 Club",
-        codeTag = "C91-11",
-        subtitle = "Apex 91 Chamber",
-        category = PlatformCategory.CLUB_HUB,
-        accentColor = AccentClub91,
-        artworkRes = R.drawable.img_game_neon_skyline_1797042910003,
-        emblemIndex = 10
+        emblemIndex = 11
     ),
     ANDAR_GAME(
         id = "andar_game",
         displayName = "Andar Game",
-        codeTag = "AND-12",
+        codeTag = "AND-13",
         subtitle = "Dual Deck Telemetry",
         category = PlatformCategory.SPECIAL_MODES,
         accentColor = AccentAndar,
         artworkRes = R.drawable.img_game_dragon_tiger_1797042885649,
-        emblemIndex = 11
+        emblemIndex = 12
     ),
     AVIATOR_MODE(
         id = "aviator_mode",
         displayName = "Aviator Mode",
-        codeTag = "AVT-13",
+        codeTag = "AVT-14",
         subtitle = "Flight Vector Engine",
         category = PlatformCategory.SPECIAL_MODES,
         accentColor = AccentAviator,
         artworkRes = R.drawable.img_game_dragon_tiger_1797042885649,
-        emblemIndex = 12
+        emblemIndex = 13
     ),
     OTHER_GAMES(
         id = "other_games",
         displayName = "Other Games",
-        codeTag = "OTH-14",
+        codeTag = "OTH-15",
         subtitle = "Multi-Mode Sandbox",
         category = PlatformCategory.SPECIAL_MODES,
         accentColor = AccentOtherGames,
         artworkRes = R.drawable.img_hud_backdrop_1797042885318,
-        emblemIndex = 13
+        emblemIndex = 14
     );
 
     companion object {
         fun fromId(id: String): GameModule =
-            entries.firstOrNull { it.id == id } ?: TERA_L_GAME
+            entries.firstOrNull { it.id == id } ?: CLUB_91
     }
 }
 

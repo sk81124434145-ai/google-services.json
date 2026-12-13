@@ -22,28 +22,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -51,10 +44,7 @@ import com.example.ui.theme.HyperCyan
 import com.example.ui.theme.NeonBlue
 import com.example.ui.theme.NeonGreen
 import com.example.ui.theme.StatusDisconnectedRed
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
-import com.example.ui.theme.VoidDeep
 
 /**
  * High-visibility blinking neon-green "API ONLINE" status badge for the top HUD bar
@@ -134,18 +124,15 @@ fun BlinkingApiOnlineBadge(
 }
 
 /**
- * Dedicated Telegram Support Section displaying the official Telegram username (@lAnimeshTrader)
- * with 1-tap Telegram launch and copy-username button.
+ * Clean "GET KEY ACCESS" direct-message support card — hides the owner's Telegram handle
+ * from the UI and opens a direct message chat immediately when tapped.
  */
 @Composable
 fun TelegramSupportSectionCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     val telegramUrl = stringResource(R.string.telegram_url)
-    val telegramUsername = stringResource(R.string.telegram_username)
-    var copied by remember { mutableStateOf(false) }
 
     Glass3DCard(
         modifier = modifier
@@ -167,7 +154,8 @@ fun TelegramSupportSectionCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Box(
                         modifier = Modifier
@@ -178,20 +166,20 @@ fun TelegramSupportSectionCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.SupportAgent,
-                            contentDescription = "Official Support",
+                            imageVector = Icons.Default.VpnKey,
+                            contentDescription = "Get Key Access",
                             tint = HyperCyan,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                     Column {
                         Text(
-                            text = "SUPPORT SECTION",
+                            text = stringResource(R.string.get_key_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = HyperCyan
                         )
                         Text(
-                            text = "24/7 Official Telegram Help & Access Keys",
+                            text = "Tap below to message directly for your Access Key & support",
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary
                         )
@@ -200,57 +188,8 @@ fun TelegramSupportSectionCard(
                 BlinkingApiOnlineBadge(online = true, compact = true)
             }
 
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = VoidDeep.copy(alpha = 0.85f),
-                border = BorderStroke(1.dp, NeonGreen.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "OFFICIAL TELEGRAM USERNAME",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextMuted
-                        )
-                        Text(
-                            text = telegramUsername,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = NeonGreen
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            clipboard.setText(AnnotatedString(telegramUsername))
-                            copied = true
-                        },
-                        modifier = Modifier.testTag("copy_telegram_username_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ContentCopy,
-                            contentDescription = "Copy Telegram username",
-                            tint = HyperCyan
-                        )
-                    }
-                }
-            }
-
-            if (copied) {
-                Text(
-                    text = "Copied $telegramUsername to clipboard!",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NeonGreen
-                )
-            }
-
             NeonButton3D(
-                text = "CONTACT SUPPORT ($telegramUsername)",
+                text = stringResource(R.string.open_telegram_action),
                 icon = Icons.AutoMirrored.Filled.Send,
                 accentColor = NeonBlue,
                 onClick = {

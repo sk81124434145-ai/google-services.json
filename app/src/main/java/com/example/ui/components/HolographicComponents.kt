@@ -596,6 +596,24 @@ fun UniqueGameEmblem(
     game: GameModule,
     modifier: Modifier = Modifier
 ) {
+    if (game.hasOfficialLogo) {
+        Box(
+            modifier = modifier
+                .clip(RoundedCornerShape(14.dp))
+                .background(ObsidianBlack)
+                .border(1.4.dp, game.accentColor.copy(alpha = 0.85f), RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = game.artworkRes),
+                contentDescription = "${game.displayName} logo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        return
+    }
+
     val infiniteTransition = rememberInfiniteTransition(label = "game_emblem_${game.id}")
     val orbitAngle = infiniteTransition.animateFloat(
         initialValue = 0f,

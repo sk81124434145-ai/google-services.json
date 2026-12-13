@@ -183,7 +183,7 @@ class PredictorRepository(
                 KeyLifecycleStatus.REVOKED ->
                     return KeyVerificationOutcome.Denied("KEY REVOKED — This access key has been revoked by the administrator.")
                 KeyLifecycleStatus.EXPIRED ->
-                    return KeyVerificationOutcome.Denied("KEY EXPIRED — This access key has expired. Contact @lAnimeshTrader on Telegram for a new key.")
+                    return KeyVerificationOutcome.Denied("KEY EXPIRED — This access key has expired. Tap GET KEY ACCESS below for a new key.")
                 KeyLifecycleStatus.ACTIVE -> Unit
             }
 
