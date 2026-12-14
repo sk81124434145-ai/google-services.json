@@ -1144,83 +1144,246 @@
       cursor: pointer;
     }
 
-    /* Result Popup & How-to-Play Modal */
+    /* Celebratory Winged-Rocket Ticket Result Popup (Matches Screenshot Design, Demo Mode) */
     .center-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.72);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
       z-index: 120;
+      overflow: hidden;
     }
 
     .center-backdrop.open { display: flex; }
 
+    .confetti-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -16px;
+      width: 9px;
+      height: 14px;
+      border-radius: 2px;
+      opacity: 0.92;
+      animation: confettiFall 2.4s linear infinite;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(520deg); opacity: 0.25; }
+    }
+
+    .win-modal-wrap {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 318px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 24px;
+    }
+
+    .win-badge-top {
+      position: relative;
+      width: 276px;
+      height: 98px;
+      margin-bottom: -44px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
     .result-card {
       width: 100%;
-      max-width: 330px;
       border-radius: 22px;
-      background: linear-gradient(170deg, #5c2228 0%, #2a0c10 100%);
-      border: 2px solid #ffb09c;
-      padding: 22px 18px 18px;
+      background: linear-gradient(180deg, #ff7b52 0%, #fb5643 58%, #f23c3f 100%);
+      padding: 54px 18px 18px;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 11px;
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
+      gap: 13px;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      position: relative;
     }
 
-    .result-card.win-card { border-color: #22c55e; }
-    .result-card.miss-card { border-color: #fb5353; }
+    .result-card.miss-card {
+      background: linear-gradient(180deg, #6b7280 0%, #4b5563 60%, #374151 100%);
+    }
 
     .result-headline {
-      font-size: 21px;
+      font-size: 25px;
       font-weight: 900;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(130, 20, 12, 0.38);
     }
 
-    .result-chip-big {
-      width: 74px;
-      height: 74px;
-      border-radius: 50%;
+    .result-pills-row {
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-    }
-
-    .result-chip-big .chip-inner {
-      font-size: 32px;
-    }
-
-    .result-pills {
-      display: flex;
-      gap: 6px;
+      gap: 7px;
       flex-wrap: wrap;
-      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff3ee;
     }
 
-    .res-pill {
-      padding: 4px 12px;
-      border-radius: 999px;
+    .res-tag-pill {
+      padding: 4px 10px;
+      border-radius: 7px;
       font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+    }
+
+    .res-tag-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+    }
+
+    .res-bg-green { background: #19b963; }
+    .res-bg-red { background: #ef4444; }
+    .res-bg-violet { background: #a855f7; }
+    .res-bg-0 { background: linear-gradient(135deg, #ef4444 50%, #a855f7 50%); }
+    .res-bg-5 { background: linear-gradient(135deg, #19b963 50%, #a855f7 50%); }
+
+    /* Recessed Ticket Slot + Popping White Paper Receipt */
+    .receipt-slot-wrap {
+      width: 100%;
+      position: relative;
+      padding-top: 6px;
+      margin-top: 2px;
+    }
+
+    .receipt-slot-lip {
+      width: 96%;
+      height: 18px;
+      margin: 0 auto;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ff9d7a, #e24e30);
+      padding: 4px 8px;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.25);
+    }
+
+    .receipt-slot-hole {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: #6c1810;
+      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .receipt-paper {
+      width: 84%;
+      margin: -9px auto 0;
+      background: linear-gradient(180deg, #ffdcd8 0%, #ffffff 18%, #ffffff 100%);
+      border-radius: 4px 4px 8px 8px;
+      padding: 16px 12px 14px;
+      box-shadow: 0 12px 22px rgba(120, 18, 14, 0.38);
+      clip-path: polygon(5% 0%, 95% 0%, 100% 100%, 0% 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .receipt-bonus-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #c94b44;
+    }
+
+    .receipt-amount {
+      font-size: 27px;
+      font-weight: 900;
+      color: #eb3d3d;
+      letter-spacing: 0.2px;
+      line-height: 1.15;
+    }
+
+    .receipt-demo-note {
+      font-size: 10px;
+      font-weight: 800;
+      color: #9f3e38;
+      background: #ffe9e6;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 3px;
+    }
+
+    .receipt-period-line {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 3 Seconds Auto Close Row */
+    .auto-close-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 6px 0;
+      color: rgba(255, 255, 255, 0.94);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .auto-check-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.8px solid rgba(255, 255, 255, 0.9);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
       font-weight: 900;
       background: rgba(255, 255, 255, 0.14);
+      flex-shrink: 0;
+    }
+
+    .auto-check-circle.checked {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .win-close-circle-btn {
+      margin-top: 16px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.88);
+      background: rgba(0, 0, 0, 0.28);
       color: #ffffff;
-    }
-
-    .result-coins-val {
-      font-size: 24px;
-      font-weight: 900;
-      color: #fde047;
-    }
-
-    .result-period-sub {
-      font-size: 12px;
-      color: #dfbbb6;
+      font-size: 20px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
     }
 
     .info-modal-card {
@@ -1494,15 +1657,78 @@
     </div>
   </div>
 
-  <!-- Result Popup Modal -->
+  <!-- Celebratory Winged-Rocket Ticket Result Popup Modal -->
   <div id="resultModal" class="center-backdrop" onclick="if(event.target===this) closeResultModal()">
-    <div id="resultCard" class="result-card">
-      <div id="resultHeadline" class="result-headline">CONGRATULATIONS</div>
-      <div id="resultBall" class="result-chip-big chip-green"><span class="chip-inner">7</span></div>
-      <div id="resultPills" class="result-pills"></div>
-      <div id="resultCoinsVal" class="result-coins-val">+200 Demo Coins</div>
-      <div id="resultPeriodSub" class="result-period-sub">Period 20261214300001 • Demo Mode</div>
-      <button class="pill-action-btn btn-green-pill" style="width:100%;margin-top:4px;" onclick="closeResultModal()">Continue Practice</button>
+    <div id="confettiLayer" class="confetti-layer"></div>
+    <div class="win-modal-wrap">
+      <!-- Winged Rocket Medal + Orange Ribbon Banner -->
+      <svg class="win-badge-top" viewBox="0 0 280 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <!-- Ribbon tails -->
+        <path d="M10 62 C36 42, 74 40, 102 48 L96 86 C64 78, 36 82, 22 96 L20 75 L10 62Z" fill="#e67222"/>
+        <path d="M270 62 C244 42, 206 40, 178 48 L184 86 C216 78, 244 82, 258 96 L260 75 L270 62Z" fill="#e67222"/>
+        <!-- Ribbon highlight folds -->
+        <path d="M18 60 C46 42, 82 40, 110 48 L104 78 C72 70, 44 74, 24 88 Z" fill="url(#ribGrad)"/>
+        <path d="M262 60 C234 42, 198 40, 170 48 L176 78 C208 70, 236 74, 256 88 Z" fill="url(#ribGrad)"/>
+        <!-- Left & Right Angel Wings -->
+        <path d="M96 52 C74 44, 68 24, 82 14 C84 26, 94 32, 104 34 Z" fill="#fff4e6"/>
+        <path d="M94 60 C72 56, 62 40, 72 28 C78 38, 88 44, 100 46 Z" fill="#ffe6cc"/>
+        <path d="M184 52 C206 44, 212 24, 198 14 C196 26, 186 32, 176 34 Z" fill="#fff4e6"/>
+        <path d="M186 60 C208 56, 218 40, 208 28 C202 38, 192 44, 180 46 Z" fill="#ffe6cc"/>
+        <!-- Gold Medal Circle -->
+        <circle cx="140" cy="48" r="40" fill="url(#goldOuter)"/>
+        <circle cx="140" cy="48" r="32" fill="url(#goldInner)" stroke="#fff4c4" stroke-width="2.5"/>
+        <!-- Rocket Icon -->
+        <path d="M140 24 C150 32, 152 44, 150 56 L130 56 C128 44, 130 32, 140 24Z" fill="#ffffff"/>
+        <path d="M130 48 L122 58 L131 58 Z" fill="#fff0c7"/>
+        <path d="M150 48 L158 58 L149 58 Z" fill="#fff0c7"/>
+        <circle cx="140" cy="42" r="5" fill="#f59e0b"/>
+        <path d="M136 58 L140 68 L144 58 Z" fill="#fff4c4"/>
+        <defs>
+          <linearGradient id="ribGrad" x1="0" y1="40" x2="0" y2="88" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#ffba5a"/>
+            <stop offset="1" stop-color="#f27a24"/>
+          </linearGradient>
+          <linearGradient id="goldOuter" x1="140" y1="8" x2="140" y2="88" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#ffe699"/>
+            <stop offset="1" stop-color="#f59e0b"/>
+          </linearGradient>
+          <linearGradient id="goldInner" x1="140" y1="16" x2="140" y2="80" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#ffd24d"/>
+            <stop offset="1" stop-color="#f08c16"/>
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <div id="resultCard" class="result-card">
+        <div id="resultHeadline" class="result-headline">Congratulations</div>
+
+        <div class="result-pills-row">
+          <span>Demo results</span>
+          <span id="resultColorChip" class="res-tag-pill res-bg-green">Green</span>
+          <span id="resultDigitChip" class="res-tag-circle res-bg-green">3</span>
+          <span id="resultSizeChip" class="res-tag-pill res-bg-green">Small</span>
+        </div>
+
+        <div class="receipt-slot-wrap">
+          <div class="receipt-slot-lip">
+            <div class="receipt-slot-hole"></div>
+          </div>
+          <div class="receipt-paper">
+            <div id="receiptBonusLabel" class="receipt-bonus-label">Demo Bonus</div>
+            <div id="resultCoinsVal" class="receipt-amount">+200.00 Pts</div>
+            <div class="receipt-demo-note">VIRTUAL DEMO PRACTICE</div>
+            <div id="resultPeriodMode" class="receipt-period-line">Period: WinGo 30sec</div>
+            <div id="resultPeriodSub" class="receipt-period-line">20261214300001</div>
+          </div>
+        </div>
+
+        <div class="auto-close-row" onclick="toggleAutoClose()">
+          <span id="autoCloseCheck" class="auto-check-circle checked">✓</span>
+          <span id="autoCloseLabel">3 seconds auto close</span>
+        </div>
+      </div>
+
+      <button class="win-close-circle-btn" onclick="closeResultModal()" aria-label="Close Result">✕</button>
     </div>
   </div>
 
@@ -1806,45 +2032,113 @@
       }
     }
 
+    let autoCloseEnabled = true;
+    let autoCloseTimerId = null;
+
+    function renderConfetti(show) {
+      const layer = document.getElementById("confettiLayer");
+      if (!show) {
+        layer.innerHTML = "";
+        return;
+      }
+      const colors = ["#fde047", "#38bdf8", "#4ade80", "#fb7185", "#c084fc", "#fb923c"];
+      let html = "";
+      for (let i = 0; i < 28; i++) {
+        const left = Math.round((i * 3.7 + (i % 5) * 2) % 98);
+        const delay = ((i % 7) * 0.25).toFixed(2);
+        const dur = (1.8 + (i % 5) * 0.28).toFixed(2);
+        const color = colors[i % colors.length];
+        html += `<span class="confetti-piece" style="left:${left}%;background:${color};animation-delay:${delay}s;animation-duration:${dur}s;"></span>`;
+      }
+      layer.innerHTML = html;
+    }
+
+    function resultColorClass(record) {
+      if (record.digit === 0) return "res-bg-0";
+      if (record.digit === 5) return "res-bg-5";
+      return record.digit % 2 === 1 ? "res-bg-green" : "res-bg-red";
+    }
+
+    function toggleAutoClose() {
+      autoCloseEnabled = !autoCloseEnabled;
+      const box = document.getElementById("autoCloseCheck");
+      box.classList.toggle("checked", autoCloseEnabled);
+      box.textContent = autoCloseEnabled ? "✓" : "";
+      if (!autoCloseEnabled && autoCloseTimerId) {
+        clearTimeout(autoCloseTimerId);
+        autoCloseTimerId = null;
+      }
+    }
+
     function showResultPopup(record, totalWon, totalStaked) {
+      if (autoCloseTimerId) {
+        clearTimeout(autoCloseTimerId);
+        autoCloseTimerId = null;
+      }
+
       const card = document.getElementById("resultCard");
       const headline = document.getElementById("resultHeadline");
-      const ball = document.getElementById("resultBall");
-      const pills = document.getElementById("resultPills");
+      const colorChip = document.getElementById("resultColorChip");
+      const digitChip = document.getElementById("resultDigitChip");
+      const sizeChip = document.getElementById("resultSizeChip");
+      const bonusLabel = document.getElementById("receiptBonusLabel");
       const coinsVal = document.getElementById("resultCoinsVal");
+      const periodMode = document.getElementById("resultPeriodMode");
       const periodSub = document.getElementById("resultPeriodSub");
 
       const hasStake = totalStaked > 0;
       const isWin = totalWon > 0;
+      const colorCls = resultColorClass(record);
+      const colorText = record.colors.map(c => c.charAt(0) + c.slice(1).toLowerCase()).join("+");
 
-      card.className = "result-card " + (!hasStake ? "" : isWin ? "win-card" : "miss-card");
+      card.className = "result-card" + (hasStake && !isWin ? " miss-card" : "");
+      colorChip.className = `res-tag-pill ${colorCls}`;
+      colorChip.textContent = colorText;
+      digitChip.className = `res-tag-circle ${colorCls}`;
+      digitChip.textContent = String(record.digit);
+      sizeChip.className = `res-tag-pill ${colorCls}`;
+      sizeChip.textContent = record.size;
+
       if (!hasStake) {
-        headline.textContent = "SYNCED RESULT";
-        headline.style.color = "#ffd5c2";
-        coinsVal.textContent = "Matched With PREDICTOR 5.0";
-        coinsVal.style.fontSize = "16px";
-        coinsVal.style.color = "#86efac";
+        headline.textContent = "Synced Result";
+        bonusLabel.textContent = "App Clock Match";
+        coinsVal.textContent = `${record.digit} • ${record.size.toUpperCase()}`;
+        coinsVal.style.color = "#17b15e";
+        renderConfetti(true);
+      } else if (isWin) {
+        headline.textContent = "Congratulations";
+        bonusLabel.textContent = "Demo Bonus";
+        coinsVal.textContent = `+${totalWon.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Pts`;
+        coinsVal.style.color = "#eb3d3d";
+        renderConfetti(true);
+        playSoftBeep(880, 140);
       } else {
-        headline.textContent = isWin ? "CONGRATULATIONS!" : "ROUND COMPLETED";
-        headline.style.color = isWin ? "#4ade80" : "#fb7185";
-        coinsVal.style.fontSize = "24px";
-        coinsVal.textContent = isWin ? `+${totalWon.toLocaleString()} Demo Coins` : `-${totalStaked.toLocaleString()} Demo Coins`;
-        coinsVal.style.color = isWin ? "#fde047" : "#fb7185";
-        playSoftBeep(isWin ? 880 : 320, 140);
+        headline.textContent = "Round Completed";
+        bonusLabel.textContent = "Practice Result";
+        coinsVal.textContent = `-${totalStaked.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Pts`;
+        coinsVal.style.color = "#6b7280";
+        renderConfetti(false);
+        playSoftBeep(320, 140);
       }
 
-      ball.className = `result-chip-big ${chipClass(record.digit)}`;
-      ball.innerHTML = `<span class="chip-inner">${record.digit}</span>`;
-      pills.innerHTML = `
-        <span class="res-pill">${record.size.toUpperCase()}</span>
-        <span class="res-pill">${record.colors.join(" + ")}</span>
-      `;
-      periodSub.textContent = `${modeName(state.modeSeconds)} • Period ${record.periodId}`;
+      periodMode.textContent = `Period: ${modeName(state.modeSeconds)}`;
+      periodSub.textContent = record.periodId;
       document.getElementById("resultModal").classList.add("open");
+
+      if (autoCloseEnabled) {
+        autoCloseTimerId = setTimeout(() => {
+          closeResultModal();
+        }, 3000);
+      }
     }
 
     function closeResultModal() {
+      if (autoCloseTimerId) {
+        clearTimeout(autoCloseTimerId);
+        autoCloseTimerId = null;
+      }
       document.getElementById("resultModal").classList.remove("open");
+      renderConfetti(false);
     }
 
     function openInfoModal() {
