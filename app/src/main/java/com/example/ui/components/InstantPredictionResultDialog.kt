@@ -13,20 +13,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,12 +60,11 @@ import com.example.ui.theme.NeonGreen
 import com.example.ui.theme.NeonPurple
 import com.example.ui.theme.NeonRed
 import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.StatusWarningAmber
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VoidDeep
-import kotlinx.coroutines.delay
-import java.security.SecureRandom
 
 data class InstantTapPrediction(
     val game: GameModule,
@@ -84,19 +82,12 @@ fun generateInstantPrediction(
     interval: TimerInterval,
     nonce: Int
 ): InstantTapPrediction {
-    val digit = DemoPeriodClock.syncedDemoDigitForPeriod(periodCode)
-    val outcome = if (digit >= 5) "BIG" else "SMALL"
-    val colorLabel = when (digit) {
-        0 -> "RED + VIOLET"
-        5 -> "GREEN + VIOLET"
-        1, 3, 7, 9 -> "GREEN"
-        else -> "RED"
-    }
+    val locked = PredictionLockStore.buildDeterministicPrediction(periodCode, interval)
     return InstantTapPrediction(
         game = game,
-        digit = digit,
-        outcome = outcome,
-        colorLabel = colorLabel,
+        digit = locked.digit,
+        outcome = locked.outcome,
+        colorLabel = locked.colorLabel,
         periodCode = periodCode,
         interval = interval,
         rollNonce = nonce
@@ -110,24 +101,41 @@ private fun orbAccentColor(digit: Int): Color = when (digit) {
 
 @Composable
 fun InstantPredictionResultDialog(
-    prediction: InstantTapPrediction,
-    onGenerateNext: (TimerInterval) -> Unit,
+    game: GameModule,
+    initialInterval: TimerInterval,
+    onPredictionLocked: (LockedPeriodPrediction) -> Unit,
     onOpenFullPanel: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var selectedInterval by remember(prediction.game.id) { mutableStateOf(prediction.interval) }
+    var selectedInterval by remember(game.id) { mutableStateOf(initialInterval) }
     val periodState = rememberDemoPeriodState(selectedInterval)
-    var scanning by remember(prediction.rollNonce, prediction.game.id) { mutableStateOf(true) }
+    val scopeKey = "INSTANT:${game.id}:${selectedInterval.name}"
+    val lockedPrediction = PredictionLockStore.get(scopeKey, periodState.currentPeriodId)
 
-    LaunchedEffect(prediction.rollNonce, prediction.game.id) {
-        scanning = true
-        delay(260L)
-        scanning = false
+    var analyzingPeriodId by remember(game.id, selectedInterval) {
+        mutableStateOf(
+            if (PredictionLockStore.get(scopeKey, DemoPeriodClock.compute(selectedInterval).currentPeriodId) == null) {
+                DemoPeriodClock.compute(selectedInterval).currentPeriodId
+            } else {
+                null
+            }
+        )
     }
 
-    val orbColor = orbAccentColor(prediction.digit)
-    val bigSmallAccent = if (prediction.outcome == "BIG") NeonGreen else NeonPurple
-    val isViolet = prediction.digit == 0 || prediction.digit == 5
+    // Cancel stale analysis if countdown rolled over mid-scan
+    LaunchedEffect(periodState.currentPeriodId) {
+        if (analyzingPeriodId != null && analyzingPeriodId != periodState.currentPeriodId) {
+            analyzingPeriodId = null
+        }
+    }
+
+    val isAnalyzing = analyzingPeriodId == periodState.currentPeriodId && lockedPrediction == null
+    val isLocked = lockedPrediction != null
+
+    val stageAccent = when {
+        lockedPrediction != null -> if (lockedPrediction.outcome == "BIG") NeonGreen else NeonPurple
+        else -> game.accentColor
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -147,15 +155,16 @@ fun InstantPredictionResultDialog(
                     .fillMaxWidth()
                     .widthIn(max = 460.dp)
                     .testTag("instant_prediction_result_dialog"),
-                accentColor = prediction.game.accentColor,
+                accentColor = game.accentColor,
                 cornerRadius = 24.dp
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .padding(18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     // Header with Game Logo, Name & Close button
                     Row(
@@ -169,21 +178,16 @@ fun InstantPredictionResultDialog(
                             modifier = Modifier.weight(1f)
                         ) {
                             UniqueGameEmblem(
-                                game = prediction.game,
+                                game = game,
                                 modifier = Modifier.size(52.dp)
                             )
                             Column {
                                 Text(
-                                    text = prediction.game.displayName.uppercase(),
+                                    text = game.displayName.uppercase(),
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                     color = HyperCyan
                                 )
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    BlinkingApiOnlineBadge(online = true, compact = true)
-                                }
+                                BlinkingApiOnlineBadge(online = true, compact = true)
                             }
                         }
 
@@ -208,8 +212,16 @@ fun InstantPredictionResultDialog(
                             val active = interval == selectedInterval
                             Surface(
                                 onClick = {
-                                    selectedInterval = interval
-                                    onGenerateNext(interval)
+                                    if (selectedInterval != interval) {
+                                        selectedInterval = interval
+                                        val nextPeriod = DemoPeriodClock.compute(interval).currentPeriodId
+                                        val nextScope = "INSTANT:${game.id}:${interval.name}"
+                                        analyzingPeriodId = if (PredictionLockStore.get(nextScope, nextPeriod) == null) {
+                                            nextPeriod
+                                        } else {
+                                            null
+                                        }
+                                    }
                                 },
                                 shape = RoundedCornerShape(10.dp),
                                 color = if (active) NeonBlue.copy(alpha = 0.24f) else VoidDeep.copy(alpha = 0.85f),
@@ -248,7 +260,7 @@ fun InstantPredictionResultDialog(
                         ) {
                             Column {
                                 Text(
-                                    text = "PERIOD NUMBER",
+                                    text = "LIVE PERIOD",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TextMuted
                                 )
@@ -273,138 +285,172 @@ fun InstantPredictionResultDialog(
                         }
                     }
 
-                    // Instant Result Reveal Stage
+                    // Main Analyzer / Result / Standby Stage
                     Surface(
                         shape = RoundedCornerShape(18.dp),
-                        color = ObsidianBlack.copy(alpha = 0.9f),
-                        border = BorderStroke(1.4.dp, bigSmallAccent.copy(alpha = 0.8f)),
+                        color = ObsidianBlack.copy(alpha = 0.92f),
+                        border = BorderStroke(1.4.dp, stageAccent.copy(alpha = 0.8f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        val stageKey = when {
+                            isAnalyzing -> "ANALYZING_${periodState.currentPeriodId}"
+                            lockedPrediction != null -> "LOCKED_${lockedPrediction.periodId}_${lockedPrediction.digit}"
+                            else -> "STANDBY_${periodState.currentPeriodId}"
+                        }
+
                         AnimatedContent(
-                            targetState = scanning to prediction.rollNonce,
+                            targetState = stageKey,
                             transitionSpec = {
-                                (fadeIn(tween(200)) + scaleIn(initialScale = 0.9f, animationSpec = tween(220)))
-                                    .togetherWith(fadeOut(tween(140)))
+                                (fadeIn(tween(220)) + scaleIn(initialScale = 0.93f, animationSpec = tween(220)))
+                                    .togetherWith(fadeOut(tween(150)))
                             },
                             label = "instant_result_stage"
-                        ) { (isScanning, _) ->
-                            if (isScanning) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 32.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    CircularProgressIndicator(
-                                        color = HyperCyan,
-                                        strokeWidth = 3.dp,
-                                        modifier = Modifier.size(44.dp)
-                                    )
-                                    Text(
-                                        text = "ANALYZING ${prediction.game.displayName.uppercase()}...",
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = HyperCyan
+                        ) { _ ->
+                            when {
+                                isAnalyzing -> {
+                                    MultiFeatureAnalyzerStage(
+                                        platformLabel = game.displayName,
+                                        periodId = periodState.currentPeriodId,
+                                        accentColor = game.accentColor,
+                                        onAnalysisFinished = {
+                                            val targetPeriod = periodState.currentPeriodId
+                                            val created = PredictionLockStore.getOrCreate(
+                                                scopeKey = scopeKey,
+                                                periodId = targetPeriod,
+                                                interval = selectedInterval
+                                            )
+                                            analyzingPeriodId = null
+                                            onPredictionLocked(created)
+                                        },
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                     )
                                 }
-                            } else {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 18.dp, horizontal = 14.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Text(
-                                        text = "PREDICTION RESULT",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = TextMuted
-                                    )
 
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceEvenly
+                                lockedPrediction != null -> {
+                                    val orbColor = orbAccentColor(lockedPrediction.digit)
+                                    val bigSmallAccent = if (lockedPrediction.outcome == "BIG") NeonGreen else NeonPurple
+                                    val isViolet = lockedPrediction.digit == 0 || lockedPrediction.digit == 5
+
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 16.dp, horizontal = 14.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        // 3D Glowing Number Orb
-                                        Box(
-                                            modifier = Modifier
-                                                .size(92.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    Brush.radialGradient(
-                                                        colors = listOf(
-                                                            orbColor.copy(alpha = 0.35f),
-                                                            if (isViolet) NeonPurple.copy(alpha = 0.25f) else VoidDeep
+                                        Text(
+                                            text = "LOCKED PREDICTION RESULT",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = HyperCyan
+                                        )
+
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceEvenly
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(92.dp)
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        Brush.radialGradient(
+                                                            colors = listOf(
+                                                                orbColor.copy(alpha = 0.35f),
+                                                                if (isViolet) NeonPurple.copy(alpha = 0.25f) else VoidDeep
+                                                            )
                                                         )
                                                     )
-                                                )
-                                                .border(
-                                                    width = 2.5.dp,
-                                                    brush = Brush.linearGradient(
-                                                        if (isViolet) listOf(orbColor, NeonPurple) else listOf(orbColor, HyperCyan)
+                                                    .border(
+                                                        width = 2.5.dp,
+                                                        brush = Brush.linearGradient(
+                                                            if (isViolet) listOf(orbColor, NeonPurple) else listOf(orbColor, HyperCyan)
+                                                        ),
+                                                        shape = CircleShape
                                                     ),
-                                                    shape = CircleShape
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = prediction.digit.toString(),
-                                                style = MaterialTheme.typography.displayLarge.copy(
-                                                    fontSize = 44.sp,
-                                                    fontWeight = FontWeight.ExtraBold
-                                                ),
-                                                color = Color.White,
-                                                modifier = Modifier.testTag("instant_result_digit")
-                                            )
-                                        }
-
-                                        // BIG / SMALL + Color Badges
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Surface(
-                                                shape = RoundedCornerShape(14.dp),
-                                                color = bigSmallAccent.copy(alpha = 0.22f),
-                                                border = BorderStroke(1.8.dp, bigSmallAccent)
+                                                contentAlignment = Alignment.Center
                                             ) {
                                                 Text(
-                                                    text = prediction.outcome,
-                                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                                    text = lockedPrediction.digit.toString(),
+                                                    style = MaterialTheme.typography.displayLarge.copy(
+                                                        fontSize = 44.sp,
                                                         fontWeight = FontWeight.ExtraBold
                                                     ),
-                                                    color = bigSmallAccent,
-                                                    modifier = Modifier
-                                                        .padding(horizontal = 22.dp, vertical = 8.dp)
-                                                        .testTag("instant_result_big_small")
+                                                    color = Color.White,
+                                                    modifier = Modifier.testTag("instant_result_digit")
                                                 )
                                             }
 
-                                            StatusBadgePill(
-                                                label = prediction.colorLabel,
-                                                color = if (isViolet) NeonPurple else orbColor,
-                                                pulsing = false
-                                            )
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(14.dp),
+                                                    color = bigSmallAccent.copy(alpha = 0.22f),
+                                                    border = BorderStroke(1.8.dp, bigSmallAccent)
+                                                ) {
+                                                    Text(
+                                                        text = lockedPrediction.outcome,
+                                                        style = MaterialTheme.typography.headlineMedium.copy(
+                                                            fontWeight = FontWeight.ExtraBold
+                                                        ),
+                                                        color = bigSmallAccent,
+                                                        modifier = Modifier
+                                                            .padding(horizontal = 22.dp, vertical = 8.dp)
+                                                            .testTag("instant_result_big_small")
+                                                    )
+                                                }
+
+                                                StatusBadgePill(
+                                                    label = lockedPrediction.colorLabel,
+                                                    color = if (isViolet) NeonPurple else orbColor,
+                                                    pulsing = false
+                                                )
+                                            }
                                         }
+
+                                        FeatureMetricsStrip(prediction = lockedPrediction)
+
+                                        PeriodLockBanner(
+                                            periodId = lockedPrediction.periodId,
+                                            formattedCountdown = periodState.formattedCountdown
+                                        )
                                     }
+                                }
+
+                                else -> {
+                                    StandbyPredictionPlaceholder(
+                                        periodId = periodState.currentPeriodId,
+                                        promptText = "Timer finished! Tap PREDICT SIGNAL to analyze next round.",
+                                        accentColor = game.accentColor,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp)
+                                    )
                                 }
                             }
                         }
                     }
 
-                    // Action Buttons: NEXT RESULT + FULL PANEL
+                    // Period-Locked Action Buttons
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         NeonButton3D(
-                            text = "NEXT RESULT",
-                            icon = Icons.Default.Bolt,
-                            accentColor = NeonGreen,
-                            onClick = { onGenerateNext(selectedInterval) },
+                            text = when {
+                                isAnalyzing -> "ANALYZING..."
+                                isLocked -> "LOCKED (${periodState.formattedCountdown})"
+                                else -> "PREDICT SIGNAL"
+                            },
+                            icon = if (isLocked) Icons.Default.Lock else Icons.Default.Bolt,
+                            accentColor = if (isLocked) StatusWarningAmber else NeonGreen,
+                            enabled = !isAnalyzing && !isLocked,
+                            loading = isAnalyzing,
+                            onClick = {
+                                analyzingPeriodId = periodState.currentPeriodId
+                            },
                             modifier = Modifier
-                                .weight(1.15f)
+                                .weight(1.25f)
                                 .testTag("instant_result_next_button")
                         )
                         NeonButton3D(
@@ -414,13 +460,17 @@ fun InstantPredictionResultDialog(
                             accentColor = HyperCyan,
                             onClick = onOpenFullPanel,
                             modifier = Modifier
-                                .weight(0.85f)
+                                .weight(0.75f)
                                 .testTag("instant_result_full_panel_button")
                         )
                     }
 
                     Text(
-                        text = "Simulated random engine • Saved automatically to Round History",
+                        text = if (isLocked) {
+                            "One locked signal per round • Next prediction unlocks when timer reaches 00:00"
+                        } else {
+                            "Simulated multi-feature scan • Auto-saved once per Period ID"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = TextMuted,
                         textAlign = TextAlign.Center

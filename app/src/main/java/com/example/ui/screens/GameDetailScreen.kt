@@ -31,9 +31,7 @@ import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -71,11 +69,16 @@ import com.example.R
 import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.TimerInterval
+import com.example.ui.components.FeatureMetricsStrip
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.JarvisHudBackground
+import com.example.ui.components.MultiFeatureAnalyzerStage
 import com.example.ui.components.NeonButton3D
+import com.example.ui.components.PeriodLockBanner
+import com.example.ui.components.PredictionLockStore
 import com.example.ui.components.StatusBadgePill
 import com.example.ui.components.UniqueGameEmblem
+import com.example.ui.components.rememberDemoPeriodState
 import com.example.ui.theme.ElectricCobalt
 import com.example.ui.theme.GlassOutline
 import com.example.ui.theme.GlassSurface
@@ -89,11 +92,9 @@ import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VoidDeep
-import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.random.Random
 
 @Composable
 fun GameDetailScreen(
@@ -113,11 +114,22 @@ fun GameDetailScreen(
     BackHandler(onBack = onBack)
 
     var selectedInterval by rememberSaveable(game.id) { mutableStateOf(TimerInterval.SEC_30) }
-    var remainingSeconds by rememberSaveable(game.id, selectedInterval) {
-        mutableIntStateOf(selectedInterval.seconds)
-    }
-    var timerRunning by rememberSaveable(game.id) { mutableStateOf(true) }
+    var analyzingPeriodId by rememberSaveable(game.id) { mutableStateOf<String?>(null) }
     var showManualDialog by remember { mutableStateOf(false) }
+
+    val periodState = rememberDemoPeriodState(selectedInterval)
+    val scopeKey = "DETAIL:${game.id}:${selectedInterval.name}"
+    val lockedPrediction = PredictionLockStore.get(scopeKey, periodState.currentPeriodId)
+
+    LaunchedEffect(periodState.currentPeriodId) {
+        if (analyzingPeriodId != null && analyzingPeriodId != periodState.currentPeriodId) {
+            analyzingPeriodId = null
+        }
+    }
+
+    val isAnalyzing = analyzingPeriodId == periodState.currentPeriodId && lockedPrediction == null
+    val isLocked = lockedPrediction != null
+    val nextPeriodCode = periodState.currentPeriodId
 
     val gameHistory = remember(history, game.id) {
         history.filter { entry ->
@@ -127,24 +139,6 @@ fun GameDetailScreen(
         }
     }
     val latestEntry = gameHistory.firstOrNull()
-
-    // Live countdown ticker
-    LaunchedEffect(game.id, selectedInterval, timerRunning) {
-        while (timerRunning) {
-            delay(1000L)
-            if (remainingSeconds > 1) {
-                remainingSeconds -= 1
-            } else {
-                remainingSeconds = selectedInterval.seconds
-            }
-        }
-    }
-
-    val nextPeriodCode = remember(game.id, gameHistory.size) {
-        val datePrefix = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-        val seq = (gameHistory.size + 1).toString().padStart(3, '0')
-        "$datePrefix-$seq"
-    }
 
     JarvisHudBackground {
         Box(
@@ -263,7 +257,7 @@ fun GameDetailScreen(
                                     Surface(
                                         onClick = {
                                             selectedInterval = interval
-                                            remainingSeconds = interval.seconds
+                                            analyzingPeriodId = null
                                         },
                                         shape = RoundedCornerShape(12.dp),
                                         color = if (selected) game.accentColor.copy(alpha = 0.22f) else GlassSurface.copy(alpha = 0.6f),
@@ -287,11 +281,9 @@ fun GameDetailScreen(
                                 }
                             }
 
-                            // 3D Glowing Countdown Ring
-                            val progress = remainingSeconds.toFloat() / selectedInterval.seconds.toFloat()
-                            val mins = remainingSeconds / 60
-                            val secs = remainingSeconds % 60
-                            val formattedTime = String.format(Locale.US, "%02d:%02d", mins, secs)
+                            // 3D Glowing Live Countdown Ring
+                            val progress = periodState.progress
+                            val formattedTime = periodState.formattedCountdown
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -343,66 +335,36 @@ fun GameDetailScreen(
                                 }
 
                                 Column(
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = "NEXT PERIOD",
+                                        text = "LIVE PERIOD",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = TextMuted
                                     )
                                     Text(
                                         text = nextPeriodCode,
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                         color = TextPrimary
                                     )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Surface(
-                                            onClick = { timerRunning = !timerRunning },
-                                            shape = CircleShape,
-                                            color = GlassSurface,
-                                            border = BorderStroke(1.dp, game.accentColor),
-                                            modifier = Modifier
-                                                .size(48.dp)
-                                                .testTag("timer_toggle_button")
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = if (timerRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                                    contentDescription = if (timerRunning) "Pause Timer" else "Start Timer",
-                                                    tint = HyperCyan
-                                                )
-                                            }
-                                        }
-                                        Surface(
-                                            onClick = { remainingSeconds = selectedInterval.seconds },
-                                            shape = CircleShape,
-                                            color = GlassSurface,
-                                            border = BorderStroke(1.dp, GlassOutline),
-                                            modifier = Modifier
-                                                .size(48.dp)
-                                                .testTag("timer_reset_button")
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Refresh,
-                                                    contentDescription = "Reset Timer",
-                                                    tint = TextSecondary
-                                                )
-                                            }
-                                        }
-                                    }
+                                    StatusBadgePill(
+                                        label = if (isLocked) "LOCKED ROUND" else "READY TO SCAN",
+                                        color = if (isLocked) StatusWarningAmber else StatusVerifiedCyan,
+                                        pulsing = !isLocked
+                                    )
                                 }
                             }
                         }
                     }
                 }
 
-                // BIG / SMALL Holographic Result Display Podium + Sample / Manual Actions
+                // BIG / SMALL Holographic Result Display Podium + Multi-Feature Period-Locked Analyzer
                 item {
+                    val displayedOutcome = lockedPrediction?.outcome ?: latestEntry?.outcome
                     Glass3DCard(
                         modifier = Modifier.fillMaxWidth(),
-                        accentColor = if (latestEntry?.outcome == "BIG") NeonBlue else StatusVerifiedCyan
+                        accentColor = if (displayedOutcome == "BIG") NeonBlue else StatusVerifiedCyan
                     ) {
                         Column(
                             modifier = Modifier
@@ -417,56 +379,101 @@ fun GameDetailScreen(
                                 color = HyperCyan
                             )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                val isBig = latestEntry?.outcome == "BIG"
-                                val isSmall = latestEntry?.outcome == "SMALL"
-
-                                OutcomePodiumTile(
-                                    label = "BIG",
-                                    rangeHint = "5 – 9",
-                                    highlighted = isBig,
-                                    accent = NeonBlue,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("result_tile_big")
+                            if (isAnalyzing) {
+                                MultiFeatureAnalyzerStage(
+                                    platformLabel = game.displayName,
+                                    periodId = periodState.currentPeriodId,
+                                    accentColor = game.accentColor,
+                                    onAnalysisFinished = {
+                                        val locked = PredictionLockStore.getOrCreate(
+                                            scopeKey = scopeKey,
+                                            periodId = periodState.currentPeriodId,
+                                            interval = selectedInterval
+                                        )
+                                        analyzingPeriodId = null
+                                        onRecordResult(
+                                            locked.periodId,
+                                            selectedInterval,
+                                            locked.outcome,
+                                            locked.digit,
+                                            "SAMPLE",
+                                            "${game.displayName} • ${locked.colorLabel}"
+                                        )
+                                    }
                                 )
-                                OutcomePodiumTile(
-                                    label = "SMALL",
-                                    rangeHint = "0 – 4",
-                                    highlighted = isSmall,
-                                    accent = StatusVerifiedCyan,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("result_tile_small")
-                                )
-                            }
-
-                            if (latestEntry != null) {
+                            } else {
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    StatusBadgePill(
-                                        label = "${latestEntry.sourceType} RESULT",
-                                        color = if (latestEntry.sourceType == "MANUAL") StatusVerifiedCyan else StatusWarningAmber,
-                                        pulsing = false
+                                    val isBig = displayedOutcome == "BIG"
+                                    val isSmall = displayedOutcome == "SMALL"
+
+                                    OutcomePodiumTile(
+                                        label = "BIG",
+                                        rangeHint = "5 – 9",
+                                        highlighted = isBig,
+                                        accent = NeonBlue,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("result_tile_big")
                                     )
-                                    Text(
-                                        text = "DIGIT: ${latestEntry.resultNumber} · ${latestEntry.periodCode}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = TextPrimary
+                                    OutcomePodiumTile(
+                                        label = "SMALL",
+                                        rangeHint = "0 – 4",
+                                        highlighted = isSmall,
+                                        accent = StatusVerifiedCyan,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("result_tile_small")
                                     )
                                 }
-                            } else {
-                                Text(
-                                    text = "No sample or manually entered result logged yet for ${game.displayName}.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = TextMuted,
-                                    textAlign = TextAlign.Center
-                                )
+
+                                if (lockedPrediction != null) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        StatusBadgePill(
+                                            label = lockedPrediction.colorLabel,
+                                            color = StatusVerifiedCyan,
+                                            pulsing = false
+                                        )
+                                        Text(
+                                            text = "DIGIT: ${lockedPrediction.digit} · ${lockedPrediction.periodId}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = TextPrimary
+                                        )
+                                    }
+                                    FeatureMetricsStrip(prediction = lockedPrediction)
+                                    PeriodLockBanner(
+                                        periodId = lockedPrediction.periodId,
+                                        formattedCountdown = periodState.formattedCountdown
+                                    )
+                                } else if (latestEntry != null) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        StatusBadgePill(
+                                            label = "${latestEntry.sourceType} RESULT",
+                                            color = if (latestEntry.sourceType == "MANUAL") StatusVerifiedCyan else StatusWarningAmber,
+                                            pulsing = false
+                                        )
+                                        Text(
+                                            text = "DIGIT: ${latestEntry.resultNumber} · ${latestEntry.periodCode}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = TextPrimary
+                                        )
+                                    }
+                                } else {
+                                    Text(
+                                        text = "Tap PREDICT RESULT to analyze & lock round #$nextPeriodCode for ${game.displayName}.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = TextMuted,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
 
                             Row(
@@ -474,23 +481,18 @@ fun GameDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 NeonButton3D(
-                                    text = "SAMPLE RESULT",
-                                    icon = Icons.Default.Science,
-                                    accentColor = game.accentColor,
-                                    onClick = {
-                                        val digit = Random.nextInt(0, 10)
-                                        val outcome = if (digit >= 5) "BIG" else "SMALL"
-                                        onRecordResult(
-                                            nextPeriodCode,
-                                            selectedInterval,
-                                            outcome,
-                                            digit,
-                                            "SAMPLE",
-                                            "Sample simulation"
-                                        )
+                                    text = when {
+                                        isAnalyzing -> "ANALYZING..."
+                                        isLocked -> "LOCKED (${periodState.formattedCountdown})"
+                                        else -> "PREDICT RESULT"
                                     },
+                                    icon = if (isLocked) Icons.Default.Lock else Icons.Default.Science,
+                                    accentColor = if (isLocked) StatusWarningAmber else game.accentColor,
+                                    enabled = !isAnalyzing && !isLocked,
+                                    loading = isAnalyzing,
+                                    onClick = { analyzingPeriodId = periodState.currentPeriodId },
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .weight(1.1f)
                                         .testTag("generate_sample_result_button")
                                 )
 
@@ -501,7 +503,7 @@ fun GameDetailScreen(
                                     accentColor = HyperCyan,
                                     onClick = { showManualDialog = true },
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .weight(0.9f)
                                         .testTag("add_manual_result_button")
                                 )
                             }

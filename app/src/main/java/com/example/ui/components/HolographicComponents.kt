@@ -67,6 +67,7 @@ import com.example.ui.theme.GlassSurfaceElevated
 import com.example.ui.theme.HyperCyan
 import com.example.ui.theme.NeonBlue
 import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VoidDeep
 import kotlin.math.PI
 import kotlin.math.cos
@@ -514,7 +515,11 @@ fun NeonButton3D(
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (filled) ObsidianBlack else accentColor,
+                            tint = when {
+                                !enabled -> TextSecondary
+                                filled -> ObsidianBlack
+                                else -> accentColor
+                            },
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -522,7 +527,12 @@ fun NeonButton3D(
                     Text(
                         text = text,
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = if (filled) ObsidianBlack else HyperCyan
+                        color = when {
+                            !enabled -> TextSecondary
+                            filled -> ObsidianBlack
+                            else -> HyperCyan
+                        },
+                        maxLines = 1
                     )
                 }
             }

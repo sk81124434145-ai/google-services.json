@@ -122,30 +122,40 @@ fun GameDashboardScreen(
     var heroInterval by rememberSaveable { mutableStateOf(TimerInterval.SEC_30) }
     val periodState = rememberDemoPeriodState(heroInterval)
 
-    var activePopupPrediction by remember { mutableStateOf<InstantTapPrediction?>(null) }
+    var activePopupGame by remember { mutableStateOf<GameModule?>(null) }
     var instantResultsByGame by remember { mutableStateOf<Map<String, InstantTapPrediction>>(emptyMap()) }
+    var recordedLockKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var rollNonce by remember { mutableIntStateOf(0) }
 
-    val triggerInstantResult: (GameModule, TimerInterval) -> Unit = { game, interval ->
+    val openInstantPopupForGame: (GameModule) -> Unit = { game ->
+        activePopupGame = game
+    }
+
+    val recordLockedResultOnce: (GameModule, com.example.ui.components.LockedPeriodPrediction) -> Unit = { game, locked ->
         rollNonce += 1
-        val livePeriodId = DemoPeriodClock.compute(interval).currentPeriodId
-        val next = generateInstantPrediction(
+        val next = InstantTapPrediction(
             game = game,
-            periodCode = livePeriodId,
-            interval = interval,
-            nonce = rollNonce
+            digit = locked.digit,
+            outcome = locked.outcome,
+            colorLabel = locked.colorLabel,
+            periodCode = locked.periodId,
+            interval = locked.interval,
+            rollNonce = rollNonce
         )
         instantResultsByGame = instantResultsByGame + (game.id to next)
-        activePopupPrediction = next
-        onRecordResult(
-            game,
-            next.periodCode,
-            interval,
-            next.outcome,
-            next.digit,
-            "SAMPLE",
-            "${game.displayName} • ${next.colorLabel}"
-        )
+        val dedupeKey = "${game.id}::${locked.periodId}"
+        if (!recordedLockKeys.contains(dedupeKey)) {
+            recordedLockKeys = recordedLockKeys + dedupeKey
+            onRecordResult(
+                game,
+                locked.periodId,
+                locked.interval,
+                locked.outcome,
+                locked.digit,
+                "SAMPLE",
+                "${game.displayName} • ${locked.colorLabel}"
+            )
+        }
     }
 
     val countsByGame = remember(historyEntries) {
@@ -364,7 +374,7 @@ fun GameDashboardScreen(
                     loggedCount = countsByGame[game.id] ?: 0,
                     latestEntry = latestByGame[game.id],
                     instantTapResult = instantResultsByGame[game.id],
-                    onClick = { triggerInstantResult(game, heroInterval) }
+                    onClick = { openInstantPopupForGame(game) }
                 )
             }
         }
@@ -403,18 +413,18 @@ fun GameDashboardScreen(
         }
     }
 
-    activePopupPrediction?.let { popup ->
+    activePopupGame?.let { popupGame ->
         InstantPredictionResultDialog(
-            prediction = popup,
-            onGenerateNext = { chosenInterval ->
-                triggerInstantResult(popup.game, chosenInterval)
+            game = popupGame,
+            initialInterval = heroInterval,
+            onPredictionLocked = { locked ->
+                recordLockedResultOnce(popupGame, locked)
             },
             onOpenFullPanel = {
-                val targetGame = popup.game
-                activePopupPrediction = null
-                onSelectGame(targetGame)
+                activePopupGame = null
+                onSelectGame(popupGame)
             },
-            onDismiss = { activePopupPrediction = null }
+            onDismiss = { activePopupGame = null }
         )
     }
 }

@@ -25,14 +25,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,10 +49,14 @@ import androidx.compose.ui.unit.dp
 import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.TimerInterval
-import com.example.ui.components.DemoPeriodClock
+import com.example.ui.components.FeatureMetricsStrip
 import com.example.ui.components.Glass3DCard
+import com.example.ui.components.MultiFeatureAnalyzerStage
 import com.example.ui.components.NeonButton3D
+import com.example.ui.components.PeriodLockBanner
 import com.example.ui.components.PeriodSystemHudCard
+import com.example.ui.components.PredictionLockStore
+import com.example.ui.components.StandbyPredictionPlaceholder
 import com.example.ui.components.StatusBadgePill
 import com.example.ui.components.TelegramSupportSectionCard
 import com.example.ui.components.rememberDemoPeriodState
@@ -60,8 +65,8 @@ import com.example.ui.theme.HyperCyan
 import com.example.ui.theme.NeonBlue
 import com.example.ui.theme.NeonGreen
 import com.example.ui.theme.NeonPurple
-import com.example.ui.theme.NeonRed
 import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.StatusWarningAmber
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
@@ -69,9 +74,6 @@ import com.example.ui.theme.VoidDeep
 import com.example.ui.theme.numberAccentColor
 import com.example.ui.theme.numberColorLabel
 import com.example.ui.theme.numberSecondaryColor
-import java.security.SecureRandom
-
-private val demoNumberRandom = SecureRandom()
 
 @Composable
 fun NumberPredictionScreen(
@@ -88,20 +90,29 @@ fun NumberPredictionScreen(
 ) {
     var selectedInterval by rememberSaveable { mutableStateOf(TimerInterval.SEC_30) }
     var selectedPlatform by rememberSaveable { mutableStateOf(GameModule.TERA_L_GAME) }
-    var currentDemoDigit by rememberSaveable { mutableIntStateOf(5) }
-    var lastSimulatedPeriod by rememberSaveable { mutableStateOf("") }
+    var analyzingPeriodId by rememberSaveable { mutableStateOf<String?>(null) }
     var savedBanner by remember { mutableStateOf<String?>(null) }
+    var savedPeriodKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     val periodState = rememberDemoPeriodState(selectedInterval)
-    androidx.compose.runtime.LaunchedEffect(periodState.currentPeriodId) {
-        currentDemoDigit = DemoPeriodClock.syncedDemoDigitForPeriod(periodState.currentPeriodId)
-        lastSimulatedPeriod = periodState.currentPeriodId
+    val scopeKey = "NUMBER:${selectedInterval.name}"
+    val lockedPrediction = PredictionLockStore.get(scopeKey, periodState.currentPeriodId)
+
+    LaunchedEffect(periodState.currentPeriodId) {
+        if (analyzingPeriodId != null && analyzingPeriodId != periodState.currentPeriodId) {
+            analyzingPeriodId = null
+        }
+        savedBanner = null
     }
+
+    val isAnalyzing = analyzingPeriodId == periodState.currentPeriodId && lockedPrediction == null
+    val isLocked = lockedPrediction != null
+    val currentDemoDigit = lockedPrediction?.digit
     val recentDemoEntries = remember(historyEntries) { historyEntries.take(10) }
 
-    val primaryColor = numberAccentColor(currentDemoDigit)
-    val secondaryColor = numberSecondaryColor(currentDemoDigit)
-    val outcomeLabel = if (currentDemoDigit >= 5) "BIG" else "SMALL"
+    val primaryColor = if (currentDemoDigit != null) numberAccentColor(currentDemoDigit) else HyperCyan
+    val secondaryColor = if (currentDemoDigit != null) numberSecondaryColor(currentDemoDigit) else null
+    val outcomeLabel = lockedPrediction?.outcome ?: "READY"
 
     LazyColumn(
         modifier = Modifier
@@ -182,7 +193,7 @@ fun NumberPredictionScreen(
             }
         }
 
-        // Simulated Demo Output Card
+        // Analyzer & Period-Locked Output Card
         item {
             Glass3DCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -196,102 +207,152 @@ fun NumberPredictionScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     StatusBadgePill(
-                        label = "SIMULATED SIGNAL OUTPUT",
+                        label = when {
+                            isAnalyzing -> "MULTI-FEATURE ANALYSIS"
+                            isLocked -> "LOCKED SIGNAL OUTPUT"
+                            else -> "AWAITING PREDICT TAP"
+                        },
                         color = primaryColor,
-                        icon = Icons.Default.AutoAwesome
+                        icon = if (isLocked) Icons.Default.Lock else Icons.Default.AutoAwesome
                     )
 
-                    Box(
-                        modifier = Modifier
-                            .size(104.dp)
-                            .clip(CircleShape)
-                            .background(
-                                Brush.radialGradient(
-                                    listOf(
-                                        primaryColor.copy(alpha = 0.35f),
-                                        (secondaryColor ?: primaryColor).copy(alpha = 0.12f),
-                                        ObsidianBlack
+                    when {
+                        isAnalyzing -> {
+                            MultiFeatureAnalyzerStage(
+                                platformLabel = selectedPlatform.displayName,
+                                periodId = periodState.currentPeriodId,
+                                accentColor = HyperCyan,
+                                onAnalysisFinished = {
+                                    PredictionLockStore.getOrCreate(
+                                        scopeKey = scopeKey,
+                                        periodId = periodState.currentPeriodId,
+                                        interval = selectedInterval
                                     )
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = ObsidianBlack.copy(alpha = 0.72f),
-                            border = BorderStroke(2.5.dp, primaryColor),
-                            modifier = Modifier.size(86.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = currentDemoDigit.toString(),
-                                    style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Bold),
+                                    analyzingPeriodId = null
+                                    savedBanner = null
+                                }
+                            )
+                        }
+
+                        lockedPrediction != null && currentDemoDigit != null -> {
+                            Box(
+                                modifier = Modifier
+                                    .size(104.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.radialGradient(
+                                            listOf(
+                                                primaryColor.copy(alpha = 0.35f),
+                                                (secondaryColor ?: primaryColor).copy(alpha = 0.12f),
+                                                ObsidianBlack
+                                            )
+                                        )
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = ObsidianBlack.copy(alpha = 0.72f),
+                                    border = BorderStroke(2.5.dp, primaryColor),
+                                    modifier = Modifier.size(86.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = currentDemoDigit.toString(),
+                                            style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Bold),
+                                            color = primaryColor,
+                                            modifier = Modifier.testTag("number_demo_result_digit")
+                                        )
+                                    }
+                                }
+                            }
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                StatusBadgePill(
+                                    label = numberColorLabel(currentDemoDigit),
                                     color = primaryColor,
-                                    modifier = Modifier.testTag("number_demo_result_digit")
+                                    pulsing = false
+                                )
+                                StatusBadgePill(
+                                    label = "$outcomeLabel (${if (currentDemoDigit >= 5) "5-9" else "0-4"})",
+                                    color = if (currentDemoDigit >= 5) NeonBlue else NeonPurple,
+                                    pulsing = false
                                 )
                             }
+
+                            FeatureMetricsStrip(prediction = lockedPrediction)
+
+                            PeriodLockBanner(
+                                periodId = lockedPrediction.periodId,
+                                formattedCountdown = periodState.formattedCountdown
+                            )
+                        }
+
+                        else -> {
+                            StandbyPredictionPlaceholder(
+                                periodId = periodState.currentPeriodId,
+                                promptText = "Tap PREDICT 0–9 below to run analyzer & lock this round.",
+                                accentColor = HyperCyan
+                            )
                         }
                     }
 
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        StatusBadgePill(
-                            label = numberColorLabel(currentDemoDigit),
-                            color = primaryColor,
-                            pulsing = false
-                        )
-                        StatusBadgePill(
-                            label = "$outcomeLabel (${if (currentDemoDigit >= 5) "5-9" else "0-4"})",
-                            color = if (currentDemoDigit >= 5) NeonBlue else NeonPurple,
-                            pulsing = false
-                        )
-                    }
-
                     Text(
-                        text = "Period: ${lastSimulatedPeriod.ifBlank { periodState.currentPeriodId }} • ${selectedPlatform.displayName}",
+                        text = "Period: ${periodState.currentPeriodId} • ${selectedPlatform.displayName}",
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary
                     )
+
+                    val saveKey = "${selectedPlatform.id}::${periodState.currentPeriodId}"
+                    val alreadySaved = savedPeriodKeys.contains(saveKey)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         NeonButton3D(
-                            text = "GENERATE 0–9",
-                            icon = Icons.Default.Casino,
-                            accentColor = NeonGreen,
+                            text = when {
+                                isAnalyzing -> "ANALYZING..."
+                                isLocked -> "LOCKED (${periodState.formattedCountdown})"
+                                else -> "PREDICT 0–9"
+                            },
+                            icon = if (isLocked) Icons.Default.Lock else Icons.Default.Casino,
+                            accentColor = if (isLocked) StatusWarningAmber else NeonGreen,
+                            enabled = !isAnalyzing && !isLocked,
+                            loading = isAnalyzing,
                             onClick = {
-                                currentDemoDigit = DemoPeriodClock.syncedDemoDigitForPeriod(periodState.currentPeriodId)
-                                lastSimulatedPeriod = periodState.currentPeriodId
+                                analyzingPeriodId = periodState.currentPeriodId
                                 savedBanner = null
                             },
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(1.1f)
                                 .testTag("number_simulate_button")
                         )
                         NeonButton3D(
-                            text = "SAVE RESULT",
+                            text = if (alreadySaved) "SAVED" else "SAVE RESULT",
                             icon = Icons.Default.Save,
                             filled = false,
+                            enabled = isLocked && !alreadySaved,
                             accentColor = NeonBlue,
                             onClick = {
-                                val targetPeriod = lastSimulatedPeriod.ifBlank { periodState.currentPeriodId }
+                                val locked = lockedPrediction ?: return@NeonButton3D
+                                savedPeriodKeys = savedPeriodKeys + saveKey
                                 onRecordResult(
                                     selectedPlatform,
-                                    targetPeriod,
+                                    locked.periodId,
                                     selectedInterval,
-                                    outcomeLabel,
-                                    currentDemoDigit,
+                                    locked.outcome,
+                                    locked.digit,
                                     "SAMPLE",
-                                    "Number Signal (${numberColorLabel(currentDemoDigit)})"
+                                    "Number Signal (${numberColorLabel(locked.digit)})"
                                 )
-                                savedBanner = "Saved #$currentDemoDigit ($outcomeLabel) to history."
+                                savedBanner = "Saved #${locked.digit} (${locked.outcome}) to history."
                             },
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(0.9f)
                                 .testTag("number_save_demo_button")
                         )
                     }
@@ -308,10 +369,10 @@ fun NumberPredictionScreen(
             }
         }
 
-        // Individual 0-9 Color-Coded 3D Number Cards
+        // Individual 0-9 Color-Coded 3D Number Reference Cards
         item {
             Text(
-                text = "INDIVIDUAL NUMBER CARDS (0 – 9)",
+                text = "INDIVIDUAL NUMBER REFERENCE (0 – 9)",
                 style = MaterialTheme.typography.titleSmall,
                 color = HyperCyan
             )
@@ -327,11 +388,6 @@ fun NumberPredictionScreen(
                             val accent = numberAccentColor(digit)
                             val secondary = numberSecondaryColor(digit)
                             Surface(
-                                onClick = {
-                                    currentDemoDigit = digit
-                                    lastSimulatedPeriod = periodState.currentPeriodId
-                                    savedBanner = null
-                                },
                                 shape = RoundedCornerShape(16.dp),
                                 color = if (selected) accent.copy(alpha = 0.24f) else VoidDeep.copy(alpha = 0.86f),
                                 border = BorderStroke(

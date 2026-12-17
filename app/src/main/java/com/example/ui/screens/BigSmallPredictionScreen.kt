@@ -24,14 +24,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,10 +47,14 @@ import androidx.compose.ui.unit.dp
 import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.TimerInterval
-import com.example.ui.components.DemoPeriodClock
+import com.example.ui.components.FeatureMetricsStrip
 import com.example.ui.components.Glass3DCard
+import com.example.ui.components.MultiFeatureAnalyzerStage
 import com.example.ui.components.NeonButton3D
+import com.example.ui.components.PeriodLockBanner
 import com.example.ui.components.PeriodSystemHudCard
+import com.example.ui.components.PredictionLockStore
+import com.example.ui.components.StandbyPredictionPlaceholder
 import com.example.ui.components.StatusBadgePill
 import com.example.ui.components.TelegramSupportSectionCard
 import com.example.ui.components.rememberDemoPeriodState
@@ -58,16 +63,13 @@ import com.example.ui.theme.HyperCyan
 import com.example.ui.theme.NeonBlue
 import com.example.ui.theme.NeonGreen
 import com.example.ui.theme.NeonPurple
-import com.example.ui.theme.NeonRed
 import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.StatusWarningAmber
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VoidDeep
 import com.example.ui.theme.numberAccentColor
-import java.security.SecureRandom
-
-private val demoBigSmallRandom = SecureRandom()
 
 @Composable
 fun BigSmallPredictionScreen(
@@ -84,17 +86,27 @@ fun BigSmallPredictionScreen(
 ) {
     var selectedInterval by rememberSaveable { mutableStateOf(TimerInterval.SEC_30) }
     var selectedPlatform by rememberSaveable { mutableStateOf(GameModule.JALWA_GAME) }
-    var simulatedDigit by rememberSaveable { mutableIntStateOf(7) }
-    var lastPeriod by rememberSaveable { mutableStateOf("") }
+    var analyzingPeriodId by rememberSaveable { mutableStateOf<String?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
+    var savedPeriodKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     val periodState = rememberDemoPeriodState(selectedInterval)
-    androidx.compose.runtime.LaunchedEffect(periodState.currentPeriodId) {
-        simulatedDigit = DemoPeriodClock.syncedDemoDigitForPeriod(periodState.currentPeriodId)
-        lastPeriod = periodState.currentPeriodId
+    val scopeKey = "BIG_SMALL:${selectedInterval.name}"
+    val lockedPrediction = PredictionLockStore.get(scopeKey, periodState.currentPeriodId)
+
+    LaunchedEffect(periodState.currentPeriodId) {
+        if (analyzingPeriodId != null && analyzingPeriodId != periodState.currentPeriodId) {
+            analyzingPeriodId = null
+        }
+        feedback = null
     }
-    val isBig = simulatedDigit >= 5
-    val outcomeText = if (isBig) "BIG" else "SMALL"
+
+    val isAnalyzing = analyzingPeriodId == periodState.currentPeriodId && lockedPrediction == null
+    val isLocked = lockedPrediction != null
+    val simulatedDigit = lockedPrediction?.digit
+    val isBig = simulatedDigit != null && simulatedDigit >= 5
+    val isSmall = simulatedDigit != null && simulatedDigit < 5
+    val outcomeText = lockedPrediction?.outcome ?: "READY"
     val recentEntries = remember(historyEntries) { historyEntries.take(12) }
 
     val bigCount = remember(historyEntries) { historyEntries.count { it.outcome == "BIG" } }
@@ -172,7 +184,7 @@ fun BigSmallPredictionScreen(
             }
         }
 
-        // Separate BIG (5,6,7,8,9) and SMALL (0,1,2,3,4) 3D Cards
+        // Separate BIG (5,6,7,8,9) and SMALL (0,1,2,3,4) 3D Reference Cards
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -185,11 +197,6 @@ fun BigSmallPredictionScreen(
                     isActive = isBig,
                     loggedCount = bigCount,
                     isUpIcon = true,
-                    onClick = {
-                        simulatedDigit = 5 + demoBigSmallRandom.nextInt(5)
-                        lastPeriod = periodState.currentPeriodId
-                        feedback = null
-                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("big_zone_card")
@@ -198,14 +205,9 @@ fun BigSmallPredictionScreen(
                     title = "SMALL",
                     digits = listOf(0, 1, 2, 3, 4),
                     accentColor = NeonPurple,
-                    isActive = !isBig,
+                    isActive = isSmall,
                     loggedCount = smallCount,
                     isUpIcon = false,
-                    onClick = {
-                        simulatedDigit = demoBigSmallRandom.nextInt(5)
-                        lastPeriod = periodState.currentPeriodId
-                        feedback = null
-                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("small_zone_card")
@@ -213,9 +215,13 @@ fun BigSmallPredictionScreen(
             }
         }
 
-        // Demo-Only Result Display & Action Buttons
+        // Analyzer & Period-Locked Result Display
         item {
-            val activeAccent = if (isBig) NeonGreen else NeonPurple
+            val activeAccent = when {
+                isBig -> NeonGreen
+                isSmall -> NeonPurple
+                else -> HyperCyan
+            }
             Glass3DCard(
                 modifier = Modifier.fillMaxWidth(),
                 accentColor = activeAccent
@@ -228,81 +234,131 @@ fun BigSmallPredictionScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     StatusBadgePill(
-                        label = "RANDOM SIMULATED RESULT",
+                        label = when {
+                            isAnalyzing -> "ANALYZING PARITY & WAVE"
+                            isLocked -> "LOCKED ROUND PREDICTION"
+                            else -> "AWAITING PREDICT TAP"
+                        },
                         color = activeAccent,
-                        pulsing = true
+                        pulsing = isAnalyzing || !isLocked
                     )
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Text(
-                            text = outcomeText,
-                            style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
-                            color = activeAccent,
-                            modifier = Modifier.testTag("big_small_demo_outcome")
-                        )
-                        Surface(
-                            shape = CircleShape,
-                            color = numberAccentColor(simulatedDigit).copy(alpha = 0.22f),
-                            border = BorderStroke(2.dp, numberAccentColor(simulatedDigit)),
-                            modifier = Modifier.size(54.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
+                    when {
+                        isAnalyzing -> {
+                            MultiFeatureAnalyzerStage(
+                                platformLabel = selectedPlatform.displayName,
+                                periodId = periodState.currentPeriodId,
+                                accentColor = HyperCyan,
+                                onAnalysisFinished = {
+                                    PredictionLockStore.getOrCreate(
+                                        scopeKey = scopeKey,
+                                        periodId = periodState.currentPeriodId,
+                                        interval = selectedInterval
+                                    )
+                                    analyzingPeriodId = null
+                                    feedback = null
+                                }
+                            )
+                        }
+
+                        lockedPrediction != null && simulatedDigit != null -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
                                 Text(
-                                    text = simulatedDigit.toString(),
-                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = numberAccentColor(simulatedDigit)
+                                    text = outcomeText,
+                                    style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = activeAccent,
+                                    modifier = Modifier.testTag("big_small_demo_outcome")
                                 )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = numberAccentColor(simulatedDigit).copy(alpha = 0.22f),
+                                    border = BorderStroke(2.dp, numberAccentColor(simulatedDigit)),
+                                    modifier = Modifier.size(54.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = simulatedDigit.toString(),
+                                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = numberAccentColor(simulatedDigit)
+                                        )
+                                    }
+                                }
                             }
+
+                            FeatureMetricsStrip(prediction = lockedPrediction)
+
+                            PeriodLockBanner(
+                                periodId = lockedPrediction.periodId,
+                                formattedCountdown = periodState.formattedCountdown
+                            )
+                        }
+
+                        else -> {
+                            StandbyPredictionPlaceholder(
+                                periodId = periodState.currentPeriodId,
+                                promptText = "Tap PREDICT BIG/SMALL to analyze & lock this round.",
+                                accentColor = HyperCyan
+                            )
                         }
                     }
 
                     Text(
-                        text = "Period ${lastPeriod.ifBlank { periodState.currentPeriodId }} • ${selectedPlatform.displayName} • 50/50 Uniform",
+                        text = "Period ${periodState.currentPeriodId} • ${selectedPlatform.displayName} • 50/50 Uniform",
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary,
                         textAlign = TextAlign.Center
                     )
+
+                    val saveKey = "${selectedPlatform.id}::${periodState.currentPeriodId}"
+                    val alreadySaved = savedPeriodKeys.contains(saveKey)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         NeonButton3D(
-                            text = "GENERATE ROUND",
-                            icon = Icons.Default.Casino,
-                            accentColor = NeonBlue,
+                            text = when {
+                                isAnalyzing -> "ANALYZING..."
+                                isLocked -> "LOCKED (${periodState.formattedCountdown})"
+                                else -> "PREDICT BIG/SMALL"
+                            },
+                            icon = if (isLocked) Icons.Default.Lock else Icons.Default.Casino,
+                            accentColor = if (isLocked) StatusWarningAmber else NeonBlue,
+                            enabled = !isAnalyzing && !isLocked,
+                            loading = isAnalyzing,
                             onClick = {
-                                simulatedDigit = DemoPeriodClock.syncedDemoDigitForPeriod(periodState.currentPeriodId)
-                                lastPeriod = periodState.currentPeriodId
+                                analyzingPeriodId = periodState.currentPeriodId
                                 feedback = null
                             },
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(1.15f)
                                 .testTag("big_small_simulate_button")
                         )
                         NeonButton3D(
-                            text = "SAVE RECORD",
+                            text = if (alreadySaved) "SAVED" else "SAVE RECORD",
                             icon = Icons.Default.Save,
                             filled = false,
+                            enabled = isLocked && !alreadySaved,
                             accentColor = activeAccent,
                             onClick = {
-                                val targetPeriod = lastPeriod.ifBlank { periodState.currentPeriodId }
+                                val locked = lockedPrediction ?: return@NeonButton3D
+                                savedPeriodKeys = savedPeriodKeys + saveKey
                                 onRecordResult(
                                     selectedPlatform,
-                                    targetPeriod,
+                                    locked.periodId,
                                     selectedInterval,
-                                    outcomeText,
-                                    simulatedDigit,
+                                    locked.outcome,
+                                    locked.digit,
                                     "SAMPLE",
                                     "Big/Small Signal"
                                 )
-                                feedback = "Saved $outcomeText (#$simulatedDigit) record."
+                                feedback = "Saved ${locked.outcome} (#${locked.digit}) record."
                             },
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(0.85f)
                                 .testTag("big_small_save_button")
                         )
                     }
@@ -408,13 +464,11 @@ private fun BigSmallZoneCard(
     isActive: Boolean,
     loggedCount: Int,
     isUpIcon: Boolean,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Glass3DCard(
         modifier = modifier,
-        accentColor = if (isActive) accentColor else accentColor.copy(alpha = 0.45f),
-        onClick = onClick
+        accentColor = if (isActive) accentColor else accentColor.copy(alpha = 0.45f)
     ) {
         Column(
             modifier = Modifier
