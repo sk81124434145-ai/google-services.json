@@ -25,9 +25,11 @@ import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.HourglassDisabled
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhonelinkErase
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -293,6 +295,10 @@ fun GenerateKeySectionCard(
     keyCodeInput: String,
     onKeyCodeChange: (String) -> Unit,
     onRandomizeKey: () -> Unit,
+    playerNameInput: String,
+    onPlayerNameChange: (String) -> Unit,
+    gameUidInput: String,
+    onGameUidChange: (String) -> Unit,
     labelInput: String,
     onLabelChange: (String) -> Unit,
     expiryMillis: Long,
@@ -360,9 +366,59 @@ fun GenerateKeySectionCard(
             }
 
             OutlinedTextField(
+                value = playerNameInput,
+                onValueChange = { onPlayerNameChange(it.take(80)) },
+                label = { Text("USER / PLAYER NAME (FOR WELCOME)") },
+                placeholder = { Text("e.g. Rahul Sharma") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = NeonGreen,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = NeonGreen,
+                    unfocusedBorderColor = GlassOutline,
+                    focusedTextColor = TextPrimary,
+                    unfocusedTextColor = TextPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("admin_key_player_name_input")
+            )
+
+            OutlinedTextField(
+                value = gameUidInput,
+                onValueChange = { onGameUidChange(it.take(40)) },
+                label = { Text("GAME UID (CONNECT UID LED)") },
+                placeholder = { Text("e.g. 123456789") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Tag,
+                        contentDescription = null,
+                        tint = HyperCyan,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = HyperCyan,
+                    unfocusedBorderColor = GlassOutline,
+                    focusedTextColor = TextPrimary,
+                    unfocusedTextColor = TextPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("admin_key_game_uid_input")
+            )
+
+            OutlinedTextField(
                 value = labelInput,
                 onValueChange = { onLabelChange(it.take(80)) },
-                label = { Text("RECIPIENT / LABEL (OPTIONAL)") },
+                label = { Text("EXTRA NOTE / LABEL (OPTIONAL)") },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = HyperCyan,
@@ -503,7 +559,44 @@ fun AdminKeyItemCard(
                 )
             }
 
-            if (accessKey.label.isNotBlank()) {
+            if (accessKey.boundPlayerName.isNotBlank() || accessKey.boundGameUid.isNotBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (accessKey.boundPlayerName.isNotBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = NeonGreen.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, NeonGreen.copy(alpha = 0.55f))
+                        ) {
+                            Text(
+                                text = "USER: ${accessKey.boundPlayerName}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = NeonGreen,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    if (accessKey.boundGameUid.isNotBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = NeonBlue.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, NeonBlue.copy(alpha = 0.55f))
+                        ) {
+                            Text(
+                                text = "UID: ${accessKey.boundGameUid}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = HyperCyan,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (accessKey.label.isNotBlank() && accessKey.label != accessKey.boundPlayerName) {
                 Text(
                     text = "Label: ${accessKey.label}",
                     style = MaterialTheme.typography.bodyMedium,
@@ -686,10 +779,17 @@ fun ConnectedDeviceCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "User: ${session.displayName.ifBlank { "Unknown" }}",
+                            text = "User: ${session.boundPlayerName.ifBlank { session.displayName.ifBlank { "Unknown" } }}",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
+                        if (session.boundGameUid.isNotBlank()) {
+                            Text(
+                                text = "Game UID: ${session.boundGameUid}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = HyperCyan
+                            )
+                        }
                     }
                 }
                 StatusBadgePill(

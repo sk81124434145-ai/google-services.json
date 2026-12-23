@@ -63,7 +63,9 @@ import com.example.data.GameModule
 import com.example.data.PlatformCategory
 import com.example.data.TimerInterval
 import com.example.ui.components.BlinkingApiOnlineBadge
+import com.example.ui.components.ConnectUidHudCard
 import com.example.ui.components.DemoPeriodClock
+import com.example.ui.components.FloatingOverlayControlCard
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.InstantPredictionResultDialog
 import com.example.ui.components.InstantTapPrediction
@@ -101,6 +103,8 @@ private enum class GalleryFilter(val label: String) {
 fun GameDashboardScreen(
     telemetry: DeviceTelemetry,
     activeKeyCode: String?,
+    boundPlayerName: String? = null,
+    boundGameUid: String? = null,
     isAdmin: Boolean,
     historyEntries: List<GameHistoryEntry>,
     onSelectGame: (GameModule) -> Unit,
@@ -203,7 +207,16 @@ fun GameDashboardScreen(
             CommandCenterHeroCard(
                 telemetry = telemetry,
                 activeKeyCode = activeKeyCode,
+                boundPlayerName = boundPlayerName,
                 totalLogs = historyEntries.size
+            )
+        }
+
+        // 1b. Dedicated CONNECT UID icon + blinking LED card
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            ConnectUidHudCard(
+                playerName = boundPlayerName,
+                gameUid = boundGameUid
             )
         }
 
@@ -215,6 +228,11 @@ fun GameDashboardScreen(
                 onSelectInterval = { heroInterval = it },
                 compact = true
             )
+        }
+
+        // 2b. Display Over Other Apps (Floating Overlay HUD) Card
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            FloatingOverlayControlCard()
         }
 
         // 3. Quick Action Tiles (Number 0-9, Big/Small, History, plus owner-only Admin)
@@ -433,6 +451,7 @@ fun GameDashboardScreen(
 private fun CommandCenterHeroCard(
     telemetry: DeviceTelemetry,
     activeKeyCode: String?,
+    boundPlayerName: String?,
     totalLogs: Int
 ) {
     val deviceColor = if (telemetry.isHealthyAndConnected) StatusConnectedBlue else StatusDisconnectedRed
@@ -478,7 +497,11 @@ private fun CommandCenterHeroCard(
                     ) {
                         BlinkingApiOnlineBadge(online = telemetry.networkConnected)
                         Text(
-                            text = "PREDICTOR 5.0",
+                            text = if (!boundPlayerName.isNullOrBlank()) {
+                                "WELCOME TO ${boundPlayerName.uppercase()}"
+                            } else {
+                                "PREDICTOR 5.0"
+                            },
                             style = MaterialTheme.typography.headlineMedium,
                             color = HyperCyan,
                             maxLines = 1,

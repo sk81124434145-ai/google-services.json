@@ -78,6 +78,12 @@ class PredictorViewModel(
     private val _activeKeyCode = MutableStateFlow<String?>(null)
     val activeKeyCode: StateFlow<String?> = _activeKeyCode.asStateFlow()
 
+    private val _activeBoundPlayerName = MutableStateFlow<String?>(null)
+    val activeBoundPlayerName: StateFlow<String?> = _activeBoundPlayerName.asStateFlow()
+
+    private val _activeBoundGameUid = MutableStateFlow<String?>(null)
+    val activeBoundGameUid: StateFlow<String?> = _activeBoundGameUid.asStateFlow()
+
     private val _keyVerification = MutableStateFlow<KeyVerificationOutcome>(KeyVerificationOutcome.Idle)
     val keyVerification: StateFlow<KeyVerificationOutcome> = _keyVerification.asStateFlow()
 
@@ -214,11 +220,15 @@ class PredictorViewModel(
                             val status = repository.revalidateActiveKey(savedKey)
                             if (status == KeyLifecycleStatus.ACTIVE) {
                                 _activeKeyCode.value = savedKey
+                                _activeBoundPlayerName.value = session?.boundPlayerName?.takeIf { it.isNotBlank() }
+                                _activeBoundGameUid.value = session?.boundGameUid?.takeIf { it.isNotBlank() }
                                 _destination.value = AppDestination.WelcomeSequence
                                 return@collect
                             }
                         }
                         _activeKeyCode.value = null
+                        _activeBoundPlayerName.value = null
+                        _activeBoundGameUid.value = null
                         _destination.value = AppDestination.KeyGate
                         return@collect
                     }
@@ -233,6 +243,8 @@ class PredictorViewModel(
                             val status = repository.revalidateActiveKey(savedKey)
                             if (status == KeyLifecycleStatus.ACTIVE) {
                                 _activeKeyCode.value = savedKey
+                                _activeBoundPlayerName.value = session?.boundPlayerName?.takeIf { it.isNotBlank() }
+                                _activeBoundGameUid.value = session?.boundGameUid?.takeIf { it.isNotBlank() }
                                 if (!startInAdmin) {
                                     _destination.value = AppDestination.WelcomeSequence
                                 }
@@ -249,6 +261,8 @@ class PredictorViewModel(
                             }
                         }
                         _activeKeyCode.value = null
+                        _activeBoundPlayerName.value = null
+                        _activeBoundGameUid.value = null
                         if (!startInAdmin) {
                             _destination.value = AppDestination.KeyGate
                         }
@@ -276,6 +290,11 @@ class PredictorViewModel(
                 val status = liveKey?.effectiveStatus() ?: KeyLifecycleStatus.REVOKED
                 if (status != KeyLifecycleStatus.ACTIVE) {
                     forceExpireLogout(status)
+                } else if (liveKey != null) {
+                    val liveName = liveKey.boundPlayerName.trim().ifBlank { liveKey.label.trim() }
+                    val liveUid = liveKey.boundGameUid.trim()
+                    if (liveName.isNotBlank()) _activeBoundPlayerName.value = liveName
+                    if (liveUid.isNotBlank()) _activeBoundGameUid.value = liveUid
                 }
             }
         }
@@ -297,6 +316,8 @@ class PredictorViewModel(
 
     private suspend fun forceExpireLogout(status: KeyLifecycleStatus) {
         _activeKeyCode.value = null
+        _activeBoundPlayerName.value = null
+        _activeBoundGameUid.value = null
         repository.clearActiveKeyInSession(currentUserId)
         val reason = if (status == KeyLifecycleStatus.EXPIRED) {
             "KEY EXPIRED — Your access key has expired and your session was logged out. Tap GET KEY ACCESS below for a new key."
@@ -342,7 +363,9 @@ class PredictorViewModel(
                 displayName = userDisplayName,
                 deviceName = telemetry.deviceName,
                 deviceSupported = telemetry.deviceSupported,
-                activeKeyCode = _activeKeyCode.value
+                activeKeyCode = _activeKeyCode.value,
+                boundPlayerName = _activeBoundPlayerName.value,
+                boundGameUid = _activeBoundGameUid.value
             )
         }
     }
@@ -363,7 +386,12 @@ class PredictorViewModel(
             _keyVerification.value = outcome
             initialRouteResolved = true
             if (outcome is KeyVerificationOutcome.Verified) {
+                val resolvedName = outcome.accessKey.boundPlayerName.trim()
+                    .ifBlank { outcome.accessKey.label.trim() }
+                    .ifBlank { userDisplayName }
                 _activeKeyCode.value = outcome.accessKey.keyCode
+                _activeBoundPlayerName.value = resolvedName.takeIf { it.isNotBlank() }
+                _activeBoundGameUid.value = outcome.accessKey.boundGameUid.trim().takeIf { it.isNotBlank() }
                 _destination.value = AppDestination.WelcomeSequence
             } else if (outcome is KeyVerificationOutcome.Denied &&
                 outcome.reason.contains("DEVICE NOT SUPPORTED", ignoreCase = true)
@@ -444,19 +472,35 @@ class PredictorViewModel(
 
     // --- Admin Panel Key Management ---
 
-    fun createAccessKey(customCode: String?, label: String, expiresAtMillis: Long) {
+    fun createAccessKey(
+        customCode: String?,
+        label: String,
+        boundPlayerName: String,
+        boundGameUid: String,
+        expiresAtMillis: Long
+    ) {
         if (!_isAdmin.value) {
             _adminFeedback.value = AdminFeedback("Administrator clearance required.", isError = true)
             return
         }
         viewModelScope.launch {
             _isAdminMutating.value = true
-            val result = repository.createAccessKey(customCode, label, expiresAtMillis)
+            val result = repository.createAccessKey(
+                customCode = customCode,
+                label = label,
+                boundPlayerName = boundPlayerName,
+                boundGameUid = boundGameUid,
+                expiresAtMillis = expiresAtMillis
+            )
             _isAdminMutating.value = false
             result.fold(
                 onSuccess = { key ->
                     _lastGeneratedKey.value = key.keyCode
-                    _adminFeedback.value = AdminFeedback("Generated key: ${key.keyCode}")
+                    val meta = buildString {
+                        if (key.boundPlayerName.isNotBlank()) append(" • ${key.boundPlayerName}")
+                        if (key.boundGameUid.isNotBlank()) append(" • UID: ${key.boundGameUid}")
+                    }
+                    _adminFeedback.value = AdminFeedback("Generated key: ${key.keyCode}$meta")
                 },
                 onFailure = { error ->
                     _adminFeedback.value = AdminFeedback(

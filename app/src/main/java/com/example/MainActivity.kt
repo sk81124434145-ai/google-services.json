@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
@@ -96,7 +97,9 @@ import com.example.data.TimerInterval
 import com.example.data.UiState
 import com.example.data.authStateFlow
 import com.example.data.signOutUser
+import com.example.overlay.OverlayController
 import com.example.ui.components.BlinkingApiOnlineBadge
+import com.example.ui.components.ConnectUidLedBadge
 import com.example.ui.components.JarvisHudBackground
 import com.example.ui.components.LoopingVideoBackdrop
 import com.example.ui.screens.AccessKeyGateScreen
@@ -385,6 +388,8 @@ private fun AuthenticatedPredictorApp(
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val adminCheckDone by viewModel.adminCheckDone.collectAsStateWithLifecycle()
     val activeKeyCode by viewModel.activeKeyCode.collectAsStateWithLifecycle()
+    val boundPlayerName by viewModel.activeBoundPlayerName.collectAsStateWithLifecycle()
+    val boundGameUid by viewModel.activeBoundGameUid.collectAsStateWithLifecycle()
     val keyVerification by viewModel.keyVerification.collectAsStateWithLifecycle()
     val historyState by viewModel.gameHistoryState.collectAsStateWithLifecycle()
     val adminKeysState by viewModel.adminKeysState.collectAsStateWithLifecycle()
@@ -404,6 +409,9 @@ private fun AuthenticatedPredictorApp(
         )
     LaunchedEffect(unlockedWithKey) {
         onAllowScreenCaptureChanged(unlockedWithKey)
+        if (!unlockedWithKey) {
+            OverlayController.stopOverlay(context)
+        }
     }
 
     LaunchedEffect(user.uid) {
@@ -494,6 +502,8 @@ private fun AuthenticatedPredictorApp(
             AppDestination.WelcomeSequence -> {
                 WelcomeScreen(
                     activeKeyCode = activeKeyCode,
+                    boundPlayerName = boundPlayerName,
+                    boundGameUid = boundGameUid,
                     onFinished = viewModel::onWelcomeAnimationFinished
                 )
             }
@@ -553,6 +563,8 @@ private fun AuthenticatedPredictorApp(
                     telemetry = telemetry,
                     userEmail = user.email,
                     activeKeyCode = activeKeyCode,
+                    boundPlayerName = boundPlayerName,
+                    boundGameUid = boundGameUid,
                     isAdmin = isAdmin,
                     historyEntries = entries,
                     keyVerification = keyVerification,
@@ -594,6 +606,8 @@ private fun MainHubScaffold(
     telemetry: DeviceTelemetry,
     userEmail: String?,
     activeKeyCode: String?,
+    boundPlayerName: String?,
+    boundGameUid: String?,
     isAdmin: Boolean,
     historyEntries: List<GameHistoryEntry>,
     keyVerification: KeyVerificationOutcome,
@@ -635,6 +649,8 @@ private fun MainHubScaffold(
                 topBar = {
                     PredictorTopHudBar(
                         telemetry = telemetry,
+                        boundPlayerName = boundPlayerName,
+                        boundGameUid = boundGameUid,
                         isAdmin = isAdmin,
                         onOpenAdminPanel = onOpenAdminDashboard,
                         onSignOut = onSignOut
@@ -726,6 +742,8 @@ private fun MainHubScaffold(
                                     GameDashboardScreen(
                                         telemetry = telemetry,
                                         activeKeyCode = activeKeyCode,
+                                        boundPlayerName = boundPlayerName,
+                                        boundGameUid = boundGameUid,
                                         isAdmin = isAdmin,
                                         historyEntries = historyEntries,
                                         onSelectGame = onSelectGame,
@@ -763,6 +781,8 @@ private fun MainHubScaffold(
                                         telemetry = telemetry,
                                         userEmail = userEmail,
                                         activeKeyCode = activeKeyCode,
+                                        boundPlayerName = boundPlayerName,
+                                        boundGameUid = boundGameUid,
                                         isAdmin = isAdmin,
                                         keyVerification = keyVerification,
                                         onRefreshTelemetry = onRefreshTelemetry,
@@ -784,6 +804,8 @@ private fun MainHubScaffold(
 @Composable
 private fun PredictorTopHudBar(
     telemetry: DeviceTelemetry,
+    boundPlayerName: String?,
+    boundGameUid: String?,
     isAdmin: Boolean,
     onOpenAdminPanel: () -> Unit,
     onSignOut: () -> Unit
@@ -791,6 +813,11 @@ private fun PredictorTopHudBar(
     val apiOnline = telemetry.networkConnected
     val indicatorColor = if (apiOnline) NeonGreen else StatusDisconnectedRed
     val adminColor = if (isAdmin) StatusVerifiedCyan else NeonBlue
+    val topHeading = if (!boundPlayerName.isNullOrBlank()) {
+        "WELCOME TO ${boundPlayerName.uppercase()}"
+    } else {
+        stringResource(R.string.brand_header)
+    }
 
     Row(
         modifier = Modifier
@@ -803,7 +830,8 @@ private fun PredictorTopHudBar(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f)
         ) {
             Box(contentAlignment = Alignment.BottomEnd) {
                 Image(
@@ -823,13 +851,23 @@ private fun PredictorTopHudBar(
                         .border(1.5.dp, VoidDeep, CircleShape)
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = stringResource(R.string.brand_header),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = HyperCyan
+                    text = topHeading,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = HyperCyan,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
-                BlinkingApiOnlineBadge(online = apiOnline, compact = true)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    BlinkingApiOnlineBadge(online = apiOnline, compact = true)
+                    if (!boundGameUid.isNullOrBlank()) {
+                        ConnectUidLedBadge(gameUid = boundGameUid, compact = true)
+                    }
+                }
             }
         }
 
@@ -865,6 +903,25 @@ private fun PredictorTopHudBar(
                         )
                     }
                 }
+            }
+
+            val overlayRunning by OverlayController.isOverlayRunning.collectAsStateWithLifecycle()
+            val topBarContext = LocalContext.current
+            IconButton(
+                onClick = {
+                    if (overlayRunning) {
+                        OverlayController.stopOverlay(topBarContext)
+                    } else {
+                        OverlayController.startOverlay(topBarContext, startExpanded = true)
+                    }
+                },
+                modifier = Modifier.testTag("top_bar_overlay_toggle_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Layers,
+                    contentDescription = if (overlayRunning) "Stop Floating Overlay" else "Launch Floating Overlay",
+                    tint = if (overlayRunning) NeonGreen else HyperCyan
+                )
             }
 
             IconButton(

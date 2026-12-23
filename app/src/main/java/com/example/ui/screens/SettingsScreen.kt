@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.DeviceTelemetry
 import com.example.data.KeyVerificationOutcome
+import com.example.ui.components.ConnectUidLedBadge
+import com.example.ui.components.FloatingOverlayControlCard
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.NeonButton3D
 import com.example.ui.components.StatusBadgePill
@@ -62,6 +64,8 @@ fun SettingsScreen(
     telemetry: DeviceTelemetry,
     userEmail: String?,
     activeKeyCode: String?,
+    boundPlayerName: String? = null,
+    boundGameUid: String? = null,
     isAdmin: Boolean,
     keyVerification: KeyVerificationOutcome,
     onRefreshTelemetry: () -> Unit,
@@ -195,7 +199,11 @@ fun SettingsScreen(
                     }
 
                     SettingsInfoRow("ACCOUNT", userEmail ?: "Signed-in Operator")
+                    if (!boundPlayerName.isNullOrBlank()) {
+                        SettingsInfoRow("PLAYER NAME", boundPlayerName)
+                    }
                     SettingsInfoRow("ACTIVE KEY", activeKeyCode ?: "Not linked")
+                    ConnectUidLedBadge(gameUid = boundGameUid, compact = true)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -243,6 +251,11 @@ fun SettingsScreen(
                     embeddedInHub = true
                 )
             }
+        }
+
+        // Display Over Other Apps (Floating Overlay HUD) Card
+        item {
+            FloatingOverlayControlCard()
         }
 
         // Device Connect Telemetry Card

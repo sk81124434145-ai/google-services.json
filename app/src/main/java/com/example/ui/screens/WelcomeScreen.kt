@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.components.ConnectUidLedBadge
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.JarvisHudBackground
 import com.example.ui.components.SkullHologramCore
@@ -55,6 +56,8 @@ import kotlinx.coroutines.delay
 @Composable
 fun WelcomeScreen(
     activeKeyCode: String?,
+    boundPlayerName: String? = null,
+    boundGameUid: String? = null,
     onFinished: () -> Unit
 ) {
     var showHeadline by remember { mutableStateOf(false) }
@@ -120,16 +123,26 @@ fun WelcomeScreen(
                 visible = showHeadline,
                 enter = fadeIn(tween(500)) + slideInVertically(tween(500)) { it / 2 }
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val welcomeHeading = if (!boundPlayerName.isNullOrBlank()) {
+                    "WELCOME TO ${boundPlayerName.uppercase()}"
+                } else {
+                    stringResource(R.string.welcome_title)
+                }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        text = stringResource(R.string.welcome_title),
+                        text = welcomeHeading,
                         style = MaterialTheme.typography.displayMedium,
                         color = HyperCyan,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.testTag("welcome_title_text")
                     )
+                    if (!boundGameUid.isNullOrBlank()) {
+                        ConnectUidLedBadge(gameUid = boundGameUid, compact = true)
+                    }
                     if (!activeKeyCode.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "ACTIVE KEY: $activeKeyCode",
                             style = MaterialTheme.typography.labelMedium,

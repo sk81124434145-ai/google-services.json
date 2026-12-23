@@ -91,7 +91,9 @@ class PredictorRepository(
         displayName: String,
         deviceName: String,
         deviceSupported: Boolean,
-        activeKeyCode: String? = null
+        activeKeyCode: String? = null,
+        boundPlayerName: String? = null,
+        boundGameUid: String? = null
     ): Result<Unit> {
         val path = "users/$userId"
         return try {
@@ -100,6 +102,8 @@ class PredictorRepository(
             val safeDisplay = displayName.trim().ifBlank { "Operator" }.take(80)
             val safeDevice = deviceName.trim().ifBlank { "Android Device" }.take(100)
             val safeKey = activeKeyCode?.trim()?.uppercase()?.take(40)
+            val safePlayerName = boundPlayerName?.trim()?.take(80)
+            val safeGameUid = boundGameUid?.trim()?.take(40)
             val docRef = db.collection("users").document(uid)
             val existing = docRef.get().await()
             if (existing.exists()) {
@@ -112,6 +116,12 @@ class PredictorRepository(
                 )
                 if (!safeKey.isNullOrBlank() && !currentlyBlocked) {
                     updateMap["activeKeyCode"] = safeKey
+                }
+                if (safePlayerName != null && !currentlyBlocked) {
+                    updateMap["boundPlayerName"] = safePlayerName
+                }
+                if (safeGameUid != null && !currentlyBlocked) {
+                    updateMap["boundGameUid"] = safeGameUid
                 }
                 docRef.update(updateMap).await()
             } else {
@@ -126,6 +136,12 @@ class PredictorRepository(
                 )
                 if (!safeKey.isNullOrBlank()) {
                     createMap["activeKeyCode"] = safeKey
+                }
+                if (!safePlayerName.isNullOrBlank()) {
+                    createMap["boundPlayerName"] = safePlayerName
+                }
+                if (!safeGameUid.isNullOrBlank()) {
+                    createMap["boundGameUid"] = safeGameUid
                 }
                 docRef.set(createMap).await()
             }
@@ -201,12 +217,17 @@ class PredictorRepository(
                 )
             ).await()
 
+            val resolvedPlayerName = key.boundPlayerName.trim().ifBlank { key.label.trim() }.take(80)
+            val resolvedGameUid = key.boundGameUid.trim().take(40)
+
             syncUserSession(
                 userId = uid,
                 displayName = displayName,
                 deviceName = safeDevice,
                 deviceSupported = deviceSupported,
-                activeKeyCode = normalized
+                activeKeyCode = normalized,
+                boundPlayerName = resolvedPlayerName,
+                boundGameUid = resolvedGameUid
             )
 
             KeyVerificationOutcome.Verified(
@@ -290,6 +311,8 @@ class PredictorRepository(
             db.collection("users").document(uid).update(
                 mapOf(
                     "activeKeyCode" to "",
+                    "boundPlayerName" to "",
+                    "boundGameUid" to "",
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
@@ -332,6 +355,8 @@ class PredictorRepository(
     suspend fun createAccessKey(
         customCode: String?,
         label: String,
+        boundPlayerName: String,
+        boundGameUid: String,
         expiresAtMillis: Long
     ): Result<AccessKey> {
         val normalized = if (customCode.isNullOrBlank()) {
@@ -348,7 +373,9 @@ class PredictorRepository(
             require(expiresAtMillis > System.currentTimeMillis()) {
                 "Expiry date must be in the future."
             }
-            val safeLabel = label.trim().take(80)
+            val safePlayerName = boundPlayerName.trim().take(80)
+            val safeGameUid = boundGameUid.trim().take(40)
+            val safeLabel = label.trim().ifBlank { safePlayerName }.take(80)
             val expiresTimestamp = Timestamp(Date(expiresAtMillis))
             val docRef = db.collection("access_keys").document(normalized)
             val existing = docRef.get().await()
@@ -366,12 +393,20 @@ class PredictorRepository(
             if (safeLabel.isNotBlank()) {
                 payload["label"] = safeLabel
             }
+            if (safePlayerName.isNotBlank()) {
+                payload["boundPlayerName"] = safePlayerName
+            }
+            if (safeGameUid.isNotBlank()) {
+                payload["boundGameUid"] = safeGameUid
+            }
             docRef.set(payload).await()
             Result.success(
                 AccessKey(
                     id = normalized,
                     keyCode = normalized,
                     label = safeLabel,
+                    boundPlayerName = safePlayerName,
+                    boundGameUid = safeGameUid,
                     status = KeyLifecycleStatus.ACTIVE.name,
                     expiresAt = expiresTimestamp,
                     createdBy = uid

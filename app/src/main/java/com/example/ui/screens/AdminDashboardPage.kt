@@ -101,7 +101,13 @@ fun AdminDashboardPage(
     isMutating: Boolean,
     lastGeneratedKey: String?,
     feedback: AdminFeedback?,
-    onCreateKey: (customCode: String?, label: String, expiresAtMillis: Long) -> Unit,
+    onCreateKey: (
+        customCode: String?,
+        label: String,
+        boundPlayerName: String,
+        boundGameUid: String,
+        expiresAtMillis: Long
+    ) -> Unit,
     onExpireKey: (String) -> Unit,
     onRevokeKey: (String) -> Unit,
     onReactivateKey: (String) -> Unit,
@@ -118,6 +124,8 @@ fun AdminDashboardPage(
     val clipboard = LocalClipboardManager.current
     var copiedNotice by remember { mutableStateOf<String?>(null) }
     var customKeyInput by rememberSaveable { mutableStateOf(PredictorRepository.generateSecureKeyCode()) }
+    var playerNameInput by rememberSaveable { mutableStateOf("") }
+    var gameUidInput by rememberSaveable { mutableStateOf("") }
     var labelInput by rememberSaveable { mutableStateOf("") }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedExpiryMillis by rememberSaveable {
@@ -135,6 +143,8 @@ fun AdminDashboardPage(
         if (q.isEmpty()) allKeys else allKeys.filter {
             it.keyCode.contains(q, ignoreCase = true) ||
                 it.label.contains(q, ignoreCase = true) ||
+                it.boundPlayerName.contains(q, ignoreCase = true) ||
+                it.boundGameUid.contains(q, ignoreCase = true) ||
                 it.claimedDeviceName.contains(q, ignoreCase = true)
         }
     }
@@ -154,8 +164,16 @@ fun AdminDashboardPage(
     val allDevices = (connectedDevicesState as? UiState.Success)?.data.orEmpty()
 
     val submitNewKey: () -> Unit = {
-        onCreateKey(customKeyInput, labelInput, selectedExpiryMillis)
+        onCreateKey(
+            customKeyInput,
+            labelInput,
+            playerNameInput,
+            gameUidInput,
+            selectedExpiryMillis
+        )
         customKeyInput = PredictorRepository.generateSecureKeyCode()
+        playerNameInput = ""
+        gameUidInput = ""
         labelInput = ""
     }
 
@@ -382,6 +400,10 @@ fun AdminDashboardPage(
                                         onRandomizeKey = {
                                             customKeyInput = PredictorRepository.generateSecureKeyCode()
                                         },
+                                        playerNameInput = playerNameInput,
+                                        onPlayerNameChange = { playerNameInput = it },
+                                        gameUidInput = gameUidInput,
+                                        onGameUidChange = { gameUidInput = it },
                                         labelInput = labelInput,
                                         onLabelChange = { labelInput = it },
                                         expiryMillis = selectedExpiryMillis,
@@ -582,6 +604,10 @@ fun AdminDashboardPage(
                                             onRandomizeKey = {
                                                 customKeyInput = PredictorRepository.generateSecureKeyCode()
                                             },
+                                            playerNameInput = playerNameInput,
+                                            onPlayerNameChange = { playerNameInput = it },
+                                            gameUidInput = gameUidInput,
+                                            onGameUidChange = { gameUidInput = it },
                                             labelInput = labelInput,
                                             onLabelChange = { labelInput = it },
                                             expiryMillis = selectedExpiryMillis,
