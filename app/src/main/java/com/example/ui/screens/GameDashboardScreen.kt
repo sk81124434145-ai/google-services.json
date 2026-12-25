@@ -72,9 +72,11 @@ import com.example.ui.components.Glass3DCard
 import com.example.ui.components.InstantPredictionResultDialog
 import com.example.ui.components.InstantTapPrediction
 import com.example.ui.components.LotteryBall3D
+import com.example.ui.components.OfficialGameHubHeroCard
 import com.example.ui.components.PeriodSystemHudCard
 import com.example.ui.components.PredictionDisplayMode
 import com.example.ui.components.PredictorShowcaseFooterCard
+import com.example.ui.components.SecureConnectionTickerBar
 import com.example.ui.components.SelectGameModeDialog
 import com.example.ui.components.SelectYourGameBanner
 import com.example.ui.components.SkullHologramCore
@@ -130,7 +132,8 @@ fun GameDashboardScreen(
     onOpenBigSmallTab: () -> Unit,
     onOpenHistoryTab: () -> Unit,
     onOpenAdminPanel: () -> Unit,
-    onSignOut: () -> Unit = {}
+    onSignOut: () -> Unit = {},
+    userEmail: String? = null
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(GalleryFilter.ALL) }
     var heroInterval by rememberSaveable { mutableStateOf(TimerInterval.SEC_30) }
@@ -220,17 +223,28 @@ fun GameDashboardScreen(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Video-matched top header: HEY, <NAME> • Gold PLAN • API ONLINE • EXIT • DEVICE ID
+        // 1. Post-login header: HEY, <USERNAME> • Gold PLAN • API ONLINE • LOGOUT • Copyable DEVICE ID
         item(span = { GridItemSpan(maxLineSpan) }) {
             VideoDashboardHeaderCard(
                 telemetry = telemetry,
                 boundPlayerName = boundPlayerName,
+                fallbackUsername = userEmail,
                 isAdmin = isAdmin,
                 onSignOut = onSignOut
             )
         }
 
-        // 2. Exact SYSTEM PROTOCOLS card (OFFICIAL 5.0 + rows 01, 02, 03)
+        // 2. Slim verified connection ticker bar
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            SecureConnectionTickerBar()
+        }
+
+        // 3. Large glowing skull hero card ("PREDICTOR 5.0 / OFFICIAL GAME HUB")
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            OfficialGameHubHeroCard()
+        }
+
+        // 4. Exact SYSTEM PROTOCOLS card (OFFICIAL 5.0 + rows 01, 02, 03)
         item(span = { GridItemSpan(maxLineSpan) }) {
             SystemProtocolsCard()
         }

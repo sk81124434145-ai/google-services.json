@@ -740,7 +740,8 @@ private fun MainHubScaffold(
                                         onOpenBigSmallTab = { onSelectTab(HubTab.BIG_SMALL) },
                                         onOpenHistoryTab = { onSelectTab(HubTab.HISTORY) },
                                         onOpenAdminPanel = onOpenAdminDashboard,
-                                        onSignOut = onSignOut
+                                        onSignOut = onSignOut,
+                                        userEmail = userEmail
                                     )
                                 }
 
