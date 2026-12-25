@@ -75,6 +75,7 @@ import com.example.ui.components.LotteryBall3D
 import com.example.ui.components.PeriodSystemHudCard
 import com.example.ui.components.PredictionDisplayMode
 import com.example.ui.components.PredictorShowcaseFooterCard
+import com.example.ui.components.SelectGameModeDialog
 import com.example.ui.components.SkullHologramCore
 import com.example.ui.components.StatusBadgePill
 import com.example.ui.components.TelegramSupportSectionCard
@@ -131,13 +132,15 @@ fun GameDashboardScreen(
     var dashboardMode by rememberSaveable { mutableStateOf(PredictionDisplayMode.NUMBER) }
     val periodState = rememberDemoPeriodState(heroInterval)
 
+    var pendingModeGame by remember { mutableStateOf<GameModule?>(null) }
     var activePopupGame by remember { mutableStateOf<GameModule?>(null) }
+    var chosenPopupInterval by remember { mutableStateOf(TimerInterval.SEC_30) }
     var instantResultsByGame by remember { mutableStateOf<Map<String, InstantTapPrediction>>(emptyMap()) }
     var recordedLockKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var rollNonce by remember { mutableIntStateOf(0) }
 
     val openInstantPopupForGame: (GameModule) -> Unit = { game ->
-        activePopupGame = game
+        pendingModeGame = game
     }
 
     val recordLockedResultOnce: (GameModule, com.example.ui.components.LockedPeriodPrediction) -> Unit = { game, locked ->
@@ -463,11 +466,25 @@ fun GameDashboardScreen(
         }
     }
 
+    pendingModeGame?.let { modeGame ->
+        SelectGameModeDialog(
+            game = modeGame,
+            onSelectInterval = { interval ->
+                chosenPopupInterval = interval
+                heroInterval = interval
+                pendingModeGame = null
+                activePopupGame = modeGame
+            },
+            onDismiss = { pendingModeGame = null }
+        )
+    }
+
     activePopupGame?.let { popupGame ->
         InstantPredictionResultDialog(
             game = popupGame,
-            initialInterval = heroInterval,
+            initialInterval = chosenPopupInterval,
             initialMode = dashboardMode,
+            historyEntries = historyEntries,
             onPredictionLocked = { locked ->
                 recordLockedResultOnce(popupGame, locked)
             },

@@ -48,8 +48,10 @@ import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.TimerInterval
 import com.example.ui.components.BigSmallOrb3D
+import com.example.ui.components.CompactGameRecordsTable
 import com.example.ui.components.CyberApiLiveServerCard
 import com.example.ui.components.CyberPeriodNumberBanner
+import com.example.ui.components.DiagonalStripedCyberButton
 import com.example.ui.components.FeatureMetricsStrip
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.MultiFeatureAnalyzerStage
@@ -57,10 +59,13 @@ import com.example.ui.components.NeonButton3D
 import com.example.ui.components.PeriodLockBanner
 import com.example.ui.components.PeriodSystemHudCard
 import com.example.ui.components.PredictionLockStore
+import com.example.ui.components.SkullBigSmallRevealEmblem
 import com.example.ui.components.StandbyCyberOrb
 import com.example.ui.components.StandbyPredictionPlaceholder
+import com.example.ui.components.StandbySkullPromptStage
 import com.example.ui.components.StatusBadgePill
 import com.example.ui.components.TelegramSupportSectionCard
+import com.example.ui.components.VideoHistoryAnalyzerStage
 import com.example.ui.components.rememberDemoPeriodState
 import com.example.ui.theme.GlassOutline
 import com.example.ui.theme.HyperCyan
@@ -253,15 +258,14 @@ fun BigSmallPredictionScreen(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 CyberApiLiveServerCard(
                     apiLabel = "5.0 API",
-                    serverStatusLabel = "LIVE SERVER",
+                    serverStatusLabel = if (isAnalyzing) "ANALYZING SERVER DATA" else "LIVE SERVER",
                     isLive = true
                 ) {
                     when {
                         isAnalyzing -> {
-                            MultiFeatureAnalyzerStage(
-                                platformLabel = selectedPlatform.displayName,
+                            VideoHistoryAnalyzerStage(
                                 periodId = periodState.currentPeriodId,
-                                accentColor = NeonPurple,
+                                accentColor = HyperCyan,
                                 onAnalysisFinished = {
                                     PredictionLockStore.getOrCreate(
                                         scopeKey = scopeKey,
@@ -275,13 +279,12 @@ fun BigSmallPredictionScreen(
                         }
 
                         lockedPrediction != null && simulatedDigit != null -> {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            BigSmallOrb3D(
+                            Spacer(modifier = Modifier.height(4.dp))
+                            SkullBigSmallRevealEmblem(
                                 outcome = outcomeText,
-                                size = 152.dp,
                                 modifier = Modifier.testTag("big_small_demo_outcome")
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             PeriodLockBanner(
                                 periodId = lockedPrediction.periodId,
                                 formattedCountdown = periodState.formattedCountdown
@@ -289,9 +292,9 @@ fun BigSmallPredictionScreen(
                         }
 
                         else -> {
-                            StandbyCyberOrb(
-                                label = "BIG / SMALL ONLY • TAP PREDICT",
-                                accentColor = NeonPurple
+                            StandbySkullPromptStage(
+                                promptText = "TAP BELOW TO GET NEXT\nPREDICTION",
+                                accentColor = HyperCyan
                             )
                         }
                     }
@@ -312,53 +315,52 @@ fun BigSmallPredictionScreen(
                     val saveKey = "${selectedPlatform.id}::${periodState.currentPeriodId}"
                     val alreadySaved = savedPeriodKeys.contains(saveKey)
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        NeonButton3D(
-                            text = when {
-                                isAnalyzing -> "ANALYZING..."
-                                isLocked -> "LOCKED (${periodState.formattedCountdown})"
-                                else -> "PREDICT BIG/SMALL"
-                            },
-                            icon = if (isLocked) Icons.Default.Lock else Icons.Default.Casino,
-                            accentColor = if (isLocked) StatusWarningAmber else NeonBlue,
-                            enabled = !isAnalyzing && !isLocked,
-                            loading = isAnalyzing,
-                            onClick = {
-                                analyzingPeriodId = periodState.currentPeriodId
-                                feedback = null
-                            },
-                            modifier = Modifier
-                                .weight(1.15f)
-                                .testTag("big_small_simulate_button")
-                        )
-                        NeonButton3D(
-                            text = if (alreadySaved) "SAVED" else "SAVE RECORD",
-                            icon = Icons.Default.Save,
-                            filled = false,
-                            enabled = isLocked && !alreadySaved,
-                            accentColor = activeAccent,
-                            onClick = {
-                                val locked = lockedPrediction ?: return@NeonButton3D
-                                savedPeriodKeys = savedPeriodKeys + saveKey
-                                onRecordResult(
-                                    selectedPlatform,
-                                    locked.periodId,
-                                    selectedInterval,
-                                    locked.outcome,
-                                    locked.digit,
-                                    "SAMPLE",
-                                    "Big/Small Signal"
-                                )
-                                feedback = "Saved ${locked.outcome} record."
-                            },
-                            modifier = Modifier
-                                .weight(0.85f)
-                                .testTag("big_small_save_button")
-                        )
-                    }
+                    DiagonalStripedCyberButton(
+                        text = when {
+                            isAnalyzing -> "ANALYZING..."
+                            isLocked -> "LOCKED (${periodState.formattedCountdown})"
+                            else -> "GET PREDICTION"
+                        },
+                        enabled = !isAnalyzing && !isLocked,
+                        loading = isAnalyzing,
+                        locked = isLocked,
+                        onClick = {
+                            analyzingPeriodId = periodState.currentPeriodId
+                            feedback = null
+                        },
+                        modifier = Modifier.testTag("big_small_simulate_button")
+                    )
+
+                    CompactGameRecordsTable(
+                        periodState = periodState,
+                        historyEntries = historyEntries,
+                        maxRows = 5
+                    )
+
+                    NeonButton3D(
+                        text = if (alreadySaved) "SAVED" else "SAVE RECORD",
+                        icon = Icons.Default.Save,
+                        filled = false,
+                        enabled = isLocked && !alreadySaved,
+                        accentColor = activeAccent,
+                        onClick = {
+                            val locked = lockedPrediction ?: return@NeonButton3D
+                            savedPeriodKeys = savedPeriodKeys + saveKey
+                            onRecordResult(
+                                selectedPlatform,
+                                locked.periodId,
+                                selectedInterval,
+                                locked.outcome,
+                                locked.digit,
+                                "SAMPLE",
+                                "Big/Small Signal"
+                            )
+                            feedback = "Saved ${locked.outcome} record."
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("big_small_save_button")
+                    )
 
                     if (feedback != null) {
                         Text(

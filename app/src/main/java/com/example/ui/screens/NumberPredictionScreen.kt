@@ -49,8 +49,10 @@ import androidx.compose.ui.unit.dp
 import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.TimerInterval
+import com.example.ui.components.CompactGameRecordsTable
 import com.example.ui.components.CyberApiLiveServerCard
 import com.example.ui.components.CyberPeriodNumberBanner
+import com.example.ui.components.DiagonalStripedCyberButton
 import com.example.ui.components.FeatureMetricsStrip
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.LotteryBall3D
@@ -61,8 +63,10 @@ import com.example.ui.components.PeriodSystemHudCard
 import com.example.ui.components.PredictionLockStore
 import com.example.ui.components.StandbyCyberOrb
 import com.example.ui.components.StandbyPredictionPlaceholder
+import com.example.ui.components.StandbySkullPromptStage
 import com.example.ui.components.StatusBadgePill
 import com.example.ui.components.TelegramSupportSectionCard
+import com.example.ui.components.VideoHistoryAnalyzerStage
 import com.example.ui.components.rememberDemoPeriodState
 import com.example.ui.theme.GlassOutline
 import com.example.ui.theme.HyperCyan
@@ -226,13 +230,12 @@ fun NumberPredictionScreen(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 CyberApiLiveServerCard(
                     apiLabel = "5.0 API",
-                    serverStatusLabel = "LIVE SERVER",
+                    serverStatusLabel = if (isAnalyzing) "ANALYZING SERVER DATA" else "LIVE SERVER",
                     isLive = true
                 ) {
                     when {
                         isAnalyzing -> {
-                            MultiFeatureAnalyzerStage(
-                                platformLabel = selectedPlatform.displayName,
+                            VideoHistoryAnalyzerStage(
                                 periodId = periodState.currentPeriodId,
                                 accentColor = HyperCyan,
                                 onAnalysisFinished = {
@@ -262,8 +265,8 @@ fun NumberPredictionScreen(
                         }
 
                         else -> {
-                            StandbyCyberOrb(
-                                label = "NUMBER ONLY • TAP PREDICT 0–9",
+                            StandbySkullPromptStage(
+                                promptText = "TAP BELOW TO GET NEXT\nNUMBER PREDICTION",
                                 accentColor = HyperCyan
                             )
                         }
@@ -284,53 +287,52 @@ fun NumberPredictionScreen(
                     val saveKey = "${selectedPlatform.id}::${periodState.currentPeriodId}"
                     val alreadySaved = savedPeriodKeys.contains(saveKey)
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        NeonButton3D(
-                            text = when {
-                                isAnalyzing -> "ANALYZING..."
-                                isLocked -> "LOCKED (${periodState.formattedCountdown})"
-                                else -> "PREDICT 0–9"
-                            },
-                            icon = if (isLocked) Icons.Default.Lock else Icons.Default.Casino,
-                            accentColor = if (isLocked) StatusWarningAmber else NeonGreen,
-                            enabled = !isAnalyzing && !isLocked,
-                            loading = isAnalyzing,
-                            onClick = {
-                                analyzingPeriodId = periodState.currentPeriodId
-                                savedBanner = null
-                            },
-                            modifier = Modifier
-                                .weight(1.1f)
-                                .testTag("number_simulate_button")
-                        )
-                        NeonButton3D(
-                            text = if (alreadySaved) "SAVED" else "SAVE RESULT",
-                            icon = Icons.Default.Save,
-                            filled = false,
-                            enabled = isLocked && !alreadySaved,
-                            accentColor = NeonBlue,
-                            onClick = {
-                                val locked = lockedPrediction ?: return@NeonButton3D
-                                savedPeriodKeys = savedPeriodKeys + saveKey
-                                onRecordResult(
-                                    selectedPlatform,
-                                    locked.periodId,
-                                    selectedInterval,
-                                    locked.outcome,
-                                    locked.digit,
-                                    "SAMPLE",
-                                    "Number Signal (${numberColorLabel(locked.digit)})"
-                                )
-                                savedBanner = "Saved #${locked.digit} (${locked.outcome}) to history."
-                            },
-                            modifier = Modifier
-                                .weight(0.9f)
-                                .testTag("number_save_demo_button")
-                        )
-                    }
+                    DiagonalStripedCyberButton(
+                        text = when {
+                            isAnalyzing -> "ANALYZING..."
+                            isLocked -> "LOCKED (${periodState.formattedCountdown})"
+                            else -> "GET PREDICTION"
+                        },
+                        enabled = !isAnalyzing && !isLocked,
+                        loading = isAnalyzing,
+                        locked = isLocked,
+                        onClick = {
+                            analyzingPeriodId = periodState.currentPeriodId
+                            savedBanner = null
+                        },
+                        modifier = Modifier.testTag("number_simulate_button")
+                    )
+
+                    CompactGameRecordsTable(
+                        periodState = periodState,
+                        historyEntries = historyEntries,
+                        maxRows = 5
+                    )
+
+                    NeonButton3D(
+                        text = if (alreadySaved) "SAVED" else "SAVE RESULT",
+                        icon = Icons.Default.Save,
+                        filled = false,
+                        enabled = isLocked && !alreadySaved,
+                        accentColor = NeonBlue,
+                        onClick = {
+                            val locked = lockedPrediction ?: return@NeonButton3D
+                            savedPeriodKeys = savedPeriodKeys + saveKey
+                            onRecordResult(
+                                selectedPlatform,
+                                locked.periodId,
+                                selectedInterval,
+                                locked.outcome,
+                                locked.digit,
+                                "SAMPLE",
+                                "Number Signal (${numberColorLabel(locked.digit)})"
+                            )
+                            savedBanner = "Saved #${locked.digit} (${locked.outcome}) to history."
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("number_save_demo_button")
+                    )
 
                     if (savedBanner != null) {
                         Text(

@@ -24,9 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,21 +46,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
+import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.TimerInterval
 import com.example.ui.theme.GlassOutline
 import com.example.ui.theme.HyperCyan
-import com.example.ui.theme.NeonBlue
-import com.example.ui.theme.NeonGreen
-import com.example.ui.theme.StatusWarningAmber
-import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VoidDeep
 
@@ -98,26 +92,20 @@ fun generateInstantPrediction(
 fun InstantPredictionResultDialog(
     game: GameModule,
     initialInterval: TimerInterval,
-    initialMode: PredictionDisplayMode = PredictionDisplayMode.NUMBER,
+    initialMode: PredictionDisplayMode = PredictionDisplayMode.BIG_SMALL,
+    historyEntries: List<GameHistoryEntry> = emptyList(),
     onPredictionLocked: (LockedPeriodPrediction) -> Unit,
     onOpenFullPanel: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var selectedInterval by remember(game.id) { mutableStateOf(initialInterval) }
+    var selectedInterval by remember(game.id, initialInterval) { mutableStateOf(initialInterval) }
     var selectedMode by remember(game.id) { mutableStateOf(initialMode) }
     val periodState = rememberDemoPeriodState(selectedInterval)
     val scopeKey = "INSTANT:${game.id}:${selectedInterval.name}"
     val lockedPrediction = PredictionLockStore.get(scopeKey, periodState.currentPeriodId)
 
-    var analyzingPeriodId by remember(game.id, selectedInterval) {
-        mutableStateOf(
-            if (PredictionLockStore.get(scopeKey, DemoPeriodClock.compute(selectedInterval).currentPeriodId) == null) {
-                DemoPeriodClock.compute(selectedInterval).currentPeriodId
-            } else {
-                null
-            }
-        )
-    }
+    // Starts in Standby skull prompt matching video (00:01–00:02) until user taps GET PREDICTION
+    var analyzingPeriodId by remember(game.id, selectedInterval) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(periodState.currentPeriodId) {
         if (analyzingPeriodId != null && analyzingPeriodId != periodState.currentPeriodId) {
@@ -127,6 +115,12 @@ fun InstantPredictionResultDialog(
 
     val isAnalyzing = analyzingPeriodId == periodState.currentPeriodId && lockedPrediction == null
     val isLocked = lockedPrediction != null
+    val gameHistory = remember(historyEntries, game.id) {
+        historyEntries.filter { entry ->
+            entry.note.startsWith(game.displayName, ignoreCase = true) ||
+                entry.gameId == game.id
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -138,7 +132,7 @@ fun InstantPredictionResultDialog(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -148,40 +142,55 @@ fun InstantPredictionResultDialog(
                     .clip(RoundedCornerShape(24.dp))
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xFF060A18), Color(0xFF03050C), Color(0xFF050814))
+                            listOf(Color(0xFF070A1A), Color(0xFF03050D), Color(0xFF060816))
                         )
                     )
                     .border(
-                        width = 1.2.dp,
-                        color = Color(0xFF28437A).copy(alpha = 0.72f),
+                        width = 1.3.dp,
+                        color = Color(0xFF394D8A).copy(alpha = 0.8f),
                         shape = RoundedCornerShape(24.dp)
                     )
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
                     .testTag("instant_prediction_result_dialog"),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // 1. Top Game Brand Title (slanted bold electric blue like "Sikkim") + Close button
-                Box(modifier = Modifier.fillMaxWidth()) {
+                // 1. Top Navigation Row: Back Arrow + Game Logo/Name + Full Panel icon
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("instant_result_close_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color.White
+                        )
+                    }
+
                     Row(
-                        modifier = Modifier.align(Alignment.Center),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f, fill = false)
                     ) {
                         UniqueGameEmblem(
                             game = game,
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(32.dp)
                         )
                         Text(
-                            text = game.displayName,
+                            text = game.displayName.uppercase(),
                             style = TextStyle(
-                                fontSize = 28.sp,
+                                fontSize = 23.sp,
                                 fontWeight = FontWeight.Black,
                                 fontStyle = FontStyle.Italic,
-                                letterSpacing = 1.2.sp,
+                                letterSpacing = 1.0.sp,
                                 brush = Brush.horizontalGradient(
-                                    listOf(Color(0xFF4277FF), Color(0xFF5DA4FF), Color(0xFF3E6EFF))
+                                    listOf(Color(0xFF4277FF), Color(0xFF6BB2FF), Color(0xFFB366FF))
                                 )
                             ),
                             maxLines = 1,
@@ -190,26 +199,24 @@ fun InstantPredictionResultDialog(
                     }
 
                     IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .testTag("instant_result_close_button")
+                        onClick = onOpenFullPanel,
+                        modifier = Modifier.testTag("instant_result_full_panel_button")
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Close Result",
-                            tint = TextSecondary
+                            imageVector = Icons.Default.OpenInNew,
+                            contentDescription = "Open Full Panel",
+                            tint = HyperCyan
                         )
                     }
                 }
 
-                // 2. Dual Mode Switcher Bar: BIG / SMALL vs NUMBER (separate icons, exclusive output!)
+                // 2. Dual Mode Switcher Bar: BIG / SMALL vs NUMBER
                 CyberModeSwitchBar(
                     selectedMode = selectedMode,
                     onSelectMode = { selectedMode = it }
                 )
 
-                // 3. Compact Timer Selector Row (30S / 1 MIN / 2 MIN)
+                // 3. Compact Timer Row (30S / 1 MIN / 2 MIN)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -220,24 +227,18 @@ fun InstantPredictionResultDialog(
                             onClick = {
                                 if (selectedInterval != interval) {
                                     selectedInterval = interval
-                                    val nextPeriod = DemoPeriodClock.compute(interval).currentPeriodId
-                                    val nextScope = "INSTANT:${game.id}:${interval.name}"
-                                    analyzingPeriodId = if (PredictionLockStore.get(nextScope, nextPeriod) == null) {
-                                        nextPeriod
-                                    } else {
-                                        null
-                                    }
+                                    analyzingPeriodId = null
                                 }
                             },
                             shape = RoundedCornerShape(10.dp),
-                            color = if (active) Color(0xFF1A2D5C) else VoidDeep.copy(alpha = 0.85f),
+                            color = if (active) Color(0xFF1F2B5E) else VoidDeep.copy(alpha = 0.85f),
                             border = BorderStroke(
                                 width = 1.dp,
-                                color = if (active) HyperCyan else GlassOutline.copy(alpha = 0.5f)
+                                color = if (active) HyperCyan else GlassOutline.copy(alpha = 0.45f)
                             ),
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 38.dp)
+                                .heightIn(min = 36.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
@@ -250,16 +251,16 @@ fun InstantPredictionResultDialog(
                     }
                 }
 
-                // 4. Hooded Skull + PERIOD NUMBER + Countdown Pill + Chamfered Period ID Plaque right underneath!
+                // 4. Hooded Skull PERIOD NUMBER Banner + Countdown + Period ID Plaque
                 CyberPeriodNumberBanner(
                     periodId = periodState.currentPeriodId,
                     formattedCountdown = periodState.formattedCountdown
                 )
 
-                // 5. Chamfered "5.0 API" / "LIVE SERVER" Result Card with EXCLUSIVE output per selected tab
+                // 5. Chamfered "5.0 API" Card (LIVE SERVER -> ANALYZING SERVER DATA -> Result)
                 CyberApiLiveServerCard(
                     apiLabel = "5.0 API",
-                    serverStatusLabel = "LIVE SERVER",
+                    serverStatusLabel = if (isAnalyzing) "ANALYZING SERVER DATA" else "LIVE SERVER",
                     isLive = true
                 ) {
                     val stageKey = when {
@@ -271,17 +272,16 @@ fun InstantPredictionResultDialog(
                     AnimatedContent(
                         targetState = stageKey,
                         transitionSpec = {
-                            (fadeIn(tween(220)) + scaleIn(initialScale = 0.92f, animationSpec = tween(220)))
+                            (fadeIn(tween(220)) + scaleIn(initialScale = 0.93f, animationSpec = tween(220)))
                                 .togetherWith(fadeOut(tween(150)))
                         },
-                        label = "instant_cyber_result_stage"
+                        label = "instant_video_stage"
                     ) { _ ->
                         when {
                             isAnalyzing -> {
-                                MultiFeatureAnalyzerStage(
-                                    platformLabel = game.displayName,
+                                VideoHistoryAnalyzerStage(
                                     periodId = periodState.currentPeriodId,
-                                    accentColor = if (selectedMode == PredictionDisplayMode.NUMBER) HyperCyan else Color(0xFF7B61FF),
+                                    accentColor = HyperCyan,
                                     onAnalysisFinished = {
                                         val targetPeriod = periodState.currentPeriodId
                                         val created = PredictionLockStore.getOrCreate(
@@ -291,8 +291,7 @@ fun InstantPredictionResultDialog(
                                         )
                                         analyzingPeriodId = null
                                         onPredictionLocked(created)
-                                    },
-                                    modifier = Modifier.padding(vertical = 4.dp)
+                                    }
                                 )
                             }
 
@@ -300,27 +299,22 @@ fun InstantPredictionResultDialog(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 10.dp),
+                                        .padding(vertical = 4.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Spacer(modifier = Modifier.height(2.dp))
                                     if (selectedMode == PredictionDisplayMode.NUMBER) {
-                                        // NUMBER mode: show ONLY the glossy 3D Lottery Ball (0-9)
                                         LotteryBall3D(
                                             digit = lockedPrediction.digit,
                                             size = 152.dp,
                                             modifier = Modifier.testTag("instant_result_digit")
                                         )
                                     } else {
-                                        // BIG / SMALL mode: show ONLY BIG or SMALL 3D Orb
-                                        BigSmallOrb3D(
+                                        SkullBigSmallRevealEmblem(
                                             outcome = lockedPrediction.outcome,
-                                            size = 152.dp,
                                             modifier = Modifier.testTag("instant_result_big_small")
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(2.dp))
                                     PeriodLockBanner(
                                         periodId = lockedPrediction.periodId,
                                         formattedCountdown = periodState.formattedCountdown
@@ -329,63 +323,44 @@ fun InstantPredictionResultDialog(
                             }
 
                             else -> {
-                                StandbyCyberOrb(
-                                    label = if (selectedMode == PredictionDisplayMode.NUMBER) {
-                                        "TAP PREDICT FOR NUMBER ONLY"
+                                StandbySkullPromptStage(
+                                    promptText = if (selectedMode == PredictionDisplayMode.NUMBER) {
+                                        "TAP BELOW TO GET NEXT\nNUMBER PREDICTION"
                                     } else {
-                                        "TAP PREDICT FOR BIG / SMALL ONLY"
+                                        "TAP BELOW TO GET NEXT\nPREDICTION"
                                     },
-                                    accentColor = if (selectedMode == PredictionDisplayMode.NUMBER) HyperCyan else Color(0xFF8C52FF)
+                                    accentColor = HyperCyan
                                 )
                             }
                         }
                     }
                 }
 
-                // 6. Period-Locked Action Buttons
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    NeonButton3D(
-                        text = when {
-                            isAnalyzing -> "ANALYZING..."
-                            isLocked -> "LOCKED (${periodState.formattedCountdown})"
-                            else -> "PREDICT SIGNAL"
-                        },
-                        icon = if (isLocked) Icons.Default.Lock else Icons.Default.Bolt,
-                        accentColor = if (isLocked) StatusWarningAmber else NeonGreen,
-                        enabled = !isAnalyzing && !isLocked,
-                        loading = isAnalyzing,
-                        onClick = {
-                            analyzingPeriodId = periodState.currentPeriodId
-                        },
-                        modifier = Modifier
-                            .weight(1.25f)
-                            .testTag("instant_result_next_button")
-                    )
-                    NeonButton3D(
-                        text = "FULL PANEL",
-                        icon = Icons.Default.OpenInNew,
-                        filled = false,
-                        accentColor = HyperCyan,
-                        onClick = onOpenFullPanel,
-                        modifier = Modifier
-                            .weight(0.75f)
-                            .testTag("instant_result_full_panel_button")
-                    )
-                }
-
-                Text(
-                    text = if (selectedMode == PredictionDisplayMode.NUMBER) {
-                        "NUMBER ONLY MODE • Tap BIG / SMALL above to switch"
-                    } else {
-                        "BIG / SMALL ONLY MODE • Tap NUMBER above to switch"
+                // 6. Signature Diagonal-Striped Purple Button (GET PREDICTION -> ANALYZING... -> LOCKED)
+                DiagonalStripedCyberButton(
+                    text = when {
+                        isAnalyzing -> "ANALYZING..."
+                        isLocked -> "LOCKED (${periodState.formattedCountdown})"
+                        else -> "GET PREDICTION"
                     },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextMuted,
-                    textAlign = TextAlign.Center
+                    enabled = !isAnalyzing && !isLocked,
+                    loading = isAnalyzing,
+                    locked = isLocked,
+                    height = 52.dp,
+                    onClick = {
+                        analyzingPeriodId = periodState.currentPeriodId
+                    },
+                    modifier = Modifier.testTag("instant_result_next_button")
                 )
+
+                // 7. Compact GAME RECORDS Table right below button matching the video!
+                CompactGameRecordsTable(
+                    periodState = periodState,
+                    historyEntries = gameHistory,
+                    maxRows = 4
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
             }
         }
     }

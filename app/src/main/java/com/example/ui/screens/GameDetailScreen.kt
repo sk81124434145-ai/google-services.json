@@ -70,9 +70,11 @@ import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.TimerInterval
 import com.example.ui.components.BigSmallOrb3D
+import com.example.ui.components.CompactGameRecordsTable
 import com.example.ui.components.CyberApiLiveServerCard
 import com.example.ui.components.CyberModeSwitchBar
 import com.example.ui.components.CyberPeriodNumberBanner
+import com.example.ui.components.DiagonalStripedCyberButton
 import com.example.ui.components.FeatureMetricsStrip
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.JarvisHudBackground
@@ -82,9 +84,12 @@ import com.example.ui.components.NeonButton3D
 import com.example.ui.components.PeriodLockBanner
 import com.example.ui.components.PredictionDisplayMode
 import com.example.ui.components.PredictionLockStore
+import com.example.ui.components.SkullBigSmallRevealEmblem
 import com.example.ui.components.StandbyCyberOrb
+import com.example.ui.components.StandbySkullPromptStage
 import com.example.ui.components.StatusBadgePill
 import com.example.ui.components.UniqueGameEmblem
+import com.example.ui.components.VideoHistoryAnalyzerStage
 import com.example.ui.components.rememberDemoPeriodState
 import com.example.ui.theme.ElectricCobalt
 import com.example.ui.theme.GlassOutline
@@ -295,20 +300,19 @@ fun GameDetailScreen(
                     )
                 }
 
-                // Chamfered 5.0 API / LIVE SERVER Card with exclusive BIG/SMALL or NUMBER output
+                // Chamfered 5.0 API / LIVE SERVER Card with video-matched analyzer & exclusive reveal
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         CyberApiLiveServerCard(
                             apiLabel = "5.0 API",
-                            serverStatusLabel = "LIVE SERVER",
+                            serverStatusLabel = if (isAnalyzing) "ANALYZING SERVER DATA" else "LIVE SERVER",
                             isLive = true
                         ) {
                             when {
                                 isAnalyzing -> {
-                                    MultiFeatureAnalyzerStage(
-                                        platformLabel = game.displayName,
+                                    VideoHistoryAnalyzerStage(
                                         periodId = periodState.currentPeriodId,
-                                        accentColor = game.accentColor,
+                                        accentColor = HyperCyan,
                                         onAnalysisFinished = {
                                             val locked = PredictionLockStore.getOrCreate(
                                                 scopeKey = scopeKey,
@@ -329,23 +333,20 @@ fun GameDetailScreen(
                                 }
 
                                 lockedPrediction != null -> {
-                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     if (selectedMode == PredictionDisplayMode.NUMBER) {
-                                        // NUMBER ONLY — glossy 3D lottery ball
                                         LotteryBall3D(
                                             digit = lockedPrediction.digit,
                                             size = 156.dp,
                                             modifier = Modifier.testTag("result_tile_number_only")
                                         )
                                     } else {
-                                        // BIG / SMALL ONLY — glossy 3D orb
-                                        BigSmallOrb3D(
+                                        SkullBigSmallRevealEmblem(
                                             outcome = lockedPrediction.outcome,
-                                            size = 156.dp,
                                             modifier = Modifier.testTag("result_tile_big_small_only")
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Spacer(modifier = Modifier.height(8.dp))
                                     PeriodLockBanner(
                                         periodId = lockedPrediction.periodId,
                                         formattedCountdown = periodState.formattedCountdown
@@ -353,7 +354,7 @@ fun GameDetailScreen(
                                 }
 
                                 latestEntry != null -> {
-                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     if (selectedMode == PredictionDisplayMode.NUMBER) {
                                         LotteryBall3D(
                                             digit = latestEntry.resultNumber.toInt(),
@@ -361,9 +362,8 @@ fun GameDetailScreen(
                                             modifier = Modifier.testTag("result_tile_number_latest")
                                         )
                                     } else {
-                                        BigSmallOrb3D(
+                                        SkullBigSmallRevealEmblem(
                                             outcome = latestEntry.outcome,
-                                            size = 148.dp,
                                             modifier = Modifier.testTag("result_tile_big_small_latest")
                                         )
                                     }
@@ -376,49 +376,49 @@ fun GameDetailScreen(
                                 }
 
                                 else -> {
-                                    StandbyCyberOrb(
-                                        label = if (selectedMode == PredictionDisplayMode.NUMBER) {
-                                            "TAP PREDICT FOR NUMBER ONLY"
+                                    StandbySkullPromptStage(
+                                        promptText = if (selectedMode == PredictionDisplayMode.NUMBER) {
+                                            "TAP BELOW TO GET NEXT\nNUMBER PREDICTION"
                                         } else {
-                                            "TAP PREDICT FOR BIG / SMALL ONLY"
+                                            "TAP BELOW TO GET NEXT\nPREDICTION"
                                         },
-                                        accentColor = game.accentColor
+                                        accentColor = HyperCyan
                                     )
                                 }
                             }
                         }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            NeonButton3D(
-                                text = when {
-                                    isAnalyzing -> "ANALYZING..."
-                                    isLocked -> "LOCKED (${periodState.formattedCountdown})"
-                                    else -> "PREDICT RESULT"
-                                },
-                                icon = if (isLocked) Icons.Default.Lock else Icons.Default.Science,
-                                accentColor = if (isLocked) StatusWarningAmber else game.accentColor,
-                                enabled = !isAnalyzing && !isLocked,
-                                loading = isAnalyzing,
-                                onClick = { analyzingPeriodId = periodState.currentPeriodId },
-                                modifier = Modifier
-                                    .weight(1.1f)
-                                    .testTag("generate_sample_result_button")
-                            )
+                        // Diagonal-striped purple GET PREDICTION button matching video
+                        DiagonalStripedCyberButton(
+                            text = when {
+                                isAnalyzing -> "ANALYZING..."
+                                isLocked -> "LOCKED (${periodState.formattedCountdown})"
+                                else -> "GET PREDICTION"
+                            },
+                            enabled = !isAnalyzing && !isLocked,
+                            loading = isAnalyzing,
+                            locked = isLocked,
+                            onClick = { analyzingPeriodId = periodState.currentPeriodId },
+                            modifier = Modifier.testTag("generate_sample_result_button")
+                        )
 
-                            NeonButton3D(
-                                text = "MANUAL INPUT",
-                                icon = Icons.Default.AddCircle,
-                                filled = false,
-                                accentColor = HyperCyan,
-                                onClick = { showManualDialog = true },
-                                modifier = Modifier
-                                    .weight(0.9f)
-                                    .testTag("add_manual_result_button")
-                            )
-                        }
+                        NeonButton3D(
+                            text = "MANUAL INPUT",
+                            icon = Icons.Default.AddCircle,
+                            filled = false,
+                            accentColor = HyperCyan,
+                            onClick = { showManualDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("add_manual_result_button")
+                        )
+
+                        // GAME RECORDS table directly below button matching the video
+                        CompactGameRecordsTable(
+                            periodState = periodState,
+                            historyEntries = gameHistory,
+                            maxRows = 5
+                        )
                     }
                 }
 
