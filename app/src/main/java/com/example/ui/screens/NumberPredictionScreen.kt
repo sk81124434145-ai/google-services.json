@@ -49,13 +49,17 @@ import androidx.compose.ui.unit.dp
 import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.TimerInterval
+import com.example.ui.components.CyberApiLiveServerCard
+import com.example.ui.components.CyberPeriodNumberBanner
 import com.example.ui.components.FeatureMetricsStrip
 import com.example.ui.components.Glass3DCard
+import com.example.ui.components.LotteryBall3D
 import com.example.ui.components.MultiFeatureAnalyzerStage
 import com.example.ui.components.NeonButton3D
 import com.example.ui.components.PeriodLockBanner
 import com.example.ui.components.PeriodSystemHudCard
 import com.example.ui.components.PredictionLockStore
+import com.example.ui.components.StandbyCyberOrb
 import com.example.ui.components.StandbyPredictionPlaceholder
 import com.example.ui.components.StatusBadgePill
 import com.example.ui.components.TelegramSupportSectionCard
@@ -144,11 +148,35 @@ fun NumberPredictionScreen(
         }
 
         item {
-            PeriodSystemHudCard(
-                periodState = periodState,
-                selectedInterval = selectedInterval,
-                onSelectInterval = { selectedInterval = it }
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TimerInterval.entries.forEach { interval ->
+                        val active = interval == selectedInterval
+                        Surface(
+                            onClick = { selectedInterval = interval },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) NeonBlue.copy(alpha = 0.24f) else VoidDeep.copy(alpha = 0.85f),
+                            border = BorderStroke(1.dp, if (active) HyperCyan else GlassOutline.copy(alpha = 0.6f)),
+                            modifier = Modifier.weight(1f).heightIn(min = 42.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = interval.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (active) HyperCyan else TextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+                CyberPeriodNumberBanner(
+                    periodId = periodState.currentPeriodId,
+                    formattedCountdown = periodState.formattedCountdown
+                )
+            }
         }
 
         // Platform quick selector
@@ -193,29 +221,14 @@ fun NumberPredictionScreen(
             }
         }
 
-        // Analyzer & Period-Locked Output Card
+        // Analyzer & Period-Locked NUMBER ONLY Output Card (3D Glossy Lottery Ball)
         item {
-            Glass3DCard(
-                modifier = Modifier.fillMaxWidth(),
-                accentColor = primaryColor
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CyberApiLiveServerCard(
+                    apiLabel = "5.0 API",
+                    serverStatusLabel = "LIVE SERVER",
+                    isLive = true
                 ) {
-                    StatusBadgePill(
-                        label = when {
-                            isAnalyzing -> "MULTI-FEATURE ANALYSIS"
-                            isLocked -> "LOCKED SIGNAL OUTPUT"
-                            else -> "AWAITING PREDICT TAP"
-                        },
-                        color = primaryColor,
-                        icon = if (isLocked) Icons.Default.Lock else Icons.Default.AutoAwesome
-                    )
-
                     when {
                         isAnalyzing -> {
                             MultiFeatureAnalyzerStage(
@@ -235,56 +248,13 @@ fun NumberPredictionScreen(
                         }
 
                         lockedPrediction != null && currentDemoDigit != null -> {
-                            Box(
-                                modifier = Modifier
-                                    .size(104.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        Brush.radialGradient(
-                                            listOf(
-                                                primaryColor.copy(alpha = 0.35f),
-                                                (secondaryColor ?: primaryColor).copy(alpha = 0.12f),
-                                                ObsidianBlack
-                                            )
-                                        )
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = ObsidianBlack.copy(alpha = 0.72f),
-                                    border = BorderStroke(2.5.dp, primaryColor),
-                                    modifier = Modifier.size(86.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = currentDemoDigit.toString(),
-                                            style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Bold),
-                                            color = primaryColor,
-                                            modifier = Modifier.testTag("number_demo_result_digit")
-                                        )
-                                    }
-                                }
-                            }
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                StatusBadgePill(
-                                    label = numberColorLabel(currentDemoDigit),
-                                    color = primaryColor,
-                                    pulsing = false
-                                )
-                                StatusBadgePill(
-                                    label = "$outcomeLabel (${if (currentDemoDigit >= 5) "5-9" else "0-4"})",
-                                    color = if (currentDemoDigit >= 5) NeonBlue else NeonPurple,
-                                    pulsing = false
-                                )
-                            }
-
-                            FeatureMetricsStrip(prediction = lockedPrediction)
-
+                            Spacer(modifier = Modifier.height(6.dp))
+                            LotteryBall3D(
+                                digit = currentDemoDigit,
+                                size = 152.dp,
+                                modifier = Modifier.testTag("number_demo_result_digit")
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
                             PeriodLockBanner(
                                 periodId = lockedPrediction.periodId,
                                 formattedCountdown = periodState.formattedCountdown
@@ -292,16 +262,21 @@ fun NumberPredictionScreen(
                         }
 
                         else -> {
-                            StandbyPredictionPlaceholder(
-                                periodId = periodState.currentPeriodId,
-                                promptText = "Tap PREDICT 0–9 below to run analyzer & lock this round.",
+                            StandbyCyberOrb(
+                                label = "NUMBER ONLY • TAP PREDICT 0–9",
                                 accentColor = HyperCyan
                             )
                         }
                     }
+                }
 
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        text = "Period: ${periodState.currentPeriodId} • ${selectedPlatform.displayName}",
+                        text = "NUMBER ONLY MODE • ${selectedPlatform.displayName}",
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary
                     )

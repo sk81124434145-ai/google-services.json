@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.dp
 import com.example.data.GameHistoryEntry
 import com.example.data.GameModule
 import com.example.data.TimerInterval
+import com.example.ui.components.BigSmallOrb3D
+import com.example.ui.components.CyberApiLiveServerCard
+import com.example.ui.components.CyberPeriodNumberBanner
 import com.example.ui.components.FeatureMetricsStrip
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.MultiFeatureAnalyzerStage
@@ -54,6 +57,7 @@ import com.example.ui.components.NeonButton3D
 import com.example.ui.components.PeriodLockBanner
 import com.example.ui.components.PeriodSystemHudCard
 import com.example.ui.components.PredictionLockStore
+import com.example.ui.components.StandbyCyberOrb
 import com.example.ui.components.StandbyPredictionPlaceholder
 import com.example.ui.components.StatusBadgePill
 import com.example.ui.components.TelegramSupportSectionCard
@@ -142,11 +146,35 @@ fun BigSmallPredictionScreen(
         }
 
         item {
-            PeriodSystemHudCard(
-                periodState = periodState,
-                selectedInterval = selectedInterval,
-                onSelectInterval = { selectedInterval = it }
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TimerInterval.entries.forEach { interval ->
+                        val active = interval == selectedInterval
+                        Surface(
+                            onClick = { selectedInterval = interval },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) NeonBlue.copy(alpha = 0.24f) else VoidDeep.copy(alpha = 0.85f),
+                            border = BorderStroke(1.dp, if (active) HyperCyan else GlassOutline.copy(alpha = 0.6f)),
+                            modifier = Modifier.weight(1f).heightIn(min = 42.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = interval.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (active) HyperCyan else TextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+                CyberPeriodNumberBanner(
+                    periodId = periodState.currentPeriodId,
+                    formattedCountdown = periodState.formattedCountdown
+                )
+            }
         }
 
         // Platform quick tag strip
@@ -215,40 +243,25 @@ fun BigSmallPredictionScreen(
             }
         }
 
-        // Analyzer & Period-Locked Result Display
+        // Analyzer & Period-Locked BIG/SMALL ONLY Result Display
         item {
             val activeAccent = when {
                 isBig -> NeonGreen
                 isSmall -> NeonPurple
                 else -> HyperCyan
             }
-            Glass3DCard(
-                modifier = Modifier.fillMaxWidth(),
-                accentColor = activeAccent
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CyberApiLiveServerCard(
+                    apiLabel = "5.0 API",
+                    serverStatusLabel = "LIVE SERVER",
+                    isLive = true
                 ) {
-                    StatusBadgePill(
-                        label = when {
-                            isAnalyzing -> "ANALYZING PARITY & WAVE"
-                            isLocked -> "LOCKED ROUND PREDICTION"
-                            else -> "AWAITING PREDICT TAP"
-                        },
-                        color = activeAccent,
-                        pulsing = isAnalyzing || !isLocked
-                    )
-
                     when {
                         isAnalyzing -> {
                             MultiFeatureAnalyzerStage(
                                 platformLabel = selectedPlatform.displayName,
                                 periodId = periodState.currentPeriodId,
-                                accentColor = HyperCyan,
+                                accentColor = NeonPurple,
                                 onAnalysisFinished = {
                                     PredictionLockStore.getOrCreate(
                                         scopeKey = scopeKey,
@@ -262,34 +275,13 @@ fun BigSmallPredictionScreen(
                         }
 
                         lockedPrediction != null && simulatedDigit != null -> {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                Text(
-                                    text = outcomeText,
-                                    style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = activeAccent,
-                                    modifier = Modifier.testTag("big_small_demo_outcome")
-                                )
-                                Surface(
-                                    shape = CircleShape,
-                                    color = numberAccentColor(simulatedDigit).copy(alpha = 0.22f),
-                                    border = BorderStroke(2.dp, numberAccentColor(simulatedDigit)),
-                                    modifier = Modifier.size(54.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = simulatedDigit.toString(),
-                                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = numberAccentColor(simulatedDigit)
-                                        )
-                                    }
-                                }
-                            }
-
-                            FeatureMetricsStrip(prediction = lockedPrediction)
-
+                            Spacer(modifier = Modifier.height(6.dp))
+                            BigSmallOrb3D(
+                                outcome = outcomeText,
+                                size = 152.dp,
+                                modifier = Modifier.testTag("big_small_demo_outcome")
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
                             PeriodLockBanner(
                                 periodId = lockedPrediction.periodId,
                                 formattedCountdown = periodState.formattedCountdown
@@ -297,16 +289,21 @@ fun BigSmallPredictionScreen(
                         }
 
                         else -> {
-                            StandbyPredictionPlaceholder(
-                                periodId = periodState.currentPeriodId,
-                                promptText = "Tap PREDICT BIG/SMALL to analyze & lock this round.",
-                                accentColor = HyperCyan
+                            StandbyCyberOrb(
+                                label = "BIG / SMALL ONLY • TAP PREDICT",
+                                accentColor = NeonPurple
                             )
                         }
                     }
+                }
 
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        text = "Period ${periodState.currentPeriodId} • ${selectedPlatform.displayName} • 50/50 Uniform",
+                        text = "BIG / SMALL ONLY MODE • ${selectedPlatform.displayName}",
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary,
                         textAlign = TextAlign.Center
@@ -355,7 +352,7 @@ fun BigSmallPredictionScreen(
                                     "SAMPLE",
                                     "Big/Small Signal"
                                 )
-                                feedback = "Saved ${locked.outcome} (#${locked.digit}) record."
+                                feedback = "Saved ${locked.outcome} record."
                             },
                             modifier = Modifier
                                 .weight(0.85f)

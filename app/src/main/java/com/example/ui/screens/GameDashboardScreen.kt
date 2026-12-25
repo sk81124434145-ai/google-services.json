@@ -64,12 +64,16 @@ import com.example.data.PlatformCategory
 import com.example.data.TimerInterval
 import com.example.ui.components.BlinkingApiOnlineBadge
 import com.example.ui.components.ConnectUidHudCard
+import com.example.ui.components.CyberModeSwitchBar
+import com.example.ui.components.CyberPeriodNumberBanner
 import com.example.ui.components.DemoPeriodClock
 import com.example.ui.components.FloatingOverlayControlCard
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.InstantPredictionResultDialog
 import com.example.ui.components.InstantTapPrediction
+import com.example.ui.components.LotteryBall3D
 import com.example.ui.components.PeriodSystemHudCard
+import com.example.ui.components.PredictionDisplayMode
 import com.example.ui.components.PredictorShowcaseFooterCard
 import com.example.ui.components.SkullHologramCore
 import com.example.ui.components.StatusBadgePill
@@ -124,6 +128,7 @@ fun GameDashboardScreen(
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(GalleryFilter.ALL) }
     var heroInterval by rememberSaveable { mutableStateOf(TimerInterval.SEC_30) }
+    var dashboardMode by rememberSaveable { mutableStateOf(PredictionDisplayMode.NUMBER) }
     val periodState = rememberDemoPeriodState(heroInterval)
 
     var activePopupGame by remember { mutableStateOf<GameModule?>(null) }
@@ -220,14 +225,41 @@ fun GameDashboardScreen(
             )
         }
 
-        // 2. Live Compact Period Number HUD
+        // 2. Mode Switcher (BIG / SMALL vs NUMBER) with Period Number Banner directly underneath!
         item(span = { GridItemSpan(maxLineSpan) }) {
-            PeriodSystemHudCard(
-                periodState = periodState,
-                selectedInterval = heroInterval,
-                onSelectInterval = { heroInterval = it },
-                compact = true
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                CyberModeSwitchBar(
+                    selectedMode = dashboardMode,
+                    onSelectMode = { dashboardMode = it }
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TimerInterval.entries.forEach { interval ->
+                        val active = interval == heroInterval
+                        Surface(
+                            onClick = { heroInterval = interval },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) NeonBlue.copy(alpha = 0.24f) else VoidDeep.copy(alpha = 0.85f),
+                            border = BorderStroke(1.dp, if (active) HyperCyan else GlassOutline.copy(alpha = 0.6f)),
+                            modifier = Modifier.weight(1f).heightIn(min = 38.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = interval.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (active) HyperCyan else TextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+                CyberPeriodNumberBanner(
+                    periodId = periodState.currentPeriodId,
+                    formattedCountdown = periodState.formattedCountdown
+                )
+            }
         }
 
         // 2b. Display Over Other Apps (Floating Overlay HUD) Card
@@ -435,6 +467,7 @@ fun GameDashboardScreen(
         InstantPredictionResultDialog(
             game = popupGame,
             initialInterval = heroInterval,
+            initialMode = dashboardMode,
             onPredictionLocked = { locked ->
                 recordLockedResultOnce(popupGame, locked)
             },
