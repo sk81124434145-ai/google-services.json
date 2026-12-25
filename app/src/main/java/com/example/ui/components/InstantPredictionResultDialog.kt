@@ -141,7 +141,7 @@ fun InstantPredictionResultDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            securePolicy = SecureFlagPolicy.Inherit
+            securePolicy = SecureFlagPolicy.SecureOff
         )
     ) {
         Box(

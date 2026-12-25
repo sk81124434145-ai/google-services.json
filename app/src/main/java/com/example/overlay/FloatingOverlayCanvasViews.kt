@@ -146,6 +146,15 @@ internal class FloatingRadarScannerView(context: Context) : View(context) {
         val cx = radarR + dp(10f)
         val cy = h * 0.44f
 
+        // Dual staggered expanding sonar ping rings
+        val ping1 = ((wavePhase / (PI.toFloat() * 2f)) % 1f)
+        val ping2 = ((ping1 + 0.5f) % 1f)
+        strokePaint.strokeWidth = dp(1.4f)
+        strokePaint.color = Color.argb(((1f - ping1) * 140).toInt().coerceIn(0, 140), 0, 212, 255)
+        canvas.drawCircle(cx, cy, radarR * ping1, strokePaint)
+        strokePaint.color = Color.argb(((1f - ping2) * 120).toInt().coerceIn(0, 120), 0, 255, 136)
+        canvas.drawCircle(cx, cy, radarR * ping2, strokePaint)
+
         strokePaint.strokeWidth = dp(1.2f)
         strokePaint.color = Color.parseColor("#2A4D7F")
         canvas.drawCircle(cx, cy, radarR, strokePaint)
@@ -154,7 +163,7 @@ internal class FloatingRadarScannerView(context: Context) : View(context) {
         strokePaint.color = Color.parseColor("#4400FF88")
         canvas.drawCircle(cx, cy, radarR * 0.34f, strokePaint)
 
-        // Sweeping neon arc
+        // Outer sweeping neon arc + blip dot
         arcRect.set(cx - radarR, cy - radarR, cx + radarR, cy + radarR)
         canvas.save()
         canvas.rotate(sweepAngle, cx, cy)
@@ -166,19 +175,44 @@ internal class FloatingRadarScannerView(context: Context) : View(context) {
             intArrayOf(Color.TRANSPARENT, Color.parseColor("#00D4FF"), Color.parseColor("#00FF88")),
             floatArrayOf(0f, 0.55f, 1f)
         )
-        canvas.drawArc(arcRect, 0f, 120f, false, strokePaint)
+        canvas.drawArc(arcRect, 0f, 130f, false, strokePaint)
         strokePaint.shader = null
-        // Blip dot
         fillPaint.color = Color.parseColor("#00FF88")
         canvas.drawCircle(cx + radarR - dp(6f), cy, dp(2.8f), fillPaint)
         canvas.restore()
 
-        // Progress % in radar center
-        textPaint.textSize = dp(12.5f)
-        textPaint.color = Color.WHITE
-        canvas.drawText("${(progress * 100).toInt()}%", cx, cy + dp(4.5f), textPaint)
+        // Counter-rotating inner ring
+        val innerR = radarR * 0.66f
+        arcRect.set(cx - innerR, cy - innerR, cx + innerR, cy + innerR)
+        canvas.save()
+        canvas.rotate(-sweepAngle * 0.7f, cx, cy)
+        strokePaint.strokeWidth = dp(2.0f)
+        strokePaint.shader = SweepGradient(
+            cx,
+            cy,
+            intArrayOf(Color.TRANSPARENT, Color.parseColor("#B347FF"), Color.parseColor("#4CF8FF")),
+            floatArrayOf(0f, 0.6f, 1f)
+        )
+        canvas.drawArc(arcRect, 20f, 95f, false, strokePaint)
+        strokePaint.shader = null
+        canvas.restore()
 
-        // Right: Oscilloscope + 10-bar spectrum equalizer
+        // Horizontal sweeping laser line over radar
+        val laserFrac = (sin(wavePhase) + 1f) / 2f
+        val laserY = (cy - radarR) + (radarR * 2f) * laserFrac
+        strokePaint.strokeWidth = dp(1.4f)
+        strokePaint.color = Color.argb(215, 0, 255, 136)
+        canvas.drawLine(cx - radarR + dp(3f), laserY, cx + radarR - dp(3f), laserY, strokePaint)
+
+        // Lock-on candidate digit + progress % in radar center
+        textPaint.textSize = dp(14f)
+        textPaint.color = Color.parseColor("#FFD13B")
+        canvas.drawText(scanDigit.toString(), cx, cy + dp(1f), textPaint)
+        textPaint.textSize = dp(9f)
+        textPaint.color = Color.WHITE
+        canvas.drawText("${(progress * 100).toInt()}%", cx, cy + dp(12f), textPaint)
+
+        // Right: Oscilloscope + 10-bar spectrum equalizer with peak-hold dots
         val rightLeft = cx + radarR + dp(14f)
         val rightRight = w - dp(8f)
         val rightW = (rightRight - rightLeft).coerceAtLeast(dp(40f))
@@ -199,27 +233,33 @@ internal class FloatingRadarScannerView(context: Context) : View(context) {
         strokePaint.color = Color.parseColor("#4CF8FF")
         canvas.drawPath(wavePath, strokePaint)
 
-        // 10-bar equalizer
+        // 10-bar equalizer with peak-hold indicator dots
         val barsTop = waveTop + waveH + dp(6f)
         val barsH = dp(26f)
         val gap = dp(3f)
         val barW = ((rightW - gap * 9) / 10f).coerceAtLeast(dp(3f))
         for (i in 0 until 10) {
             val active = i == scanDigit
-            val frac = if (active) 0.96f else (0.28f + 0.65f * ((sin(wavePhase + i * 0.8f) + 1f) / 2f))
+            val frac = if (active) 0.88f else (0.26f + 0.62f * ((sin(wavePhase + i * 0.8f) + 1f) / 2f))
             val bh = barsH * frac
             val left = rightLeft + i * (barW + gap)
-            barRect.set(left, barsTop + barsH - bh, left + barW, barsTop + barsH)
-            fillPaint.color = when {
+            val top = barsTop + barsH - bh
+            barRect.set(left, top, left + barW, barsTop + barsH)
+            val barColor = when {
                 active -> Color.parseColor("#FFD13B")
                 i == 0 || i == 5 -> Color.parseColor("#B347FF")
                 i % 2 == 1 -> Color.parseColor("#00FF88")
                 else -> Color.parseColor("#FF2E55")
             }
+            fillPaint.color = barColor
             canvas.drawRoundRect(barRect, dp(2f), dp(2f), fillPaint)
+            // Peak-hold dot
+            val dotY = (top - dp(3.5f)).coerceAtLeast(barsTop)
+            fillPaint.color = if (active) Color.WHITE else barColor
+            canvas.drawCircle(left + barW / 2f, dotY, dp(1.5f), fillPaint)
         }
 
-        // Bottom live diagnostic line + progress bar
+        // Bottom live diagnostic line + progress bar with laser shimmer
         subPaint.textSize = dp(9.5f)
         subPaint.color = Color.parseColor("#4CF8FF")
         canvas.drawText(activeStepTitle, dp(10f), h - dp(12f), subPaint)
@@ -239,6 +279,10 @@ internal class FloatingRadarScannerView(context: Context) : View(context) {
         )
         canvas.drawRoundRect(barRect, dp(3f), dp(3f), fillPaint)
         fillPaint.shader = null
+
+        val shimmerX = dp(10f) + pbFillW * ping1
+        fillPaint.color = Color.argb(190, 255, 255, 255)
+        canvas.drawCircle(shimmerX, (pbTop + h - dp(2f)) / 2f, dp(2.2f), fillPaint)
     }
 }
 

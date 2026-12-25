@@ -229,13 +229,49 @@ fun MultiFeatureAnalyzerStage(
         label = "radar_counter_sweep"
     )
     val pulseRadius by infinite.animateFloat(
-        initialValue = 0.25f,
+        initialValue = 0.22f,
         targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1150, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "sonar_pulse"
+        label = "sonar_pulse_1"
+    )
+    val pulseRadius2 by infinite.animateFloat(
+        initialValue = 0.0f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200, delayMillis = 600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "sonar_pulse_2"
+    )
+    val hexAngle by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4800, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "hex_reticle_angle"
+    )
+    val laserScan by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 980, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "laser_scanline"
+    )
+    val shimmerX by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 850, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "progress_laser_shimmer"
     )
     val wavePhase by infinite.animateFloat(
         initialValue = 0f,
@@ -246,8 +282,12 @@ fun MultiFeatureAnalyzerStage(
         ),
         label = "wave_phase"
     )
-
     val liveLog = AnalyzerSteps[activeStep.coerceIn(0, AnalyzerSteps.lastIndex)].logMessage
+    val scanDigitColor = when {
+        scanDigit == 0 || scanDigit == 5 -> NeonPurple
+        scanDigit % 2 == 1 -> NeonGreen
+        else -> NeonRed
+    }
 
     Column(
         modifier = modifier
@@ -292,96 +332,166 @@ fun MultiFeatureAnalyzerStage(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            // Dual-Ring Rotating Radar Core
+            // Dual-Ring Rotating Hex Radar Core + Sweeping Laser + Center Lock-on Digit
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Box(
-                    modifier = Modifier.size(96.dp),
+                    modifier = Modifier
+                        .size(108.dp)
+                        .clip(CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Canvas(modifier = Modifier.size(96.dp)) {
+                    Canvas(modifier = Modifier.size(108.dp)) {
                         val r = size.minDimension / 2f
                         val center = Offset(size.width / 2f, size.height / 2f)
 
-                        // Sonar ping circle
+                        // Dual staggered expanding sonar ping rings
                         drawCircle(
-                            color = accentColor.copy(alpha = (1f - pulseRadius) * 0.42f),
-                            radius = (r - 6.dp.toPx()) * pulseRadius,
-                            style = Stroke(width = 1.6.dp.toPx())
+                            color = accentColor.copy(alpha = (1f - pulseRadius) * 0.48f),
+                            radius = (r - 5.dp.toPx()) * pulseRadius,
+                            style = Stroke(width = 1.8.dp.toPx())
+                        )
+                        drawCircle(
+                            color = NeonGreen.copy(alpha = (1f - pulseRadius2) * 0.42f),
+                            radius = (r - 5.dp.toPx()) * pulseRadius2,
+                            style = Stroke(width = 1.4.dp.toPx())
                         )
 
                         // Concentric grid rings
                         drawCircle(
-                            color = GlassOutline.copy(alpha = 0.6f),
+                            color = GlassOutline.copy(alpha = 0.65f),
                             radius = r - 4.dp.toPx(),
                             style = Stroke(width = 1.2.dp.toPx())
                         )
                         drawCircle(
                             color = accentColor.copy(alpha = 0.30f),
-                            radius = r * 0.68f,
+                            radius = r * 0.72f,
                             style = Stroke(width = 1.dp.toPx())
                         )
                         drawCircle(
-                            color = NeonGreen.copy(alpha = 0.25f),
-                            radius = r * 0.40f,
-                            style = Stroke(width = 1.dp.toPx())
+                            color = scanDigitColor.copy(alpha = 0.36f),
+                            radius = r * 0.44f,
+                            style = Stroke(width = 1.3.dp.toPx())
                         )
+
+                        // Perimeter compass tick marks (12 ticks)
+                        for (t in 0 until 12) {
+                            val angle = t * (PI / 6.0)
+                            val innerTick = r - (if (t % 3 == 0) 10.dp.toPx() else 7.dp.toPx())
+                            val outerTick = r - 3.dp.toPx()
+                            drawLine(
+                                color = if (t % 3 == 0) HyperCyan.copy(alpha = 0.75f) else GlassOutline.copy(alpha = 0.6f),
+                                start = Offset(
+                                    center.x + innerTick * cos(angle).toFloat(),
+                                    center.y + innerTick * sin(angle).toFloat()
+                                ),
+                                end = Offset(
+                                    center.x + outerTick * cos(angle).toFloat(),
+                                    center.y + outerTick * sin(angle).toFloat()
+                                ),
+                                strokeWidth = if (t % 3 == 0) 1.6.dp.toPx() else 1.dp.toPx()
+                            )
+                        }
+
+                        // Rotating hexagonal targeting reticle
+                        rotate(hexAngle, pivot = center) {
+                            val hexR = r * 0.62f
+                            val hexPath = Path()
+                            for (i in 0 until 6) {
+                                val a = (PI / 3.0) * i
+                                val px = center.x + hexR * cos(a).toFloat()
+                                val py = center.y + hexR * sin(a).toFloat()
+                                if (i == 0) hexPath.moveTo(px, py) else hexPath.lineTo(px, py)
+                            }
+                            hexPath.close()
+                            drawPath(
+                                path = hexPath,
+                                color = NeonGold.copy(alpha = 0.42f),
+                                style = Stroke(width = 1.3.dp.toPx())
+                            )
+                        }
 
                         // Crosshairs
                         drawLine(
-                            color = accentColor.copy(alpha = 0.22f),
+                            color = accentColor.copy(alpha = 0.24f),
                             start = Offset(center.x, 6.dp.toPx()),
                             end = Offset(center.x, size.height - 6.dp.toPx()),
                             strokeWidth = 1.dp.toPx()
                         )
                         drawLine(
-                            color = accentColor.copy(alpha = 0.22f),
+                            color = accentColor.copy(alpha = 0.24f),
                             start = Offset(6.dp.toPx(), center.y),
                             end = Offset(size.width - 6.dp.toPx(), center.y),
                             strokeWidth = 1.dp.toPx()
                         )
 
-                        // Outer sweeping arc
+                        // Outer sweeping arc + blip dot
                         rotate(sweepAngle, pivot = center) {
                             drawArc(
                                 brush = Brush.sweepGradient(
-                                    listOf(Color.Transparent, accentColor.copy(alpha = 0.9f), NeonGreen)
+                                    listOf(Color.Transparent, accentColor.copy(alpha = 0.92f), NeonGreen)
                                 ),
                                 startAngle = 0f,
-                                sweepAngle = 125f,
+                                sweepAngle = 135f,
                                 useCenter = false,
                                 topLeft = Offset(4.dp.toPx(), 4.dp.toPx()),
                                 size = Size(size.width - 8.dp.toPx(), size.height - 8.dp.toPx()),
-                                style = Stroke(width = 3.6.dp.toPx(), cap = StrokeCap.Round)
+                                style = Stroke(width = 3.8.dp.toPx(), cap = StrokeCap.Round)
                             )
-                            val rad = 0.0
-                            val blipX = center.x + (r - 12.dp.toPx()) * cos(rad).toFloat()
-                            val blipY = center.y + (r - 12.dp.toPx()) * sin(rad).toFloat()
-                            drawCircle(color = NeonGreen, radius = 3.2.dp.toPx(), center = Offset(blipX, blipY))
+                            val blipX = center.x + (r - 12.dp.toPx())
+                            drawCircle(color = NeonGreen, radius = 3.4.dp.toPx(), center = Offset(blipX, center.y))
                         }
 
-                        // Counter-rotating inner ring
+                        // Counter-rotating inner ring + secondary blip
                         rotate(counterSweep, pivot = center) {
                             drawArc(
                                 brush = Brush.sweepGradient(
-                                    listOf(Color.Transparent, NeonPurple.copy(alpha = 0.85f), HyperCyan)
+                                    listOf(Color.Transparent, NeonPurple.copy(alpha = 0.88f), HyperCyan)
                                 ),
                                 startAngle = 30f,
-                                sweepAngle = 95f,
+                                sweepAngle = 105f,
                                 useCenter = false,
                                 topLeft = Offset(15.dp.toPx(), 15.dp.toPx()),
                                 size = Size(size.width - 30.dp.toPx(), size.height - 30.dp.toPx()),
-                                style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
+                                style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
                             )
                         }
+
+                        // Sweeping horizontal laser scanline with glowing gradient tail
+                        val laserY = 8.dp.toPx() + (size.height - 16.dp.toPx()) * laserScan
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, NeonGreen.copy(alpha = 0.24f), Color.Transparent),
+                                startY = laserY - 12.dp.toPx(),
+                                endY = laserY + 12.dp.toPx()
+                            ),
+                            topLeft = Offset(0f, laserY - 12.dp.toPx()),
+                            size = Size(size.width, 24.dp.toPx())
+                        )
+                        drawLine(
+                            color = NeonGreen.copy(alpha = 0.9f),
+                            start = Offset(6.dp.toPx(), laserY),
+                            end = Offset(size.width - 6.dp.toPx(), laserY),
+                            strokeWidth = 1.6.dp.toPx()
+                        )
                     }
 
+                    // Center lock-on digit wheel + % + Azimuth
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
+                            text = scanDigit.toString(),
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace
+                            ),
+                            color = scanDigitColor
+                        )
+                        Text(
                             text = "${(smoothProgress * 100).toInt()}%",
-                            style = MaterialTheme.typography.titleMedium.copy(
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = FontFamily.Monospace
                             ),
@@ -390,7 +500,7 @@ fun MultiFeatureAnalyzerStage(
                         Text(
                             text = "AZ ${sweepAngle.toInt()}°",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 8.sp,
+                                fontSize = 7.5.sp,
                                 fontFamily = FontFamily.Monospace
                             ),
                             color = accentColor
@@ -399,7 +509,7 @@ fun MultiFeatureAnalyzerStage(
                 }
             }
 
-            // Oscilloscope Wave + 10-Bar 0-9 Spectrum
+            // Dual-Channel Oscilloscope Wave + Peak-Hold 10-Bar Spectrum
             Column(
                 modifier = Modifier.weight(1f).padding(start = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -407,19 +517,19 @@ fun MultiFeatureAnalyzerStage(
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = VoidDeep.copy(alpha = 0.92f),
-                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
+                    color = VoidDeep.copy(alpha = 0.94f),
+                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.42f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        // Glowing Sine Oscilloscope Wave
+                        // Dual-channel sine oscilloscope with vertical laser cursor
                         Canvas(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(28.dp)
+                                .height(30.dp)
                         ) {
                             val w = size.width
                             val h = size.height
@@ -427,12 +537,12 @@ fun MultiFeatureAnalyzerStage(
 
                             val path1 = Path()
                             val path2 = Path()
-                            val samples = 36
+                            val samples = 40
                             for (i in 0..samples) {
                                 val t = i.toFloat() / samples.toFloat()
                                 val x = t * w
-                                val y1 = midY + sin(wavePhase * 1.4f + t * 10f) * (h * 0.36f)
-                                val y2 = midY + cos(wavePhase + t * 7.5f) * (h * 0.24f)
+                                val y1 = midY + sin(wavePhase * 1.4f + t * 10.5f) * (h * 0.37f)
+                                val y2 = midY + cos(wavePhase + t * 7.8f) * (h * 0.25f)
                                 if (i == 0) {
                                     path1.moveTo(x, y1)
                                     path2.moveTo(x, y2)
@@ -441,9 +551,16 @@ fun MultiFeatureAnalyzerStage(
                                     path2.lineTo(x, y2)
                                 }
                             }
+                            // Faint center reference line
+                            drawLine(
+                                color = GlassOutline.copy(alpha = 0.35f),
+                                start = Offset(0f, midY),
+                                end = Offset(w, midY),
+                                strokeWidth = 0.8.dp.toPx()
+                            )
                             drawPath(
                                 path = path2,
-                                color = NeonPurple.copy(alpha = 0.55f),
+                                color = NeonPurple.copy(alpha = 0.62f),
                                 style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
                             )
                             drawPath(
@@ -451,22 +568,32 @@ fun MultiFeatureAnalyzerStage(
                                 color = accentColor,
                                 style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
                             )
+                            // Vertical laser cursor sweeping across waveform
+                            val cursorX = w * shimmerX
+                            drawLine(
+                                color = NeonGreen.copy(alpha = 0.72f),
+                                start = Offset(cursorX, 0f),
+                                end = Offset(cursorX, h),
+                                strokeWidth = 1.5.dp.toPx()
+                            )
                         }
 
-                        // 10-Bar Digit Frequency Equalizer
+                        // 10-Bar Digit Frequency Equalizer with Peak-Hold Dots
                         Canvas(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(36.dp)
+                                .height(40.dp)
                         ) {
                             val barCount = 10
                             val spacing = 3.5.dp.toPx()
                             val barWidth = ((size.width - spacing * (barCount - 1)) / barCount).coerceAtLeast(3f)
                             for (i in 0 until barCount) {
                                 val isCurrentDigit = i == scanDigit
-                                val wave = 0.28f + 0.68f * ((sin(wavePhase + i * 0.78f) + 1f) / 2f)
-                                val boost = if (isCurrentDigit) 0.96f else wave
+                                val wave = 0.26f + 0.64f * ((sin(wavePhase + i * 0.78f) + 1f) / 2f)
+                                val boost = if (isCurrentDigit) 0.88f else wave
                                 val barH = size.height * boost
+                                val barLeft = i * (barWidth + spacing)
+                                val barTop = size.height - barH
                                 val barColor = when {
                                     isCurrentDigit -> NeonGold
                                     i == 0 || i == 5 -> NeonPurple
@@ -475,9 +602,16 @@ fun MultiFeatureAnalyzerStage(
                                 }
                                 drawRoundRect(
                                     color = barColor.copy(alpha = if (isCurrentDigit) 1f else 0.78f),
-                                    topLeft = Offset(i * (barWidth + spacing), size.height - barH),
+                                    topLeft = Offset(barLeft, barTop),
                                     size = Size(barWidth, barH),
                                     cornerRadius = CornerRadius(2.5.dp.toPx(), 2.5.dp.toPx())
+                                )
+                                // Glowing peak-hold indicator dot floating above each bar
+                                val peakTop = (barTop - 4.5.dp.toPx()).coerceAtLeast(1.5.dp.toPx())
+                                drawCircle(
+                                    color = if (isCurrentDigit) Color.White else barColor,
+                                    radius = 1.8.dp.toPx(),
+                                    center = Offset(barLeft + barWidth / 2f, peakTop)
                                 )
                             }
                         }
@@ -566,22 +700,41 @@ fun MultiFeatureAnalyzerStage(
             }
         }
 
-        // Master Neon Progress Bar
-        Box(
+        // Master Neon Progress Bar with Moving Laser Shimmer
+        Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
+                .height(9.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(VoidDeep)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(smoothProgress.coerceIn(0.06f, 1f))
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(
-                        Brush.horizontalGradient(listOf(ElectricCobalt, accentColor, NeonGreen))
-                    )
+            val corner = CornerRadius(size.height / 2f, size.height / 2f)
+            drawRoundRect(
+                color = VoidDeep,
+                topLeft = Offset.Zero,
+                size = size,
+                cornerRadius = corner
+            )
+            val fillW = (size.width * smoothProgress.coerceIn(0.06f, 1f))
+            drawRoundRect(
+                brush = Brush.horizontalGradient(listOf(ElectricCobalt, accentColor, NeonGreen)),
+                topLeft = Offset.Zero,
+                size = Size(fillW, size.height),
+                cornerRadius = corner
+            )
+            // Sweeping laser shimmer beam across active progress bar
+            val beamW = (fillW * 0.28f).coerceAtLeast(18.dp.toPx())
+            val beamLeft = (fillW + beamW) * shimmerX - beamW
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.78f), Color.Transparent),
+                    startX = beamLeft,
+                    endX = beamLeft + beamW
+                ),
+                topLeft = Offset(beamLeft.coerceAtLeast(0f), 0f),
+                size = Size(
+                    width = ((beamLeft + beamW).coerceAtMost(fillW) - beamLeft.coerceAtLeast(0f)).coerceAtLeast(0f),
+                    height = size.height
+                )
             )
         }
 

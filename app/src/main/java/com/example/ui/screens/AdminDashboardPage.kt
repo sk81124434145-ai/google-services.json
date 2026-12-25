@@ -673,7 +673,7 @@ fun AdminDashboardPage(
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = selectedExpiryMillis)
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
-            properties = DialogProperties(securePolicy = SecureFlagPolicy.Inherit),
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOff),
             confirmButton = {
                 TextButton(
                     onClick = {

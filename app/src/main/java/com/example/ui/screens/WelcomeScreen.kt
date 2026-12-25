@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.ConnectUidLedBadge
+import com.example.ui.components.ConnectedUserAvatarImage
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.JarvisHudBackground
 import com.example.ui.components.SkullHologramCore
@@ -130,8 +131,14 @@ fun WelcomeScreen(
                 }
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    ConnectedUserAvatarImage(
+                        size = 76.dp,
+                        connected = !boundGameUid.isNullOrBlank() || !boundPlayerName.isNullOrBlank(),
+                        contentDescription = "Connected User Avatar",
+                        modifier = Modifier.testTag("welcome_user_avatar")
+                    )
                     Text(
                         text = welcomeHeading,
                         style = MaterialTheme.typography.displayMedium,

@@ -742,7 +742,7 @@ private fun ManualResultDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(securePolicy = SecureFlagPolicy.Inherit),
+        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOff),
         containerColor = VoidDeep,
         title = {
             Text(

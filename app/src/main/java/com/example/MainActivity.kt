@@ -100,6 +100,8 @@ import com.example.data.signOutUser
 import com.example.overlay.OverlayController
 import com.example.ui.components.BlinkingApiOnlineBadge
 import com.example.ui.components.ConnectUidLedBadge
+import com.example.ui.components.ConnectedUserProfileAvatarButton
+import com.example.ui.components.ConnectedUserProfileDialog
 import com.example.ui.components.JarvisHudBackground
 import com.example.ui.components.LoopingVideoBackdrop
 import com.example.ui.screens.AccessKeyGateScreen
@@ -138,11 +140,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
-    private var allowScreenCapture: Boolean = false
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        updateScreenCapturePolicy(allowCapture = false)
+        allowScreenshotsAlways()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
@@ -155,8 +155,8 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize()
                     )
                     PredictorRoot(
-                        onAllowScreenCaptureChanged = { allowed ->
-                            updateScreenCapturePolicy(allowed)
+                        onAllowScreenCaptureChanged = { _ ->
+                            allowScreenshotsAlways()
                         }
                     )
                 }
@@ -166,26 +166,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        updateScreenCapturePolicy(allowScreenCapture)
+        allowScreenshotsAlways()
     }
 
-    private fun updateScreenCapturePolicy(allowCapture: Boolean) {
-        allowScreenCapture = allowCapture
-        if (!isRunningOnEmulator()) {
-            if (allowCapture) {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    setRecentsScreenshotEnabled(true)
-                }
-            } else {
-                window.setFlags(
-                    WindowManager.LayoutParams.FLAG_SECURE,
-                    WindowManager.LayoutParams.FLAG_SECURE
-                )
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    setRecentsScreenshotEnabled(false)
-                }
-            }
+    private fun allowScreenshotsAlways() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(true)
         }
     }
 
@@ -401,14 +388,14 @@ private fun AuthenticatedPredictorApp(
     val lastGeneratedKey by viewModel.lastGeneratedKey.collectAsStateWithLifecycle()
     val adminFeedback by viewModel.adminFeedback.collectAsStateWithLifecycle()
 
-    // Screenshots & screen recording are allowed ONLY after logging in with an active verified key.
+    // Screenshots & screen recording are allowed across all screens.
     val unlockedWithKey = !activeKeyCode.isNullOrBlank() && (
         destination is AppDestination.WelcomeSequence ||
             destination is AppDestination.MainHub ||
             destination is AppDestination.GameInterface
         )
     LaunchedEffect(unlockedWithKey) {
-        onAllowScreenCaptureChanged(unlockedWithKey)
+        onAllowScreenCaptureChanged(true)
         if (!unlockedWithKey) {
             OverlayController.stopOverlay(context)
         }
@@ -649,6 +636,7 @@ private fun MainHubScaffold(
                 topBar = {
                     PredictorTopHudBar(
                         telemetry = telemetry,
+                        activeKeyCode = activeKeyCode,
                         boundPlayerName = boundPlayerName,
                         boundGameUid = boundGameUid,
                         isAdmin = isAdmin,
@@ -804,12 +792,14 @@ private fun MainHubScaffold(
 @Composable
 private fun PredictorTopHudBar(
     telemetry: DeviceTelemetry,
+    activeKeyCode: String?,
     boundPlayerName: String?,
     boundGameUid: String?,
     isAdmin: Boolean,
     onOpenAdminPanel: () -> Unit,
     onSignOut: () -> Unit
 ) {
+    var showProfileDialog by remember { mutableStateOf(false) }
     val apiOnline = telemetry.networkConnected
     val indicatorColor = if (apiOnline) NeonGreen else StatusDisconnectedRed
     val adminColor = if (isAdmin) StatusVerifiedCyan else NeonBlue
@@ -924,6 +914,13 @@ private fun PredictorTopHudBar(
                 )
             }
 
+            // Separate circular connected-user avatar icon button
+            ConnectedUserProfileAvatarButton(
+                boundPlayerName = boundPlayerName,
+                boundGameUid = boundGameUid,
+                onClick = { showProfileDialog = true }
+            )
+
             IconButton(
                 onClick = onSignOut,
                 modifier = Modifier.testTag("top_bar_sign_out_button")
@@ -935,5 +932,14 @@ private fun PredictorTopHudBar(
                 )
             }
         }
+    }
+
+    if (showProfileDialog) {
+        ConnectedUserProfileDialog(
+            playerName = boundPlayerName,
+            gameUid = boundGameUid,
+            activeKeyCode = activeKeyCode,
+            onDismiss = { showProfileDialog = false }
+        )
     }
 }

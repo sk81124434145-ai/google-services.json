@@ -54,6 +54,8 @@ import com.example.data.AccessKey
 import com.example.data.BackendHealthReport
 import com.example.data.KeyLifecycleStatus
 import com.example.data.UserSession
+import com.example.ui.components.ConnectUidLedBadge
+import com.example.ui.components.ConnectedUserAvatarImage
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.NeonButton3D
 import com.example.ui.components.StatusBadgePill
@@ -475,6 +477,55 @@ fun GenerateKeySectionCard(
                 }
             }
 
+            // Live preview of the exact User Avatar + Welcome Name + Connect UID the user will see
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = VoidDeep.copy(alpha = 0.88f),
+                border = BorderStroke(1.2.dp, NeonGreen.copy(alpha = 0.55f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("admin_key_user_preview_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ConnectedUserAvatarImage(
+                        size = 50.dp,
+                        connected = gameUidInput.isNotBlank() || playerNameInput.isNotBlank(),
+                        contentDescription = "User Key Avatar Preview"
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "USER LOGIN PREVIEW",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextMuted
+                        )
+                        Text(
+                            text = if (playerNameInput.isNotBlank()) {
+                                "WELCOME TO ${playerNameInput.uppercase()}"
+                            } else {
+                                "WELCOME TO <PLAYER NAME>"
+                            },
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                            color = HyperCyan,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        ConnectUidLedBadge(
+                            gameUid = gameUidInput.takeIf { it.isNotBlank() },
+                            compact = true
+                        )
+                    }
+                }
+            }
+
             NeonButton3D(
                 text = "GENERATE ACCESS KEY",
                 icon = Icons.Default.Add,
@@ -565,6 +616,11 @@ fun AdminKeyItemCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    ConnectedUserAvatarImage(
+                        size = 28.dp,
+                        connected = lifecycle == KeyLifecycleStatus.ACTIVE,
+                        contentDescription = "Bound User Avatar"
+                    )
                     if (accessKey.boundPlayerName.isNotBlank()) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
