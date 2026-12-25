@@ -112,7 +112,9 @@ fun DiagonalStripedCyberButton(
     loading: Boolean = false,
     locked: Boolean = false,
     height: Dp = 52.dp,
-    cornerRadius: Dp = 12.dp
+    cornerRadius: Dp = 12.dp,
+    fontSize: androidx.compose.ui.unit.TextUnit = 14.sp,
+    letterSpacing: androidx.compose.ui.unit.TextUnit = 1.6.sp
 ) {
     val infinite = rememberInfiniteTransition(label = "striped_btn_anim")
     val stripeShift by infinite.animateFloat(
@@ -187,11 +189,12 @@ fun DiagonalStripedCyberButton(
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontWeight = FontWeight.Black,
                     fontFamily = FontFamily.Monospace,
-                    letterSpacing = 1.6.sp,
-                    fontSize = 14.sp
+                    letterSpacing = letterSpacing,
+                    fontSize = fontSize
                 ),
                 color = Color.White,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

@@ -76,10 +76,14 @@ import com.example.ui.components.PeriodSystemHudCard
 import com.example.ui.components.PredictionDisplayMode
 import com.example.ui.components.PredictorShowcaseFooterCard
 import com.example.ui.components.SelectGameModeDialog
+import com.example.ui.components.SelectYourGameBanner
 import com.example.ui.components.SkullHologramCore
 import com.example.ui.components.StatusBadgePill
+import com.example.ui.components.SystemProtocolsCard
 import com.example.ui.components.TelegramSupportSectionCard
 import com.example.ui.components.UniqueGameEmblem
+import com.example.ui.components.VideoDashboardHeaderCard
+import com.example.ui.components.VideoGamePlatformCard
 import com.example.ui.components.generateInstantPrediction
 import com.example.ui.components.rememberDemoPeriodState
 import com.example.ui.theme.GlassOutline
@@ -125,7 +129,8 @@ fun GameDashboardScreen(
     onOpenNumbersTab: () -> Unit,
     onOpenBigSmallTab: () -> Unit,
     onOpenHistoryTab: () -> Unit,
-    onOpenAdminPanel: () -> Unit
+    onOpenAdminPanel: () -> Unit,
+    onSignOut: () -> Unit = {}
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(GalleryFilter.ALL) }
     var heroInterval by rememberSaveable { mutableStateOf(TimerInterval.SEC_30) }
@@ -189,13 +194,18 @@ fun GameDashboardScreen(
         }
     }
 
-    val displayedGames = remember(selectedFilter, countsByGame, instantResultsByGame) {
+    val orderedGames = remember {
+        val featured = listOf(GameModule.MANWIN, GameModule.JAI_CLUB)
+        featured + GameModule.entries.filter { it !in featured }
+    }
+
+    val displayedGames = remember(selectedFilter, countsByGame, instantResultsByGame, orderedGames) {
         when (selectedFilter) {
-            GalleryFilter.ALL -> GameModule.entries
-            GalleryFilter.WIN_SERIES -> GameModule.entries.filter { it.category == PlatformCategory.WIN_SERIES }
-            GalleryFilter.CLUB_HUB -> GameModule.entries.filter { it.category == PlatformCategory.CLUB_HUB }
-            GalleryFilter.SPECIAL_MODES -> GameModule.entries.filter { it.category == PlatformCategory.SPECIAL_MODES }
-            GalleryFilter.LOGGED -> GameModule.entries.filter {
+            GalleryFilter.ALL -> orderedGames
+            GalleryFilter.WIN_SERIES -> orderedGames.filter { it.category == PlatformCategory.WIN_SERIES }
+            GalleryFilter.CLUB_HUB -> orderedGames.filter { it.category == PlatformCategory.CLUB_HUB }
+            GalleryFilter.SPECIAL_MODES -> orderedGames.filter { it.category == PlatformCategory.SPECIAL_MODES }
+            GalleryFilter.LOGGED -> orderedGames.filter {
                 (countsByGame[it.id] ?: 0) > 0 || instantResultsByGame.containsKey(it.id)
             }
         }
@@ -210,27 +220,104 @@ fun GameDashboardScreen(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Futuristic 3D Command Hero Card
+        // 1. Video-matched top header: HEY, <NAME> • Gold PLAN • API ONLINE • EXIT • DEVICE ID
         item(span = { GridItemSpan(maxLineSpan) }) {
-            CommandCenterHeroCard(
+            VideoDashboardHeaderCard(
                 telemetry = telemetry,
-                activeKeyCode = activeKeyCode,
                 boundPlayerName = boundPlayerName,
-                totalLogs = historyEntries.size
+                isAdmin = isAdmin,
+                onSignOut = onSignOut
             )
         }
 
-        // 1b. Dedicated CONNECT UID icon + blinking LED card
+        // 2. Exact SYSTEM PROTOCOLS card (OFFICIAL 5.0 + rows 01, 02, 03)
         item(span = { GridItemSpan(maxLineSpan) }) {
-            ConnectUidHudCard(
-                playerName = boundPlayerName,
-                gameUid = boundGameUid
-            )
+            SystemProtocolsCard()
         }
 
-        // 2. Mode Switcher (BIG / SMALL vs NUMBER) with Period Number Banner directly underneath!
+        // 3. Chamfered glowing SELECT YOUR GAME banner + compact category filters
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SelectYourGameBanner(title = "SELECT YOUR GAME")
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GalleryFilter.entries.forEach { filter ->
+                        val selected = selectedFilter == filter
+                        Surface(
+                            onClick = { selectedFilter = filter },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) NeonBlue.copy(alpha = 0.24f) else VoidDeep.copy(alpha = 0.85f),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (selected) HyperCyan else GlassOutline.copy(alpha = 0.65f)
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("dashboard_filter_${filter.name.lowercase()}")
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = filter.label,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = if (selected) HyperCyan else TextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. 2-Column Game Platform Cards (Maan.win & JAI CLUB featured first like video 00:01)
+        if (displayedGames.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Glass3DCard(modifier = Modifier.fillMaxWidth(), accentColor = NeonBlue) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "NO LOGGED PLATFORMS YET",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = HyperCyan
+                        )
+                        Text(
+                            text = "Open any platform card or use Number / Big Small panels to save simulated rounds.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                }
+            }
+        } else {
+            items(displayedGames, key = { it.id }) { game ->
+                VideoGamePlatformCard(
+                    game = game,
+                    loggedCount = countsByGame[game.id] ?: 0,
+                    latestEntry = latestByGame[game.id],
+                    instantTapResult = instantResultsByGame[game.id],
+                    onClick = { openInstantPopupForGame(game) }
+                )
+            }
+        }
+
+        // 5. Mode Switcher (BIG / SMALL vs NUMBER) + Period Number Banner
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(
+                modifier = Modifier.padding(top = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 CyberModeSwitchBar(
                     selectedMode = dashboardMode,
                     onSelectMode = { dashboardMode = it }
@@ -246,7 +333,9 @@ fun GameDashboardScreen(
                             shape = RoundedCornerShape(10.dp),
                             color = if (active) NeonBlue.copy(alpha = 0.24f) else VoidDeep.copy(alpha = 0.85f),
                             border = BorderStroke(1.dp, if (active) HyperCyan else GlassOutline.copy(alpha = 0.6f)),
-                            modifier = Modifier.weight(1f).heightIn(min = 38.dp)
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
@@ -265,12 +354,20 @@ fun GameDashboardScreen(
             }
         }
 
-        // 2b. Display Over Other Apps (Floating Overlay HUD) Card
+        // 6. Dedicated CONNECT UID icon + blinking LED + Avatar card
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            ConnectUidHudCard(
+                playerName = boundPlayerName,
+                gameUid = boundGameUid
+            )
+        }
+
+        // 7. Display Over Other Apps (Floating Overlay HUD) Card
         item(span = { GridItemSpan(maxLineSpan) }) {
             FloatingOverlayControlCard()
         }
 
-        // 3. Quick Action Tiles (Number 0-9, Big/Small, History, plus owner-only Admin)
+        // 8. Quick Action Tiles (Number 0-9, Big/Small, History, plus owner-only Admin)
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -326,109 +423,6 @@ fun GameDashboardScreen(
                         )
                     }
                 }
-            }
-        }
-
-        // 4. Section Header + Category Filter Chips
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.GridView,
-                            contentDescription = null,
-                            tint = NeonBlue,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "PREDICTION ICONS • TAP FOR RESULT",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = HyperCyan
-                        )
-                    }
-                    Text(
-                        text = "${displayedGames.size} / ${GameModule.entries.size}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = NeonGreen
-                    )
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    GalleryFilter.entries.forEach { filter ->
-                        val selected = selectedFilter == filter
-                        Surface(
-                            onClick = { selectedFilter = filter },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (selected) NeonBlue.copy(alpha = 0.24f) else VoidDeep.copy(alpha = 0.85f),
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = if (selected) HyperCyan else GlassOutline.copy(alpha = 0.65f)
-                            ),
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("dashboard_filter_${filter.name.lowercase()}")
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 14.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = filter.label,
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = if (selected) HyperCyan else TextSecondary
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 5. 14-Game 3D Platform Cards
-        if (displayedGames.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Glass3DCard(modifier = Modifier.fillMaxWidth(), accentColor = NeonBlue) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "NO LOGGED PLATFORMS YET",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = HyperCyan
-                        )
-                        Text(
-                            text = "Open any platform card or use Number / Big Small panels to save simulated rounds.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                    }
-                }
-            }
-        } else {
-            items(displayedGames, key = { it.id }) { game ->
-                GameModuleCard3D(
-                    game = game,
-                    loggedCount = countsByGame[game.id] ?: 0,
-                    latestEntry = latestByGame[game.id],
-                    instantTapResult = instantResultsByGame[game.id],
-                    onClick = { openInstantPopupForGame(game) }
-                )
             }
         }
 

@@ -739,7 +739,8 @@ private fun MainHubScaffold(
                                         onOpenNumbersTab = { onSelectTab(HubTab.NUMBERS) },
                                         onOpenBigSmallTab = { onSelectTab(HubTab.BIG_SMALL) },
                                         onOpenHistoryTab = { onSelectTab(HubTab.HISTORY) },
-                                        onOpenAdminPanel = onOpenAdminDashboard
+                                        onOpenAdminPanel = onOpenAdminDashboard,
+                                        onSignOut = onSignOut
                                     )
                                 }
 
@@ -841,7 +842,7 @@ private fun PredictorTopHudBar(
                         .border(1.5.dp, VoidDeep, CircleShape)
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = topHeading,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
@@ -853,7 +854,14 @@ private fun PredictorTopHudBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    BlinkingApiOnlineBadge(online = apiOnline, compact = true)
+                    Text(
+                        text = "OFFICIAL 5.0",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = NeonGreen
+                        ),
+                        maxLines = 1
+                    )
                     if (!boundGameUid.isNullOrBlank()) {
                         ConnectUidLedBadge(gameUid = boundGameUid, compact = true)
                     }

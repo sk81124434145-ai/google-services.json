@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.predictor.vxqkrn"
     minSdk = 24
     targetSdk = 36
-    versionCode = 13
-    versionName = "5.0.13"
+    versionCode = 14
+    versionName = "5.0.14"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
