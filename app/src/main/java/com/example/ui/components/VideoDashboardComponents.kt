@@ -61,6 +61,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -421,12 +422,30 @@ fun OfficialGameHubHeroCard(
     val infinite = rememberInfiniteTransition(label = "hub_hero_glow")
     val auraAlpha by infinite.animateFloat(
         initialValue = 0.28f,
-        targetValue = 0.62f,
+        targetValue = 0.64f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "aura_alpha"
+    )
+    val floatY by infinite.animateFloat(
+        initialValue = -5f,
+        targetValue = 5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2300, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "hero_float_y"
+    )
+    val orbitAngle by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 7600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "hero_orbit"
     )
 
     Box(
@@ -458,7 +477,7 @@ fun OfficialGameHubHeroCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
-                modifier = Modifier.size(134.dp),
+                modifier = Modifier.size(144.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -471,6 +490,34 @@ fun OfficialGameHubHeroCard(
                             )
                         )
                     )
+                    val c = Offset(this.size.width / 2f, this.size.height / 2f)
+                    val r = this.size.minDimension * 0.46f
+                    val topLeft = Offset(c.x - r, c.y - r)
+                    val arcSize = androidx.compose.ui.geometry.Size(r * 2f, r * 2f)
+                    drawArc(
+                        color = HyperCyan.copy(alpha = 0.6f),
+                        startAngle = orbitAngle,
+                        sweepAngle = 78f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = 2.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                    )
+                    drawArc(
+                        color = ProtocolBorderBlue.copy(alpha = 0.55f),
+                        startAngle = orbitAngle + 180f,
+                        sweepAngle = 68f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = 2.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                    )
                 }
                 Image(
                     painter = painterResource(id = R.drawable.img_predictor_logo_v5),
@@ -478,9 +525,12 @@ fun OfficialGameHubHeroCard(
                     contentScale = ContentScale.Crop,
                     alignment = BiasAlignment(0f, -0.42f),
                     modifier = Modifier
-                        .size(116.dp)
+                        .size(114.dp)
+                        .graphicsLayer {
+                            translationY = floatY.dp.toPx()
+                        }
                         .clip(CircleShape)
-                        .border(1.4.dp, HyperCyan.copy(alpha = 0.45f), CircleShape)
+                        .border(1.4.dp, HyperCyan.copy(alpha = auraAlpha), CircleShape)
                 )
             }
 

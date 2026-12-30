@@ -805,8 +805,13 @@ private fun PredictorTopHudBar(
     val apiOnline = telemetry.networkConnected
     val indicatorColor = if (apiOnline) NeonGreen else StatusDisconnectedRed
     val adminColor = if (isAdmin) StatusVerifiedCyan else NeonBlue
-    val topHeading = if (!boundPlayerName.isNullOrBlank()) {
-        "WELCOME TO ${boundPlayerName.uppercase()}"
+    val topBarContextForName = LocalContext.current
+    val savedLocalName = remember(topBarContextForName, boundPlayerName) {
+        com.example.data.PlayerProfileStore.getSavedName(topBarContextForName)
+    }
+    val effectivePlayerName = boundPlayerName?.takeIf { it.isNotBlank() } ?: savedLocalName
+    val topHeading = if (!effectivePlayerName.isNullOrBlank()) {
+        "WELCOME TO ${effectivePlayerName.uppercase()}"
     } else {
         stringResource(R.string.brand_header)
     }

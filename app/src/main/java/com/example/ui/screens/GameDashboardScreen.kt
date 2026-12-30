@@ -225,9 +225,13 @@ fun GameDashboardScreen(
     ) {
         // 1. Post-login header: HEY, <USERNAME> • Gold PLAN • API ONLINE • LOGOUT • Copyable DEVICE ID
         item(span = { GridItemSpan(maxLineSpan) }) {
+            val dashboardContext = androidx.compose.ui.platform.LocalContext.current
+            val savedOnboardingName = remember(dashboardContext, boundPlayerName) {
+                com.example.data.PlayerProfileStore.getSavedName(dashboardContext)
+            }
             VideoDashboardHeaderCard(
                 telemetry = telemetry,
-                boundPlayerName = boundPlayerName,
+                boundPlayerName = boundPlayerName?.takeIf { it.isNotBlank() } ?: savedOnboardingName,
                 fallbackUsername = userEmail,
                 isAdmin = isAdmin,
                 onSignOut = onSignOut
