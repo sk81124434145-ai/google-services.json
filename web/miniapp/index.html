@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>PREDICTOR 5.0 — Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-0: #01050d;
+      --bg-1: #020919;
+      --bg-2: #04122a;
+      --cyan: #4cf8ff;
+      --blue: #0a7aff;
+      --blue-deep: #1558b0;
+      --green: #00ff88;
+      --gold: #ffd13b;
+      --purple: #b347ff;
+      --magenta: #c44dff;
+      --red: #ff2e55;
+      --text: #eaf6ff;
+      --muted: #92b2d6;
+      --border: rgba(46, 140, 255, 0.55);
+      --orbitron: 'Orbitron', 'Segoe UI', system-ui, sans-serif;
+      --rajdhani: 'Rajdhani', 'Segoe UI', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background: var(--bg-0);
+      color: var(--text);
+      font-family: var(--rajdhani);
+      overflow-x: hidden;
+    }
+
+    .app-frame {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #031026 0%, #020919 52%, #01050d 100%);
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 120, 255, 0.16);
+    }
+
+    canvas#cyberCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .screen {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: none;
+      flex-direction: column;
+      padding: calc(env(safe-area-inset-top, 0px) + 18px) 22px calc(env(safe-area-inset-bottom, 0px) + 22px);
+    }
+    .screen.active { display: flex; animation: screenIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .stagger-1 { animation: riseIn 0.45s 0.05s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .stagger-2 { animation: riseIn 0.45s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .stagger-3 { animation: riseIn 0.45s 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .stagger-4 { animation: riseIn 0.45s 0.30s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Buttons */
+    .btn-striped-blue {
+      position: relative;
+      width: 100%;
+      height: 52px;
+      border-radius: 999px;
+      border: 1.2px solid rgba(76, 248, 255, 0.85);
+      background: linear-gradient(90deg, #0c74ff 0%, #00b9de 100%);
+      color: #fff;
+      font-family: var(--rajdhani);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .btn-striped-blue::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(-55deg, rgba(0, 0, 0, 0.15) 0 14px, transparent 14px 28px);
+      background-size: 40px 40px;
+      animation: moveStripes 1.6s linear infinite;
+    }
+    .btn-striped-blue::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0; left: -40%;
+      width: 35%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+      transform: skewX(-20deg);
+      animation: sheenSweep 2.8s ease-in-out infinite;
+    }
+    .btn-striped-blue span { position: relative; z-index: 2; }
+    .btn-striped-blue:active { transform: scale(0.96); }
+    .btn-striped-blue:disabled {
+      opacity: 0.48;
+      border-color: #1e5278;
+      background: linear-gradient(90deg, #0c345e, #0b4657);
+      cursor: not-allowed;
+    }
+
+    .btn-striped-purple {
+      position: relative;
+      width: 100%;
+      height: 44px;
+      border-radius: 10px;
+      border: 1.2px solid rgba(224, 179, 255, 0.9);
+      background: linear-gradient(90deg, #7b2ff7 0%, #c44dff 50%, #7b2ff7 100%);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.14s ease;
+    }
+    .btn-striped-purple::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(-55deg, rgba(255, 255, 255, 0.18) 0 12px, transparent 12px 24px);
+      background-size: 34px 34px;
+      animation: moveStripes 1.3s linear infinite;
+    }
+    .btn-striped-purple span { position: relative; z-index: 2; }
+    .btn-striped-purple:active { transform: scale(0.96); }
+
+    @keyframes moveStripes {
+      from { background-position: 0 0; }
+      to { background-position: 40px 0; }
+    }
+    @keyframes sheenSweep {
+      0% { left: -45%; }
+      55%, 100% { left: 130%; }
+    }
+
+    .btn-outline {
+      width: 100%;
+      height: 50px;
+      border-radius: 999px;
+      border: 1.2px solid rgba(40, 130, 214, 0.72);
+      background: rgba(4, 13, 31, 0.8);
+      color: #cde5ff;
+      font-family: var(--rajdhani);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    .btn-outline:active { transform: scale(0.96); border-color: var(--cyan); }
+
+    .back-btn {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(76, 248, 255, 0.35);
+      background: rgba(4, 14, 34, 0.7);
+      color: var(--cyan);
+      font-size: 20px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Step 1: INTRO */
+    .logo-stage {
+      position: relative;
+      width: 224px;
+      height: 224px;
+      margin: 12px auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .holo-ring {
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--cyan);
+      border-bottom-color: var(--blue);
+      animation: spin 6.5s linear infinite;
+      opacity: 0.7;
+    }
+    .sonar-ring {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(76, 248, 255, 0.5);
+      animation: sonar 2.4s ease-out infinite;
+    }
+    .logo-img-float {
+      width: 196px;
+      height: 196px;
+      object-fit: contain;
+      border-radius: 26px;
+      animation: floatY 2.8s ease-in-out infinite;
+      filter: drop-shadow(0 0 24px rgba(10, 132, 255, 0.55));
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes sonar {
+      0% { transform: scale(0.75); opacity: 0.65; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(-7px); }
+      50% { transform: translateY(7px); }
+    }
+
+    .slash-row { display: flex; gap: 7px; margin-bottom: 10px; }
+    .slash {
+      width: 18px; height: 22px;
+      background: linear-gradient(180deg, var(--cyan), var(--blue));
+      transform: skewX(-22deg);
+      animation: slashPulse 1.5s ease-in-out infinite alternate;
+    }
+    .slash:nth-child(2) { animation-delay: 0.35s; }
+    @keyframes slashPulse { from { opacity: 0.45; } to { opacity: 1; } }
+
+    .welcome-sub {
+      font-family: var(--orbitron);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .brand-title-row { display: flex; align-items: center; gap: 10px; }
+    .brand-word {
+      font-family: var(--orbitron);
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+    }
+    .badge-50 {
+      position: relative;
+      display: inline-block;
+      padding: 4px 16px;
+      background: linear-gradient(90deg, #0a6bff, #00c2ee);
+      transform: skewX(-16deg);
+      font-family: var(--orbitron);
+      font-size: 20px;
+      font-weight: 900;
+      font-style: italic;
+      overflow: hidden;
+    }
+    .badge-50 span { display: inline-block; transform: skewX(16deg); }
+    .badge-50::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+      animation: sheenSweep 2.4s ease-in-out infinite;
+    }
+    .laser-line {
+      position: relative;
+      width: 140px;
+      height: 3px;
+      margin-top: 12px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--cyan), var(--blue), transparent);
+    }
+    .laser-dot {
+      position: absolute;
+      top: -2px;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 10px var(--cyan);
+      animation: laserGlide 2s ease-in-out infinite alternate;
+    }
+    @keyframes laserGlide { from { left: 0; } to { left: 112px; } }
+
+    .spacer { flex: 1; }
+    .bottom-stack { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+    .hint-text { text-align: center; font-size: 16px; color: #fff; }
+    .hint-text b { color: var(--cyan); }
+
+    /* Step 2 & 3 Skulls */
+    .sticker-stage {
+      position: relative;
+      width: 196px;
+      height: 196px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 700px;
+    }
+    .skull-circle {
+      width: 162px;
+      height: 162px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(76, 248, 255, 0.55);
+      box-shadow: 0 0 32px rgba(76, 248, 255, 0.35);
+      animation: floatY 2.4s ease-in-out infinite;
+    }
+    .skull-circle.gold {
+      border-color: rgba(255, 209, 59, 0.65);
+      box-shadow: 0 0 34px rgba(255, 209, 59, 0.35);
+    }
+
+    .disco-3d-wrap {
+      position: relative;
+      width: 164px;
+      height: 164px;
+      transform-style: preserve-3d;
+      animation: discoTurn 3.4s ease-in-out infinite;
+    }
+    @keyframes discoTurn {
+      0%, 100% { transform: rotateY(-22deg) translateY(-5px) rotateZ(-3deg); }
+      50% { transform: rotateY(22deg) translateY(6px) rotateZ(3deg); }
+    }
+    .star-eye {
+      position: absolute;
+      top: 36%;
+      width: 46px;
+      height: 46px;
+      pointer-events: none;
+      transform-origin: center;
+      animation: starPop 3.4s ease-in-out infinite;
+      filter: drop-shadow(0 0 10px rgba(255, 209, 59, 0.85));
+    }
+    .star-eye.left { left: 19%; }
+    .star-eye.right { right: 19%; }
+    @keyframes starPop {
+      0%, 10%, 42%, 58%, 90%, 100% { transform: scale(0) rotate(-18deg); opacity: 0; }
+      22%, 30%, 70%, 78% { transform: scale(1.08) rotate(8deg); opacity: 1; }
+    }
+    .glint-spark {
+      position: absolute;
+      left: 20%; top: 20%;
+      width: 26px; height: 26px;
+      pointer-events: none;
+      animation: glintPulse 1.4s ease-in-out infinite alternate;
+    }
+    @keyframes glintPulse {
+      from { transform: scale(0.45); opacity: 0.4; }
+      to { transform: scale(1.1); opacity: 1; }
+    }
+
+    .center-h1 {
+      font-family: var(--orbitron);
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      text-align: center;
+      color: #fff;
+    }
+    .center-h1 span { color: var(--cyan); }
+    .center-sub {
+      font-family: var(--orbitron);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2.6px;
+      text-align: center;
+      color: var(--cyan);
+      margin-top: 6px;
+    }
+
+    .name-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1.8px solid #1f5fa8;
+      padding: 12px 8px;
+      color: #fff;
+      font-family: var(--rajdhani);
+      font-size: 21px;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .name-input:focus { border-bottom-color: var(--cyan); }
+    .name-input::placeholder { color: #6b85a6; font-weight: 600; }
+
+    .key-input {
+      width: 100%;
+      height: 54px;
+      border-radius: 14px;
+      border: 1.2px solid #28588e;
+      background: rgba(4, 14, 33, 0.85);
+      color: #fff;
+      text-align: center;
+      font-family: var(--orbitron);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      outline: none;
+      text-transform: uppercase;
+    }
+    .key-input:focus { border-color: var(--cyan); }
+    .key-input::placeholder { font-family: var(--rajdhani); font-size: 18px; letter-spacing: 0.4px; color: #6b85a6; text-transform: none; }
+
+    .error-msg {
+      color: #ff5b76;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      min-height: 18px;
+    }
+
+    /* Step 4: Pitch-black Welcome Splash */
+    #screenWelcome {
+      background: #000 !important;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+    }
+    .welcome-splash-line {
+      font-family: var(--orbitron);
+      font-weight: 900;
+      margin: 5px 0;
+    }
+    .ws-1 { font-size: 28px; }
+    .ws-2 { font-size: 25px; }
+    .ws-3 {
+      font-size: 30px;
+      letter-spacing: 1.8px;
+      background: linear-gradient(90deg, #0a7aff, #4cf8ff, #0a7aff);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: textShimmer 2s linear infinite;
+    }
+    @keyframes textShimmer { to { background-position: 220% center; } }
+    .ws-bar {
+      width: 170px;
+      height: 3px;
+      border-radius: 99px;
+      background: #0f2544;
+      margin: 18px auto 0;
+      overflow: hidden;
+    }
+    .ws-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #0a7aff, #4cf8ff);
+      transition: width 2s ease;
+    }
+
+    /* Step 5: Homepage Dashboard */
+    .hud-header {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(4, 13, 32, 0.96), rgba(3, 8, 20, 0.94));
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .hud-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .hud-greet {
+      font-family: var(--orbitron);
+      font-size: 16px;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hud-greet span { color: var(--cyan); }
+    .api-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(0, 255, 136, 0.14);
+      border: 1px solid rgba(0, 255, 136, 0.72);
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .blink-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: dotBlink 0.7s ease-in-out infinite alternate;
+    }
+    @keyframes dotBlink { from { opacity: 0.25; } to { opacity: 1; } }
+
+    .mini-pill-btn {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(46, 140, 255, 0.65);
+      background: #0d1d38;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hud-divider {
+      height: 1px;
+      margin: 8px 0;
+      background: linear-gradient(90deg, rgba(76, 248, 255, 0.45), transparent);
+    }
+    .plan-text { color: var(--gold); font-weight: 800; font-size: 13px; letter-spacing: 0.8px; }
+    .device-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(46, 140, 255, 0.55);
+      background: #06152e;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      cursor: pointer;
+    }
+
+    .ticker-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: linear-gradient(90deg, #051733, #030e21, #051733);
+      margin-bottom: 10px;
+      font-size: 11px;
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+    .ticker-link { color: var(--cyan); font-weight: 700; cursor: pointer; text-decoration: none; }
+    .ticker-sec { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.7px; color: #cde6ff; }
+
+    .hero-hub-card {
+      border-radius: 20px;
+      border: 1.2px solid rgba(76, 248, 255, 0.48);
+      background: linear-gradient(180deg, #040d21, #020714, #051129);
+      padding: 20px 14px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .hero-skull-wrap {
+      position: relative;
+      width: 122px; height: 122px;
+      margin: 0 auto 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hero-skull-wrap img {
+      width: 102px; height: 102px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center 22%;
+      border: 1.5px solid rgba(76, 248, 255, 0.65);
+      animation: floatY 2.4s ease-in-out infinite;
+    }
+    .hero-hub-title { font-family: var(--orbitron); font-size: 22px; font-weight: 900; letter-spacing: 2.2px; }
+    .hero-hub-sub { font-family: var(--orbitron); font-size: 10px; letter-spacing: 3px; color: #9ac2ec; margin-top: 4px; }
+
+    .protocols-card {
+      border-radius: 18px;
+      border: 1.4px solid rgba(31, 122, 224, 0.78);
+      background: linear-gradient(180deg, #06152e, #030b1b, #061735);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .proto-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .proto-title-box { display: flex; align-items: center; gap: 10px; }
+    .proto-icon {
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(76, 248, 255, 0.72);
+      background: rgba(30, 136, 255, 0.22);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--cyan); font-weight: 900; font-size: 18px;
+    }
+    .proto-heading { font-family: var(--orbitron); font-size: 12.5px; font-weight: 900; line-height: 1.25; letter-spacing: 1.3px; }
+    .proto-heading span { color: var(--cyan); display: block; }
+    .official-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #1f7ae0;
+      background: #0a244d;
+      font-family: var(--orbitron);
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+    }
+    .proto-row {
+      display: flex;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(31, 122, 224, 0.36);
+      background: rgba(5, 17, 38, 0.94);
+      margin-top: 8px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: #d6eaff;
+    }
+    .proto-num {
+      flex-shrink: 0;
+      width: 28px; height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #2896ff, #0a4ca8);
+      border: 1px solid rgba(76, 248, 255, 0.65);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--orbitron);
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fff;
+    }
+    .scam-tag { color: var(--red); font-weight: 800; }
+
+    .select-game-banner {
+      border-radius: 16px;
+      border: 1.2px solid rgba(76, 248, 255, 0.6);
+      background: linear-gradient(180deg, #071733, #030b1d);
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .select-game-banner h3 { font-family: var(--orbitron); font-size: 14px; font-weight: 900; letter-spacing: 2px; }
+    .chevrons {
+      color: var(--cyan);
+      font-size: 18px;
+      line-height: 10px;
+      margin-top: 4px;
+      animation: bounceDown 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes bounceDown { from { transform: translateY(0); opacity: 0.55; } to { transform: translateY(4px); opacity: 1; } }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .game-card {
+      border-radius: 18px;
+      padding: 10px;
+      border: 1.5px solid rgba(255, 209, 59, 0.8);
+      background: linear-gradient(180deg, rgba(255, 209, 59, 0.14), #070c1f 45%, #050814);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      cursor: pointer;
+    }
+    .game-card.purple {
+      border-color: rgba(179, 71, 255, 0.85);
+      background: linear-gradient(180deg, rgba(179, 71, 255, 0.16), #070c1f 45%, #050814);
+    }
+    .game-logo-box {
+      height: 92px;
+      border-radius: 12px;
+      background: #02050c;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+      padding: 6px;
+    }
+    .game-logo-box.light { background: #fff; }
+    .game-logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .game-name { font-size: 15px; font-weight: 800; color: #fff; }
+    .server-ok {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .disclaimer-box {
+      border-radius: 12px;
+      border: 1px solid rgba(46, 140, 255, 0.35);
+      background: rgba(5, 13, 28, 0.82);
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: #7ea0c7;
+      line-height: 1.4;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(1, 5, 14, 0.86);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      border: 1.5px solid rgba(196, 77, 255, 0.72);
+      background: linear-gradient(180deg, #0a0f24, #050712, #090b1c);
+      padding: 18px;
+      text-align: center;
+    }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(76, 248, 255, 0.4);
+      background: #050d20;
+      margin-bottom: 12px;
+    }
+    .mode-tab {
+      padding: 8px 6px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--orbitron);
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      background: linear-gradient(90deg, #2758ff, #6d3bff);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(64, 100, 255, 0.5);
+    }
+    .period-plaque {
+      border-radius: 14px;
+      border: 1.2px solid rgba(76, 248, 255, 0.65);
+      background: #04122a;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .period-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--orbitron); font-size: 10px; color: var(--cyan); margin-bottom: 4px; }
+    .period-id { font-family: var(--mono); font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 0.8px; }
+    .timer-pill {
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--cyan);
+      background: rgba(0, 212, 255, 0.16);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .analyzer-box {
+      border-radius: 16px;
+      border: 1px solid rgba(179, 71, 255, 0.65);
+      background: #050817;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .analyzer-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 10px; margin-bottom: 12px; }
+    .progress-track {
+      width: 100%; height: 8px;
+      border-radius: 99px;
+      background: #141c38;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .progress-fill {
+      width: 0%; height: 100%;
+      background: linear-gradient(90deg, #00d4ff, #b347ff, #00ff88);
+      transition: width 0.15s linear;
+    }
+    .scan-row {
+      display: grid;
+      grid-template-columns: 1.5fr 0.6fr 0.9fr 0.7fr;
+      align-items: center;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: #c6d7f5;
+      margin-bottom: 3px;
+    }
+    .scan-row.active {
+      background: rgba(0, 212, 255, 0.18);
+      border: 1px solid rgba(76, 248, 255, 0.7);
+      color: #fff;
+    }
+    .color-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 2px; }
+
+    .result-ball {
+      width: 108px; height: 108px;
+      border-radius: 50%;
+      margin: 8px auto;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--orbitron);
+      font-size: 46px;
+      font-weight: 900;
+      color: #1c1c1c;
+      background: radial-gradient(circle at 35% 32%, #ffffff 0%, #ffe6eb 45%, #ff2e55 72%, #a80024 100%);
+      box-shadow: 0 0 28px rgba(255, 46, 85, 0.55);
+      animation: popIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .result-ball.green {
+      background: radial-gradient(circle at 35% 32%, #ffffff 0%, #e4ffef 45%, #00e676 72%, #008242 100%);
+      box-shadow: 0 0 28px rgba(0, 255, 136, 0.5);
+    }
+    .result-ball.violet {
+      background: radial-gradient(circle at 35% 32%, #ffffff 0%, #f5e6ff 45%, #b347ff 72%, #591696 100%);
+      box-shadow: 0 0 28px rgba(179, 71, 255, 0.55);
+    }
+    .bs-banner {
+      display: inline-block;
+      margin: 10px auto;
+      padding: 10px 28px;
+      border-radius: 14px;
+      font-family: var(--orbitron);
+      font-size: 34px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 3px;
+      animation: popIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .bs-banner.big {
+      color: #ffe066;
+      border: 2px solid #ffd13b;
+      background: linear-gradient(180deg, rgba(255, 209, 59, 0.25), rgba(140, 82, 0, 0.35));
+      text-shadow: 0 0 18px rgba(255, 209, 59, 0.6);
+    }
+    .bs-banner.small {
+      color: #d9b3ff;
+      border: 2px solid #b347ff;
+      background: linear-gradient(180deg, rgba(179, 71, 255, 0.28), rgba(62, 12, 110, 0.4));
+      text-shadow: 0 0 18px rgba(179, 71, 255, 0.65);
+    }
+    @keyframes popIn {
+      from { transform: scale(0.5); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .records-table {
+      border-top: 1px solid rgba(76, 248, 255, 0.25);
+      margin-top: 12px;
+      padding-top: 8px;
+      text-align: left;
+    }
+    .records-title { font-family: var(--orbitron); font-size: 10px; color: var(--cyan); letter-spacing: 1.5px; margin-bottom: 6px; text-align: center; }
+    .rec-head { font-size: 9px; color: #7fa0c4; font-family: var(--mono); }
+  </style>
+</head>
+<body>
+  <canvas id="cyberCanvas"></canvas>
+  <div class="app-frame">
+
+    <!-- STEP 1: INTRO -->
+    <section id="screenIntro" class="screen active">
+      <div class="logo-stage stagger-1">
+        <div class="sonar-ring"></div>
+        <div class="holo-ring"></div>
+        <img src="./assets/logo_v5.jpg" alt="Predictor 5.0 Logo" class="logo-img-float" />
+      </div>
+
+      <div class="stagger-2">
+        <div class="slash-row"><div class="slash"></div><div class="slash"></div></div>
+        <div class="welcome-sub">WELCOME TO</div>
+        <div class="brand-title-row">
+          <div class="brand-word">PREDICTOR</div>
+          <div class="badge-50"><span>5.0</span></div>
+        </div>
+        <div class="laser-line"><div class="laser-dot"></div></div>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div class="bottom-stack stagger-4">
+        <div class="hint-text">Click below to start the <b>predictor!</b></div>
+        <button id="btnStart" class="btn-striped-blue"><span>Let's Start</span></button>
+        <button id="btnJoinTelegram" class="btn-outline">Join Telegram</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: CHOOSE YOUR NAME -->
+    <section id="screenName" class="screen">
+      <div><button id="btnBackName" class="back-btn" aria-label="Back">&#8592;</button></div>
+      <div class="spacer"></div>
+
+      <div class="stagger-1">
+        <div class="sticker-stage">
+          <div class="sonar-ring" style="border-color: rgba(255,209,59,0.5);"></div>
+          <img src="./assets/skull_gold.jpg" alt="Choose Name Skull" class="skull-circle gold" />
+        </div>
+      </div>
+      <h1 class="center-h1 stagger-2">CHOOSE YOUR NAME</h1>
+      <div class="center-sub stagger-3">SET UP YOUR PLAYER PROFILE</div>
+
+      <div class="spacer"></div>
+
+      <div class="bottom-stack stagger-4">
+        <input id="inputPlayerName" class="name-input" type="text" maxlength="24" placeholder="Enter your name!" autocomplete="name" />
+        <button id="btnSaveName" class="btn-striped-blue" disabled><span>Save</span></button>
+      </div>
+    </section>
+
+    <!-- STEP 3: HELLO, <NAME>! / ACCESS KEY -->
+    <section id="screenKey" class="screen">
+      <div><button id="btnBackKey" class="back-btn" aria-label="Back">&#8592;</button></div>
+      <div class="spacer"></div>
+
+      <div class="stagger-1">
+        <div class="sticker-stage">
+          <div class="sonar-ring"></div>
+          <div class="disco-3d-wrap">
+            <img src="./assets/skull_disco.jpg" alt="Disco Skull" class="skull-circle" />
+            <!-- Animated golden 5-point star eyes -->
+            <svg class="star-eye left" viewBox="0 0 100 100" aria-hidden="true">
+              <defs><linearGradient id="sg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff59d"/><stop offset="55%" stop-color="#ffd13b"/><stop offset="100%" stop-color="#ffa000"/></linearGradient></defs>
+              <polygon points="50,6 62,36 95,38 69,59 77,91 50,74 23,91 31,59 5,38 38,36" fill="url(#sg1)" stroke="#9c5700" stroke-width="5" stroke-linejoin="round"/>
+            </svg>
+            <svg class="star-eye right" viewBox="0 0 100 100" aria-hidden="true">
+              <polygon points="50,6 62,36 95,38 69,59 77,91 50,74 23,91 31,59 5,38 38,36" fill="url(#sg1)" stroke="#9c5700" stroke-width="5" stroke-linejoin="round"/>
+            </svg>
+            <svg class="glint-spark" viewBox="0 0 100 100" aria-hidden="true">
+              <path d="M50 0 L62 38 L100 50 L62 62 L50 100 L38 62 L0 50 L38 38 Z" fill="#ffffff"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <h1 class="center-h1 stagger-2">HELLO, <span id="helloNameLabel">PLAYER!</span></h1>
+      <div class="center-sub stagger-3">ENTER YOUR ACCESS KEY</div>
+
+      <div class="spacer"></div>
+
+      <div class="bottom-stack stagger-4">
+        <input id="inputAccessKey" class="key-input" type="text" maxlength="28" placeholder="Paste your Access Key!" />
+        <div id="keyError" class="error-msg"></div>
+        <button id="btnSubmitKey" class="btn-striped-blue" disabled><span>Submit</span></button>
+        <button id="btnGetKey" class="btn-outline">Get Key</button>
+      </div>
+    </section>
+
+    <!-- STEP 4: WELCOME SPLASH -->
+    <section id="screenWelcome" class="screen">
+      <div>
+        <div class="welcome-splash-line ws-1">Hey <span id="splashName" style="color:#0a7aff;">PLAYER!</span></div>
+        <div class="welcome-splash-line ws-2"><span style="color:#0a7aff;">Welcome</span> to</div>
+        <div class="welcome-splash-line ws-3">PREDICTOR 5.0</div>
+        <div class="ws-bar"><div id="wsFill" class="ws-bar-fill"></div></div>
+      </div>
+    </section>
+
+    <!-- STEP 5: HOMEPAGE DASHBOARD -->
+    <section id="screenHome" class="screen">
+      <div class="hud-header">
+        <div class="hud-row">
+          <div class="hud-greet">HEY, <span id="homeName">PLAYER</span></div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <div class="api-pill"><span class="blink-dot"></span>API ONLINE</div>
+            <button id="btnLogout" class="mini-pill-btn">LOGOUT</button>
+          </div>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-row">
+          <div class="plan-text">Gold PLAN</div>
+          <button id="btnCopyDevice" class="device-chip">DEVICE ID : <span id="deviceIdVal">MINI50</span></button>
+        </div>
+      </div>
+
+      <div class="ticker-bar">
+        <span id="tickerAdmin" class="ticker-link">@lAnimeshTrader &#10004;</span>
+        <span style="color:var(--cyan);">&#8226;</span>
+        <span class="ticker-sec">SECURE CONNECTION ESTABLISHED</span>
+      </div>
+
+      <div class="hero-hub-card">
+        <div class="hero-skull-wrap">
+          <div class="holo-ring" style="inset:-4px;"></div>
+          <img src="./assets/logo_v5.jpg" alt="Predictor 5.0 Emblem" />
+        </div>
+        <div class="hero-hub-title">PREDICTOR 5.0</div>
+        <div class="hero-hub-sub">OFFICIAL GAME HUB</div>
+      </div>
+
+      <div class="protocols-card">
+        <div class="proto-header">
+          <div class="proto-title-box">
+            <div class="proto-icon">#</div>
+            <div class="proto-heading">SYSTEM<span>PROTOCOLS</span></div>
+          </div>
+          <div class="official-pill">OFFICIAL 5.0</div>
+        </div>
+        <div class="proto-row">
+          <div class="proto-num">01</div>
+          <div>We never ask for game deposits or promote third-party gambling websites.</div>
+        </div>
+        <div class="proto-row">
+          <div class="proto-num">02</div>
+          <div>Versions 4.0 or older are deprecated. Anyone selling them as current is a <span class="scam-tag">SCAM</span>.</div>
+        </div>
+        <div class="proto-row">
+          <div class="proto-num">03</div>
+          <div>For genuine access, purchase <b>ONLY</b> from our official admin: <span id="protoAdminLink" class="ticker-link">@lAnimeshTrader &#10004;</span></div>
+        </div>
+      </div>
+
+      <div class="select-game-banner">
+        <h3>SELECT YOUR GAME</h3>
+        <div class="chevrons">&#8964;<br/>&#8964;</div>
+      </div>
+
+      <div class="games-grid">
+        <div class="game-card" data-game="Maan.win">
+          <div class="game-logo-box"><img src="./assets/maan_win.png" alt="Maan.win" /></div>
+          <div class="game-name">Maan.win</div>
+          <div class="server-ok"><span class="blink-dot"></span>SERVER CONNECTED</div>
+          <button class="btn-striped-purple" type="button"><span>START PREDICTION</span></button>
+        </div>
+        <div class="game-card purple" data-game="JAI CLUB">
+          <div class="game-logo-box light"><img src="./assets/jai_club.jpg" alt="JAI CLUB" /></div>
+          <div class="game-name">JAI CLUB</div>
+          <div class="server-ok"><span class="blink-dot"></span>SERVER CONNECTED</div>
+          <button class="btn-striped-purple" type="button"><span>START PREDICTION</span></button>
+        </div>
+      </div>
+
+      <div class="disclaimer-box">
+        SIMULATED DEMO MINI APP — Results are randomly simulated for UI preview only. Full Firebase key verification runs inside the PREDICTOR 5.0 Android app.
+      </div>
+    </section>
+  </div>
+
+  <!-- SELECT GAME MODE MODAL -->
+  <div id="modeModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="font-family:var(--orbitron);font-size:18px;font-weight:900;color:var(--cyan);margin-bottom:6px;" id="modalGameName">MAAN.WIN</div>
+      <div style="font-family:var(--orbitron);font-size:13px;font-weight:800;margin-bottom:10px;">SELECT GAME MODE</div>
+      <div class="api-pill" style="margin-bottom:14px;"><span class="blink-dot"></span>SERVER CONNECTED</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">
+        <button class="btn-striped-purple" data-interval="30"><span>WINGO 30S</span></button>
+        <button class="btn-striped-purple" data-interval="60"><span>WINGO 1M</span></button>
+        <button class="btn-striped-purple" data-interval="120"><span>WINGO 2M</span></button>
+      </div>
+      <button id="btnCancelMode" class="btn-outline" style="height:42px;font-size:13px;">CANCEL</button>
+    </div>
+  </div>
+
+  <!-- ANALYZER MODAL -->
+  <div id="analyzerModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-family:var(--orbitron);font-size:13px;font-weight:900;color:var(--cyan);" id="anTitle">MAAN.WIN • 30S</div>
+        <button id="btnCloseAn" class="mini-pill-btn">CLOSE</button>
+      </div>
+
+      <div class="mode-switch">
+        <button id="tabBigSmall" class="mode-tab active">BIG / SMALL</button>
+        <button id="tabNumber" class="mode-tab">NUMBER</button>
+      </div>
+
+      <div class="period-plaque">
+        <div class="period-top"><span>PERIOD NUMBER</span><span id="anCountdown" class="timer-pill">00:30</span></div>
+        <div id="anPeriodId" class="period-id">20261230000000</div>
+      </div>
+
+      <div class="analyzer-box">
+        <div class="analyzer-head">
+          <span style="color:#b7ceff;font-weight:700;">5.0 API</span>
+          <span id="anStatusBadge" style="color:var(--green);font-weight:700;">LIVE SERVER</span>
+        </div>
+
+        <div id="stageStandby">
+          <img src="./assets/logo_v5.jpg" alt="Standby Skull" style="width:74px;height:74px;border-radius:50%;object-fit:cover;object-position:center 22%;margin:6px auto;display:block;border:1.5px solid rgba(76,248,255,0.5);" />
+          <div style="font-family:var(--orbitron);font-size:10px;color:#b7d4ff;letter-spacing:1px;margin:8px 0 4px;">TAP BELOW TO GET NEXT PREDICTION</div>
+        </div>
+
+        <div id="stageScanning" style="display:none;">
+          <div class="progress-track"><div id="scanProgress" class="progress-fill"></div></div>
+          <div id="scanRows"></div>
+          <div id="scanStatusText" style="font-family:var(--mono);font-size:10px;color:var(--cyan);margin-top:8px;">ANALYZING LIVE HISTORY...</div>
+        </div>
+
+        <div id="stageResult" style="display:none;"></div>
+      </div>
+
+      <button id="btnGetPrediction" class="btn-striped-purple" style="height:48px;font-size:13px;"><span>GET PREDICTION</span></button>
+
+      <div class="records-table">
+        <div class="records-title">GAME RECORDS</div>
+        <div class="scan-row rec-head"><span>PERIOD</span><span>NUM</span><span>B/S</span><span>COLOR</span></div>
+        <div id="recordsBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const JOIN_TELEGRAM_URL = "https://t.me/+PfiSV3ZTM6gwNTFl";
+      const GET_KEY_TELEGRAM_URL = "https://t.me/lAnimeshTrader?text=Hello%2C%20I%20want%20PREDICTOR%205.0%20Access%20Key";
+      const STORAGE_NAME_KEY = "predictor5_player_name";
+      const STORAGE_DEV_KEY = "predictor5_device_id";
+
+      // Telegram WebApp SDK init
+      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (tg) {
+        try {
+          tg.ready();
+          tg.expand();
+          if (tg.setHeaderColor) tg.setHeaderColor("#020919");
+          if (tg.setBackgroundColor) tg.setBackgroundColor("#01050d");
+        } catch (_) {}
+      }
+
+      function openTgLink(url) {
+        if (tg && typeof tg.openTelegramLink === "function" && url.startsWith("https://t.me/")) {
+          tg.openTelegramLink(url);
+        } else {
+          window.open(url, "_blank", "noopener,noreferrer");
+        }
+      }
+
+      // Stable short device ID
+      let deviceId = localStorage.getItem(STORAGE_DEV_KEY);
+      if (!deviceId) {
+        deviceId = "TG" + Math.random().toString(36).slice(2, 8).toUpperCase();
+        localStorage.setItem(STORAGE_DEV_KEY, deviceId);
+      }
+
+      // State
+      let currentScreen = "screenIntro";
+      let playerName = localStorage.getItem(STORAGE_NAME_KEY) || (tg?.initDataUnsafe?.user?.first_name || "");
+      let selectedGame = "Maan.win";
+      let selectedInterval = 30;
+      let displayMode = "BIG_SMALL"; // BIG_SMALL | NUMBER
+      let lockedResults = {}; // key: game::interval::period -> { digit, outcome }
+      let records = [];
+      let isAnalyzing = false;
+      let clockTimer = null;
+
+      function showScreen(id) {
+        currentScreen = id;
+        document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+        const el = document.getElementById(id);
+        if (el) el.classList.add("active");
+        if (id === "screenHome") {
+          document.getElementById("homeName").textContent = (playerName || "PLAYER").toUpperCase();
+          document.getElementById("deviceIdVal").textContent = deviceId;
+        }
+      }
+
+      // Step 1
+      document.getElementById("btnStart").addEventListener("click", () => {
+        const inp = document.getElementById("inputPlayerName");
+        inp.value = playerName || "";
+        document.getElementById("btnSaveName").disabled = inp.value.trim().length < 2;
+        showScreen("screenName");
+      });
+      document.getElementById("btnJoinTelegram").addEventListener("click", () => openTgLink(JOIN_TELEGRAM_URL));
+
+      // Step 2
+      document.getElementById("btnBackName").addEventListener("click", () => showScreen("screenIntro"));
+      const inpName = document.getElementById("inputPlayerName");
+      const btnSaveName = document.getElementById("btnSaveName");
+      inpName.addEventListener("input", () => {
+        btnSaveName.disabled = inpName.value.trim().length < 2;
+      });
+      btnSaveName.addEventListener("click", () => {
+        const cleaned = inpName.value.trim();
+        if (cleaned.length < 2) return;
+        playerName = cleaned;
+        localStorage.setItem(STORAGE_NAME_KEY, cleaned);
+        document.getElementById("helloNameLabel").textContent = cleaned.toUpperCase() + "!";
+        showScreen("screenKey");
+      });
+
+      // Step 3
+      document.getElementById("btnBackKey").addEventListener("click", () => showScreen("screenName"));
+      const inpKey = document.getElementById("inputAccessKey");
+      const btnSubmitKey = document.getElementById("btnSubmitKey");
+      const keyError = document.getElementById("keyError");
+      inpKey.addEventListener("input", () => {
+        inpKey.value = inpKey.value.toUpperCase();
+        keyError.textContent = "";
+        btnSubmitKey.disabled = inpKey.value.trim().length < 4;
+      });
+      btnSubmitKey.addEventListener("click", () => {
+        const val = inpKey.value.trim();
+        if (val.length < 4) {
+          keyError.textContent = "Please paste your access key first.";
+          return;
+        }
+        document.getElementById("splashName").textContent = (playerName || "PLAYER").toUpperCase() + "!";
+        showScreen("screenWelcome");
+        const fill = document.getElementById("wsFill");
+        fill.style.width = "0%";
+        requestAnimationFrame(() => { fill.style.width = "100%"; });
+        setTimeout(() => {
+          if (currentScreen === "screenWelcome") showScreen("screenHome");
+        }, 2200);
+      });
+      document.getElementById("btnGetKey").addEventListener("click", () => openTgLink(GET_KEY_TELEGRAM_URL));
+      document.getElementById("screenWelcome").addEventListener("click", () => showScreen("screenHome"));
+
+      // Home actions
+      document.getElementById("btnLogout").addEventListener("click", () => showScreen("screenIntro"));
+      document.getElementById("tickerAdmin").addEventListener("click", () => openTgLink(GET_KEY_TELEGRAM_URL));
+      document.getElementById("protoAdminLink").addEventListener("click", () => openTgLink(GET_KEY_TELEGRAM_URL));
+      document.getElementById("btnCopyDevice").addEventListener("click", () => {
+        if (navigator.clipboard) navigator.clipboard.writeText(deviceId).catch(() => {});
+        const old = document.getElementById("deviceIdVal").textContent;
+        document.getElementById("deviceIdVal").textContent = "COPIED";
+        setTimeout(() => { document.getElementById("deviceIdVal").textContent = old; }, 1100);
+      });
+
+      // Game Cards -> SELECT GAME MODE modal
+      const modeModal = document.getElementById("modeModal");
+      document.querySelectorAll(".game-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          selectedGame = card.getAttribute("data-game") || "Maan.win";
+          document.getElementById("modalGameName").textContent = selectedGame.toUpperCase();
+          modeModal.classList.add("open");
+        });
+      });
+      document.getElementById("btnCancelMode").addEventListener("click", () => modeModal.classList.remove("open"));
+      modeModal.querySelectorAll("[data-interval]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedInterval = parseInt(btn.getAttribute("data-interval"), 10);
+          modeModal.classList.remove("open");
+          openAnalyzer();
+        });
+      });
+
+      // Period clock math
+      function computePeriod(intervalSec) {
+        const now = Math.floor(Date.now() / 1000);
+        const rem = intervalSec - (now % intervalSec);
+        const d = new Date();
+        const ymd = d.getUTCFullYear().toString()
+          + String(d.getUTCMonth() + 1).padStart(2, "0")
+          + String(d.getUTCDate()).padStart(2, "0");
+        const slot = String(Math.floor((now % 86400) / intervalSec) + 1).padStart(4, "0");
+        const suffix = intervalSec === 30 ? "10" : intervalSec === 60 ? "20" : "30";
+        return {
+          periodId: ymd + suffix + slot,
+          remaining: rem,
+          label: "00:" + String(rem).padStart(2, "0")
+        };
+      }
+
+      function dotColors(digit) {
+        if (digit === 0) return ["#b347ff", "#ff2e55"];
+        if (digit === 5) return ["#b347ff", "#00ff88"];
+        return [1, 3, 7, 9].includes(digit) ? ["#00ff88"] : ["#ff2e55"];
+      }
+
+      function renderRecords() {
+        const body = document.getElementById("recordsBody");
+        body.innerHTML = "";
+        records.slice(0, 5).forEach((r) => {
+          const row = document.createElement("div");
+          row.className = "scan-row";
+          const c1 = document.createElement("span"); c1.textContent = r.period.slice(-7);
+          const c2 = document.createElement("span"); c2.textContent = String(r.digit);
+          const c3 = document.createElement("span"); c3.textContent = r.outcome;
+          c3.style.color = r.outcome === "BIG" ? "#ffd13b" : "#b347ff";
+          const c4 = document.createElement("span");
+          dotColors(r.digit).forEach((col) => {
+            const dot = document.createElement("i");
+            dot.className = "color-dot";
+            dot.style.background = col;
+            c4.appendChild(dot);
+          });
+          row.append(c1, c2, c3, c4);
+          body.appendChild(row);
+        });
+      }
+
+      function seedRecords() {
+        records = [];
+        const p = computePeriod(selectedInterval).periodId;
+        const base = BigInt(p);
+        for (let i = 1; i <= 5; i++) {
+          const digit = Math.floor(Math.random() * 10);
+          records.push({
+            period: (base - BigInt(i)).toString(),
+            digit,
+            outcome: digit >= 5 ? "BIG" : "SMALL"
+          });
+        }
+        renderRecords();
+      }
+
+      function renderResult(res) {
+        const box = document.getElementById("stageResult");
+        box.innerHTML = "";
+        if (displayMode === "BIG_SMALL") {
+          const b = document.createElement("div");
+          b.className = "bs-banner " + (res.outcome === "BIG" ? "big" : "small");
+          b.textContent = res.outcome;
+          box.appendChild(b);
+        } else {
+          const ball = document.createElement("div");
+          let cls = "result-ball";
+          if (res.digit === 0 || res.digit === 5) cls += " violet";
+          else if ([1,3,7,9].includes(res.digit)) cls += " green";
+          ball.className = cls;
+          ball.textContent = String(res.digit);
+          box.appendChild(ball);
+        }
+        document.getElementById("stageStandby").style.display = "none";
+        document.getElementById("stageScanning").style.display = "none";
+        box.style.display = "block";
+      }
+
+      function refreshAnalyzerUi() {
+        const p = computePeriod(selectedInterval);
+        document.getElementById("anPeriodId").textContent = p.periodId;
+        document.getElementById("anCountdown").textContent = p.label;
+        const lockKey = `${selectedGame}::${selectedInterval}::${p.periodId}`;
+        const existing = lockedResults[lockKey];
+        const btn = document.getElementById("btnGetPrediction");
+        if (existing && !isAnalyzing) {
+          renderResult(existing);
+          btn.querySelector("span").textContent = `LOCKED • ${p.label}`;
+          btn.disabled = true;
+        } else if (!isAnalyzing) {
+          document.getElementById("stageStandby").style.display = "block";
+          document.getElementById("stageScanning").style.display = "none";
+          document.getElementById("stageResult").style.display = "none";
+          document.getElementById("anStatusBadge").textContent = "LIVE SERVER";
+          btn.querySelector("span").textContent = "GET PREDICTION";
+          btn.disabled = false;
+        }
+      }
+
+      const analyzerModal = document.getElementById("analyzerModal");
+      function openAnalyzer() {
+        const label = selectedInterval === 30 ? "30S" : selectedInterval === 60 ? "1M" : "2M";
+        document.getElementById("anTitle").textContent = `${selectedGame.toUpperCase()} • ${label}`;
+        seedRecords();
+        refreshAnalyzerUi();
+        analyzerModal.classList.add("open");
+        clearInterval(clockTimer);
+        clockTimer = setInterval(refreshAnalyzerUi, 1000);
+      }
+
+      document.getElementById("btnCloseAn").addEventListener("click", () => {
+        analyzerModal.classList.remove("open");
+        clearInterval(clockTimer);
+      });
+
+      document.getElementById("tabBigSmall").addEventListener("click", () => {
+        displayMode = "BIG_SMALL";
+        document.getElementById("tabBigSmall").classList.add("active");
+        document.getElementById("tabNumber").classList.remove("active");
+        refreshAnalyzerUi();
+      });
+      document.getElementById("tabNumber").addEventListener("click", () => {
+        displayMode = "NUMBER";
+        document.getElementById("tabNumber").classList.add("active");
+        document.getElementById("tabBigSmall").classList.remove("active");
+        refreshAnalyzerUi();
+      });
+
+      document.getElementById("btnGetPrediction").addEventListener("click", () => {
+        if (isAnalyzing) return;
+        const p = computePeriod(selectedInterval);
+        const lockKey = `${selectedGame}::${selectedInterval}::${p.periodId}`;
+        if (lockedResults[lockKey]) return;
+
+        isAnalyzing = true;
+        const btn = document.getElementById("btnGetPrediction");
+        btn.disabled = true;
+        btn.querySelector("span").textContent = "ANALYZING...";
+        document.getElementById("anStatusBadge").textContent = "ANALYZING SERVER DATA";
+        document.getElementById("stageStandby").style.display = "none";
+        document.getElementById("stageResult").style.display = "none";
+        document.getElementById("stageScanning").style.display = "block";
+
+        const scanRows = document.getElementById("scanRows");
+        const phases = [
+          "CONNECTING SERVER HISTORY...",
+          "ANALYZING LIVE HISTORY...",
+          "SCANNING PATTERN MATRIX...",
+          "LOCKING ROUND SIGNAL..."
+        ];
+        let step = 0;
+        const total = 16;
+        const base = BigInt(p.periodId);
+
+        const iv = setInterval(() => {
+          step++;
+          document.getElementById("scanProgress").style.width = Math.min(100, (step / total) * 100) + "%";
+          document.getElementById("scanStatusText").textContent = phases[Math.min(phases.length - 1, Math.floor((step / total) * phases.length))];
+          scanRows.innerHTML = "";
+          for (let i = 0; i < 6; i++) {
+            const d = Math.floor(Math.random() * 10);
+            const row = document.createElement("div");
+            row.className = "scan-row" + (i === (step % 6) ? " active" : "");
+            const c1 = document.createElement("span"); c1.textContent = (base - BigInt(i + step)).toString().slice(-7);
+            const c2 = document.createElement("span"); c2.textContent = String(d);
+            const c3 = document.createElement("span"); c3.textContent = d >= 5 ? "BIG" : "SMALL";
+            c3.style.color = d >= 5 ? "#ffd13b" : "#b347ff";
+            const c4 = document.createElement("span");
+            dotColors(d).forEach((col) => {
+              const dot = document.createElement("i"); dot.className = "color-dot"; dot.style.background = col; c4.appendChild(dot);
+            });
+            row.append(c1, c2, c3, c4);
+            scanRows.appendChild(row);
+          }
+
+          if (step >= total) {
+            clearInterval(iv);
+            isAnalyzing = false;
+            const digit = Math.floor(Math.random() * 10);
+            const res = { digit, outcome: digit >= 5 ? "BIG" : "SMALL" };
+            lockedResults[lockKey] = res;
+            records.unshift({ period: p.periodId, digit, outcome: res.outcome });
+            renderRecords();
+            document.getElementById("anStatusBadge").textContent = "LIVE SERVER";
+            refreshAnalyzerUi();
+          }
+        }, 125);
+      });
+
+      // Warped perspective grid + lightning bolts + trend graph Canvas loop
+      const canvas = document.getElementById("cyberCanvas");
+      const ctx = canvas.getContext("2d");
+      let t = 0;
+
+      function resize() {
+        canvas.width = window.innerWidth * window.devicePixelRatio;
+        canvas.height = window.innerHeight * window.devicePixelRatio;
+        ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      function drawBolt(x0, y0, pts, alpha) {
+        if (alpha <= 0.02) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        pts.forEach(([x, y]) => ctx.lineTo(x, y));
+        ctx.strokeStyle = `rgba(76, 248, 255, ${alpha * 0.45})`;
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.85})`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function renderBg() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        if (currentScreen !== "screenWelcome") {
+          const cx = w * 0.5;
+          const cy = h * 0.34;
+          const scroll = (t * 0.004) % 1;
+
+          // Glow
+          const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, w * 0.9);
+          g.addColorStop(0, "rgba(10, 95, 224, 0.32)");
+          g.addColorStop(1, "transparent");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+
+          // Vertical curved lines
+          ctx.strokeStyle = "rgba(21, 88, 176, 0.28)";
+          ctx.lineWidth = 1;
+          for (let i = 0; i <= 10; i++) {
+            const norm = (i / 10) * 2 - 1;
+            ctx.beginPath();
+            for (let s = 0; s <= 18; s++) {
+              const fy = s / 18;
+              const bow = 1 + Math.max(0, 1 - Math.pow(fy - 0.34, 2) * 1.15) * 0.16;
+              const x = cx + norm * (w * 0.56) * bow;
+              const y = fy * h;
+              if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+
+          // Scrolling horizontal curved lines
+          for (let r = 0; r < 18; r++) {
+            const fy = (r + scroll) / 18;
+            ctx.beginPath();
+            for (let s = 0; s <= 16; s++) {
+              const fx = s / 16;
+              const norm = fx * 2 - 1;
+              const y = fy * h - norm * norm * 18 * (0.45 - fy);
+              if (s === 0) ctx.moveTo(fx * w, y); else ctx.lineTo(fx * w, y);
+            }
+            const edge = Math.min(1, fy * 4, (1 - fy) * 4);
+            ctx.strokeStyle = `rgba(30, 117, 230, ${0.24 * edge})`;
+            ctx.stroke();
+          }
+
+          // Faint trend graph on Name & Key steps
+          if (currentScreen === "screenName" || currentScreen === "screenKey") {
+            ctx.beginPath();
+            for (let i = 0; i <= 32; i++) {
+              const fx = i / 32;
+              const ang = fx * 4.5 * Math.PI + t * 0.03;
+              const y = h * 0.36 + (0.5 - fx) * 30 + (Math.sin(ang) * 0.6 + Math.sin(ang * 2.3 + 1) * 0.4) * 20;
+              if (i === 0) ctx.moveTo(fx * w, y); else ctx.lineTo(fx * w, y);
+            }
+            ctx.strokeStyle = "rgba(76, 248, 255, 0.22)";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+
+          // Lightning bolts crackling intermittently
+          const bc = (t * 0.008) % 1;
+          const a1 = bc > 0.14 && bc < 0.28 ? Math.sin(((bc - 0.14) / 0.14) * Math.PI) * 0.72 : 0;
+          const a2 = bc > 0.56 && bc < 0.70 ? Math.sin(((bc - 0.56) / 0.14) * Math.PI) * 0.66 : 0;
+          drawBolt(w * 0.34, h * 0.24, [[w * 0.26, h * 0.28], [w * 0.30, h * 0.31], [w * 0.16, h * 0.35], [w * 0.21, h * 0.39], [w * 0.12, h * 0.45]], a1);
+          drawBolt(w * 0.62, h * 0.22, [[w * 0.72, h * 0.26], [w * 0.67, h * 0.30], [w * 0.81, h * 0.33], [w * 0.76, h * 0.39], [w * 0.88, h * 0.44]], a2);
+        }
+
+        t += 1;
+        requestAnimationFrame(renderBg);
+      }
+      renderBg();
+    })();
+  </script>
+</body>
+</html>
