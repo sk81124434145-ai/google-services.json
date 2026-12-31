@@ -116,8 +116,9 @@ service cloud.firestore {
 
     // --- Collection: /access_keys/{keyCode} ---
     match /access_keys/{keyCode} {
-      // Signed-in users can verify a specific key by exact ID, but CANNOT enumerate/list keys.
-      allow get: if isSignedIn() && isValidId(keyCode);
+      // Exact-key lookup allows both Android APK users and Telegram Mini App users to verify a specific key.
+      // Listing/enumeration, creation, updates, and deletion remain strictly locked down.
+      allow get: if isValidId(keyCode) && keyCode.size() >= 6 && keyCode.size() <= 40;
       allow list: if isAdmin();
 
       // Only administrators can create access keys.

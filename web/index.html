@@ -436,22 +436,6 @@
     .error-msg.ok { color: var(--green); }
     .error-msg.warn { color: var(--gold); }
 
-    .btn-browser-fallback {
-      width: 100%;
-      height: 40px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 209, 59, 0.72);
-      background: rgba(255, 209, 59, 0.14);
-      color: var(--gold);
-      font-family: var(--orbitron);
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      cursor: pointer;
-      display: none;
-    }
-    .btn-browser-fallback.show { display: block; }
-
     /* Step 4: Pitch-black Welcome Splash */
     #screenWelcome {
       background: #000 !important;
@@ -1015,7 +999,6 @@
       <div class="bottom-stack stagger-4">
         <input id="inputAccessKey" class="key-input" type="text" maxlength="40" placeholder="Paste your Access Key!" autocomplete="off" spellcheck="false" />
         <div id="keyError" class="error-msg"></div>
-        <button id="btnOpenBrowser" class="btn-browser-fallback" type="button">OPEN IN CHROME / BROWSER</button>
         <button id="btnSubmitKey" class="btn-striped-blue" disabled><span>Submit</span></button>
         <button id="btnGetKey" class="btn-outline" type="button">Get Key</button>
       </div>
@@ -1100,7 +1083,7 @@
       <div id="gamesGrid" class="games-grid"></div>
 
       <div class="disclaimer-box">
-        LIVE FIREBASE KEY VERIFICATION — Keys are checked directly against the PREDICTOR 5.0 Firestore registry (active, unexpired, unrevoked, account-bound). Analyzer signals are simulated for UI preview.
+        LIVE KEY VERIFICATION — Keys are checked directly against the PREDICTOR 5.0 Firebase registry (active, unexpired, unrevoked). Account binding is enforced inside the Android APK. Analyzer signals are simulated for UI preview.
       </div>
     </section>
   </div>
@@ -1171,21 +1154,9 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
-      getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signInWithRedirect,
-      getRedirectResult,
-      onAuthStateChanged,
-      signOut
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import {
       getFirestore,
       doc,
-      getDocFromServer,
-      setDoc,
-      updateDoc,
-      serverTimestamp
+      getDocFromServer
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const FIREBASE_CONFIG = {
@@ -1197,10 +1168,7 @@
     };
 
     const app = initializeApp(FIREBASE_CONFIG);
-    const auth = getAuth(app);
     const db = getFirestore(app);
-    const googleProvider = new GoogleAuthProvider();
-    googleProvider.setCustomParameters({ prompt: "select_account" });
 
     const JOIN_TELEGRAM_URL = "https://t.me/+PfiSV3ZTM6gwNTFl";
     const GET_KEY_TELEGRAM_URL = "https://t.me/lAnimeshTrader?text=Hello%2C%20I%20want%20PREDICTOR%205.0%20Access%20Key";
@@ -1253,15 +1221,6 @@
       }
     }
 
-    function openInExternalBrowser() {
-      const target = window.location.href;
-      if (tg && typeof tg.openLink === "function") {
-        tg.openLink(target);
-      } else {
-        window.open(target, "_blank", "noopener,noreferrer");
-      }
-    }
-
     // Detect restricted embedded WebView (Telegram)
     function isLikelyEmbeddedWebView() {
       const ua = navigator.userAgent || "";
@@ -1277,7 +1236,6 @@
 
     // State
     let currentScreen = "screenIntro";
-    let currentUser = null;
     let verifiedAccessKey = null;
     let activeFilter = "ALL";
     let playerName = localStorage.getItem(STORAGE_NAME_KEY) || (tg?.initDataUnsafe?.user?.first_name || "");
@@ -1306,18 +1264,9 @@
       btn.disabled = isVerifyingKey || norm.length < 4;
     }
 
-    function updateAuthUi(user) {
-      currentUser = user;
-      const btnOpenBrowser = document.getElementById("btnOpenBrowser");
-      if (user && btnOpenBrowser) {
-        btnOpenBrowser.classList.remove("show");
-      }
-      updateSubmitEnabled();
-    }
-
     function showScreen(id) {
-      // Security gate: NEVER allow entering Home without verified Firebase user & key
-      if (id === "screenHome" && (!currentUser || !verifiedAccessKey)) {
+      // Security gate: NEVER allow entering Home without a live-verified access key
+      if (id === "screenHome" && !verifiedAccessKey) {
         id = "screenKey";
       }
       currentScreen = id;
@@ -1325,7 +1274,7 @@
       const el = document.getElementById(id);
       if (el) el.classList.add("active");
       if (id === "screenHome") {
-        document.getElementById("homeName").textContent = (playerName || currentUser?.displayName || "PLAYER").toUpperCase();
+        document.getElementById("homeName").textContent = (playerName || "PLAYER").toUpperCase();
         document.getElementById("deviceIdVal").textContent = deviceId;
         renderGamesGrid();
       }
@@ -1394,104 +1343,11 @@
       });
     });
 
-    const SESSION_PENDING_KEY = "predictor5_pending_key";
-
-    // Seamless APK-style auth triggered automatically inside Submit (no separate Google box)
-    async function ensureSignedInForKey(pendingKey) {
-      if (auth.currentUser) return true;
-      sessionStorage.setItem(SESSION_PENDING_KEY, pendingKey);
-      try {
-        await signInWithPopup(auth, googleProvider);
-        return Boolean(auth.currentUser);
-      } catch (err) {
-        const code = err?.code || "";
-        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-          try {
-            await signInWithRedirect(auth, googleProvider);
-            return false;
-          } catch (redirErr) {
-            sessionStorage.removeItem(SESSION_PENDING_KEY);
-            handleAuthError(redirErr);
-            return false;
-          }
-        }
-        sessionStorage.removeItem(SESSION_PENDING_KEY);
-        handleAuthError(err);
-        return false;
-      }
-    }
-
-    function handleAuthError(err) {
-      const code = err?.code || "";
-      if (code === "auth/unauthorized-domain") {
-        setKeyMsg("Domain not authorized yet. Add sk81124434145-ai.github.io in Firebase Console → Auth → Settings → Authorized domains.");
-      } else if (code === "auth/popup-closed-by-user") {
-        setKeyMsg("Verification cancelled. Tap Submit again.");
-      } else if (isLikelyEmbeddedWebView()) {
-        document.getElementById("btnOpenBrowser").classList.add("show");
-        setKeyMsg("Telegram WebView blocked verification. Tap OPEN IN CHROME / BROWSER below.");
-      } else {
-        setKeyMsg(err?.message || "Verification failed. Please try again.");
-      }
-    }
-
-    getRedirectResult(auth).catch((err) => {
-      sessionStorage.removeItem(SESSION_PENDING_KEY);
-      if (err) handleAuthError(err);
-    });
-
-    onAuthStateChanged(auth, async (user) => {
-      updateAuthUi(user);
-      if (user) {
-        const pending = normalizeKey(sessionStorage.getItem(SESSION_PENDING_KEY));
-        if (pending && KEY_REGEX.test(pending)) {
-          sessionStorage.removeItem(SESSION_PENDING_KEY);
-          document.getElementById("helloNameLabel").textContent = (playerName || "PLAYER").toUpperCase() + "!";
-          document.getElementById("inputAccessKey").value = pending;
-          showScreen("screenKey");
-          await completeKeySubmission(pending);
-          return;
-        }
-        const savedKey = normalizeKey(localStorage.getItem(STORAGE_VERIFIED_KEY));
-        if (savedKey && KEY_REGEX.test(savedKey) && !verifiedAccessKey) {
-          const inp = document.getElementById("inputAccessKey");
-          if (inp && !inp.value) inp.value = savedKey;
-          updateSubmitEnabled();
-        }
-      } else {
-        verifiedAccessKey = null;
-        if (currentScreen === "screenHome") {
-          showScreen("screenKey");
-        }
-      }
-    });
-
-    document.getElementById("btnOpenBrowser").addEventListener("click", openInExternalBrowser);
-
-    // Strict Firestore Access Key verification (matches PredictorRepository.kt + firestore.rules)
+    // Direct live Firestore exact-key verification (works 100% inside Telegram, zero Google Sign-In)
     async function verifyKeyWithFirestore(rawKey) {
       const normalized = normalizeKey(rawKey);
       if (!KEY_REGEX.test(normalized)) {
         return { ok: false, message: "Invalid key format. Use letters, numbers & hyphens (6–40 chars)." };
-      }
-      if (!auth.currentUser) {
-        return { ok: false, message: "Please sign in with Google first to verify your key." };
-      }
-
-      const uid = auth.currentUser.uid;
-      const safeDevice = ("Web " + deviceId + (isLikelyEmbeddedWebView() ? " (TG)" : "")).slice(0, 100);
-      const safeDisplayName = (playerName || auth.currentUser.displayName || "Player").trim().slice(0, 80) || "Player";
-
-      let userSnap = null;
-      try {
-        userSnap = await getDocFromServer(doc(db, "users", uid));
-        if (userSnap.exists() && userSnap.data()?.deviceBlocked === true) {
-          return { ok: false, message: "DEVICE NOT SUPPORTED — This device is blocked by the administrator." };
-        }
-      } catch (err) {
-        if (err?.code === "unavailable") {
-          return { ok: false, message: "Unable to reach server. Check your internet connection." };
-        }
       }
 
       let keySnap;
@@ -1499,13 +1355,13 @@
         keySnap = await getDocFromServer(doc(db, "access_keys", normalized));
       } catch (err) {
         if (err?.code === "permission-denied") {
-          return { ok: false, message: "Permission denied. Sign in again with Google and retry." };
+          return { ok: false, message: "Server rule not deployed yet. Please try again in a moment." };
         }
-        return { ok: false, message: "Server verification failed. Check internet and try again." };
+        return { ok: false, message: "Unable to verify key with server. Check your internet and retry." };
       }
 
       if (!keySnap.exists()) {
-        return { ok: false, message: "ACCESS DENIED — Key not found in backend registry." };
+        return { ok: false, message: "ACCESS DENIED — Invalid access key." };
       }
 
       const data = keySnap.data() || {};
@@ -1515,63 +1371,25 @@
         : 0;
 
       if (status === "REVOKED") {
-        return { ok: false, message: "KEY REVOKED — This key was revoked by the administrator." };
+        return { ok: false, message: "KEY REVOKED — This key has been revoked by the administrator." };
       }
       if (status !== "ACTIVE" || expiryMs <= Date.now()) {
         return { ok: false, message: "KEY EXPIRED — This key has expired. Tap Get Key for a new key." };
       }
-      if (data.claimedByUid && data.claimedByUid !== uid) {
-        return { ok: false, message: "KEY IN USE — This key is already bound to another account." };
-      }
 
-      // Claim/bind key atomically (matches firestore.rules Action 2)
-      try {
-        await updateDoc(doc(db, "access_keys", normalized), {
-          claimedByUid: uid,
-          claimedDeviceName: safeDevice,
-          updatedAt: serverTimestamp()
-        });
-      } catch (err) {
-        return { ok: false, message: "Could not claim key on server. Try again or contact @lAnimeshTrader." };
-      }
-
-      // Sync user session (matches firestore.rules isValidUserSession)
       const resolvedBoundName = String(data.boundPlayerName || data.label || "").trim().slice(0, 80);
-      const resolvedBoundUid = String(data.boundGameUid || "").trim().slice(0, 40);
-      try {
-        if (userSnap && userSnap.exists()) {
-          await updateDoc(doc(db, "users", uid), {
-            displayName: safeDisplayName,
-            activeKeyCode: normalized,
-            boundPlayerName: resolvedBoundName,
-            boundGameUid: resolvedBoundUid,
-            deviceName: safeDevice,
-            deviceSupported: true,
-            updatedAt: serverTimestamp()
-          });
-        } else {
-          await setDoc(doc(db, "users", uid), {
-            userId: uid,
-            displayName: safeDisplayName,
-            activeKeyCode: normalized,
-            boundPlayerName: resolvedBoundName,
-            boundGameUid: resolvedBoundUid,
-            deviceName: safeDevice,
-            deviceSupported: true,
-            deviceBlocked: false,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp()
-          });
-        }
-      } catch (_) {
-        // Key claim succeeded; session metadata sync failure is non-blocking
-      }
-
       if (resolvedBoundName && !localStorage.getItem(STORAGE_NAME_KEY)) {
         playerName = resolvedBoundName;
       }
 
       return { ok: true, keyCode: normalized };
+    }
+
+    // Pre-fill last verified key if saved (still requires live verification on Submit)
+    const savedKeyOnLoad = normalizeKey(localStorage.getItem(STORAGE_VERIFIED_KEY));
+    if (savedKeyOnLoad && KEY_REGEX.test(savedKeyOnLoad)) {
+      document.getElementById("inputAccessKey").value = savedKeyOnLoad;
+      updateSubmitEnabled();
     }
 
     // Step 1
@@ -1611,7 +1429,14 @@
       updateSubmitEnabled();
     });
 
-    async function completeKeySubmission(norm) {
+    btnSubmitKey.addEventListener("click", async () => {
+      if (isVerifyingKey) return;
+      const norm = normalizeKey(inpKey.value);
+      if (!KEY_REGEX.test(norm)) {
+        setKeyMsg("Invalid key format (6–40 chars: A-Z, 0-9, hyphen).");
+        return;
+      }
+
       isVerifyingKey = true;
       btnSubmitKey.disabled = true;
       btnSubmitKey.querySelector("span").textContent = "Verifying...";
@@ -1629,7 +1454,6 @@
         return;
       }
 
-      sessionStorage.removeItem(SESSION_PENDING_KEY);
       verifiedAccessKey = result.keyCode;
       localStorage.setItem(STORAGE_VERIFIED_KEY, result.keyCode);
       setKeyMsg("KEY VERIFIED!", "ok");
@@ -1642,43 +1466,15 @@
       setTimeout(() => {
         if (currentScreen === "screenWelcome") showScreen("screenHome");
       }, 2100);
-    }
-
-    btnSubmitKey.addEventListener("click", async () => {
-      if (isVerifyingKey) return;
-      const norm = normalizeKey(inpKey.value);
-      if (!KEY_REGEX.test(norm)) {
-        setKeyMsg("Invalid key format (6–40 chars: A-Z, 0-9, hyphen).");
-        return;
-      }
-
-      isVerifyingKey = true;
-      btnSubmitKey.disabled = true;
-      btnSubmitKey.querySelector("span").textContent = "Verifying...";
-      document.getElementById("btnOpenBrowser").classList.remove("show");
-
-      if (!auth.currentUser) {
-        setKeyMsg("Verifying account...", "warn");
-        const signedIn = await ensureSignedInForKey(norm);
-        if (!signedIn) {
-          isVerifyingKey = false;
-          btnSubmitKey.querySelector("span").textContent = "Submit";
-          updateSubmitEnabled();
-          return;
-        }
-      }
-
-      await completeKeySubmission(norm);
     });
 
     document.getElementById("btnGetKey").addEventListener("click", () => openTgLink(GET_KEY_TELEGRAM_URL));
     document.getElementById("screenWelcome").addEventListener("click", () => showScreen("screenHome"));
 
     // Home actions
-    document.getElementById("btnLogout").addEventListener("click", async () => {
+    document.getElementById("btnLogout").addEventListener("click", () => {
       verifiedAccessKey = null;
       localStorage.removeItem(STORAGE_VERIFIED_KEY);
-      await signOut(auth).catch(() => {});
       inpKey.value = "";
       setKeyMsg("");
       showScreen("screenIntro");
