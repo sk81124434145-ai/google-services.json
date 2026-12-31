@@ -436,56 +436,6 @@
     .error-msg.ok { color: var(--green); }
     .error-msg.warn { color: var(--gold); }
 
-    .auth-box {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      padding: 10px 12px;
-      border-radius: 14px;
-      border: 1px solid rgba(76, 248, 255, 0.38);
-      background: rgba(5, 16, 36, 0.86);
-    }
-    .auth-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .auth-email {
-      font-family: var(--mono);
-      font-size: 10.5px;
-      color: var(--cyan);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      text-align: left;
-    }
-    .auth-label {
-      font-family: var(--mono);
-      font-size: 9.5px;
-      color: var(--muted);
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-    }
-    .btn-google {
-      width: 100%;
-      height: 44px;
-      border-radius: 999px;
-      border: 1.2px solid rgba(255, 255, 255, 0.72);
-      background: rgba(255, 255, 255, 0.96);
-      color: #10203a;
-      font-family: var(--rajdhani);
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 0.3px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      cursor: pointer;
-    }
-    .btn-google:active { transform: scale(0.98); }
     .btn-browser-fallback {
       width: 100%;
       height: 40px;
@@ -1063,29 +1013,10 @@
       <div class="spacer"></div>
 
       <div class="bottom-stack stagger-4">
-        <div class="auth-box">
-          <div class="auth-row">
-            <span class="auth-label">Firebase Auth</span>
-            <button id="btnSwitchGoogle" class="mini-pill-btn" type="button" style="display:none;">SWITCH</button>
-          </div>
-          <div id="authSignedInRow" class="auth-row" style="display:none;">
-            <span id="authEmailText" class="auth-email"></span>
-            <span class="api-pill"><span class="blink-dot"></span>VERIFIED</span>
-          </div>
-          <button id="btnGoogleSignIn" class="btn-google" type="button">
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
-              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
-              <path fill="#FBBC05" d="M5.27 14.29A7.12 7.12 0 0 1 4.9 12c0-.8.14-1.57.37-2.29V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.98-3.09z"/>
-              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
-            </svg>
-            <span>Sign in with Google to Verify Key</span>
-          </button>
-          <button id="btnOpenBrowser" class="btn-browser-fallback" type="button">OPEN IN CHROME / BROWSER</button>
-        </div>
         <input id="inputAccessKey" class="key-input" type="text" maxlength="40" placeholder="Paste your Access Key!" autocomplete="off" spellcheck="false" />
         <div id="keyError" class="error-msg"></div>
-        <button id="btnSubmitKey" class="btn-striped-blue" disabled><span>Verify &amp; Login</span></button>
+        <button id="btnOpenBrowser" class="btn-browser-fallback" type="button">OPEN IN CHROME / BROWSER</button>
+        <button id="btnSubmitKey" class="btn-striped-blue" disabled><span>Submit</span></button>
         <button id="btnGetKey" class="btn-outline" type="button">Get Key</button>
       </div>
     </section>
@@ -1372,30 +1303,14 @@
     function updateSubmitEnabled() {
       const norm = normalizeKey(document.getElementById("inputAccessKey").value);
       const btn = document.getElementById("btnSubmitKey");
-      btn.disabled = isVerifyingKey || !currentUser || !KEY_REGEX.test(norm);
+      btn.disabled = isVerifyingKey || norm.length < 4;
     }
 
     function updateAuthUi(user) {
       currentUser = user;
-      const btnGoogle = document.getElementById("btnGoogleSignIn");
-      const signedRow = document.getElementById("authSignedInRow");
-      const emailTxt = document.getElementById("authEmailText");
-      const btnSwitch = document.getElementById("btnSwitchGoogle");
       const btnOpenBrowser = document.getElementById("btnOpenBrowser");
-
-      if (user) {
-        btnGoogle.style.display = "none";
+      if (user && btnOpenBrowser) {
         btnOpenBrowser.classList.remove("show");
-        signedRow.style.display = "flex";
-        btnSwitch.style.display = "inline-flex";
-        emailTxt.textContent = user.email || user.displayName || "Google Account";
-      } else {
-        btnGoogle.style.display = "flex";
-        signedRow.style.display = "none";
-        btnSwitch.style.display = "none";
-        if (isLikelyEmbeddedWebView()) {
-          btnOpenBrowser.classList.add("show");
-        }
       }
       updateSubmitEnabled();
     }
@@ -1479,24 +1394,30 @@
       });
     });
 
-    // Real Firebase Auth handlers
-    async function triggerGoogleSignIn() {
-      setKeyMsg("Opening Google Sign-In...", "warn");
+    const SESSION_PENDING_KEY = "predictor5_pending_key";
+
+    // Seamless APK-style auth triggered automatically inside Submit (no separate Google box)
+    async function ensureSignedInForKey(pendingKey) {
+      if (auth.currentUser) return true;
+      sessionStorage.setItem(SESSION_PENDING_KEY, pendingKey);
       try {
         await signInWithPopup(auth, googleProvider);
-        setKeyMsg("Google account connected. Enter your Access Key.", "ok");
+        return Boolean(auth.currentUser);
       } catch (err) {
         const code = err?.code || "";
         if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
           try {
             await signInWithRedirect(auth, googleProvider);
-            return;
+            return false;
           } catch (redirErr) {
+            sessionStorage.removeItem(SESSION_PENDING_KEY);
             handleAuthError(redirErr);
-            return;
+            return false;
           }
         }
+        sessionStorage.removeItem(SESSION_PENDING_KEY);
         handleAuthError(err);
+        return false;
       }
     }
 
@@ -1505,22 +1426,32 @@
       if (code === "auth/unauthorized-domain") {
         setKeyMsg("Domain not authorized yet. Add sk81124434145-ai.github.io in Firebase Console → Auth → Settings → Authorized domains.");
       } else if (code === "auth/popup-closed-by-user") {
-        setKeyMsg("Sign-in cancelled. Tap Sign in with Google again.");
+        setKeyMsg("Verification cancelled. Tap Submit again.");
       } else if (isLikelyEmbeddedWebView()) {
         document.getElementById("btnOpenBrowser").classList.add("show");
-        setKeyMsg("Telegram WebView blocked Google Sign-In. Tap OPEN IN CHROME / BROWSER above to verify your key.");
+        setKeyMsg("Telegram WebView blocked verification. Tap OPEN IN CHROME / BROWSER below.");
       } else {
-        setKeyMsg(err?.message || "Google Sign-In failed. Please try again.");
+        setKeyMsg(err?.message || "Verification failed. Please try again.");
       }
     }
 
     getRedirectResult(auth).catch((err) => {
+      sessionStorage.removeItem(SESSION_PENDING_KEY);
       if (err) handleAuthError(err);
     });
 
     onAuthStateChanged(auth, async (user) => {
       updateAuthUi(user);
       if (user) {
+        const pending = normalizeKey(sessionStorage.getItem(SESSION_PENDING_KEY));
+        if (pending && KEY_REGEX.test(pending)) {
+          sessionStorage.removeItem(SESSION_PENDING_KEY);
+          document.getElementById("helloNameLabel").textContent = (playerName || "PLAYER").toUpperCase() + "!";
+          document.getElementById("inputAccessKey").value = pending;
+          showScreen("screenKey");
+          await completeKeySubmission(pending);
+          return;
+        }
         const savedKey = normalizeKey(localStorage.getItem(STORAGE_VERIFIED_KEY));
         if (savedKey && KEY_REGEX.test(savedKey) && !verifiedAccessKey) {
           const inp = document.getElementById("inputAccessKey");
@@ -1535,14 +1466,7 @@
       }
     });
 
-    document.getElementById("btnGoogleSignIn").addEventListener("click", triggerGoogleSignIn);
     document.getElementById("btnOpenBrowser").addEventListener("click", openInExternalBrowser);
-    document.getElementById("btnSwitchGoogle").addEventListener("click", async () => {
-      verifiedAccessKey = null;
-      localStorage.removeItem(STORAGE_VERIFIED_KEY);
-      await signOut(auth).catch(() => {});
-      setKeyMsg("Signed out. Select a Google account to continue.", "warn");
-    });
 
     // Strict Firestore Access Key verification (matches PredictorRepository.kt + firestore.rules)
     async function verifyKeyWithFirestore(rawKey) {
@@ -1687,26 +1611,15 @@
       updateSubmitEnabled();
     });
 
-    btnSubmitKey.addEventListener("click", async () => {
-      if (isVerifyingKey) return;
-      if (!auth.currentUser) {
-        setKeyMsg("Please sign in with Google first to verify your key.");
-        return;
-      }
-      const norm = normalizeKey(inpKey.value);
-      if (!KEY_REGEX.test(norm)) {
-        setKeyMsg("Invalid key format (6–40 chars: A-Z, 0-9, hyphen).");
-        return;
-      }
-
+    async function completeKeySubmission(norm) {
       isVerifyingKey = true;
       btnSubmitKey.disabled = true;
-      btnSubmitKey.querySelector("span").textContent = "Verifying with Server...";
-      setKeyMsg("Checking access key in Firebase Firestore...", "warn");
+      btnSubmitKey.querySelector("span").textContent = "Verifying...";
+      setKeyMsg("Checking access key...", "warn");
 
       const result = await verifyKeyWithFirestore(norm);
       isVerifyingKey = false;
-      btnSubmitKey.querySelector("span").textContent = "Verify & Login";
+      btnSubmitKey.querySelector("span").textContent = "Submit";
       updateSubmitEnabled();
 
       if (!result.ok) {
@@ -1716,6 +1629,7 @@
         return;
       }
 
+      sessionStorage.removeItem(SESSION_PENDING_KEY);
       verifiedAccessKey = result.keyCode;
       localStorage.setItem(STORAGE_VERIFIED_KEY, result.keyCode);
       setKeyMsg("KEY VERIFIED!", "ok");
@@ -1728,6 +1642,33 @@
       setTimeout(() => {
         if (currentScreen === "screenWelcome") showScreen("screenHome");
       }, 2100);
+    }
+
+    btnSubmitKey.addEventListener("click", async () => {
+      if (isVerifyingKey) return;
+      const norm = normalizeKey(inpKey.value);
+      if (!KEY_REGEX.test(norm)) {
+        setKeyMsg("Invalid key format (6–40 chars: A-Z, 0-9, hyphen).");
+        return;
+      }
+
+      isVerifyingKey = true;
+      btnSubmitKey.disabled = true;
+      btnSubmitKey.querySelector("span").textContent = "Verifying...";
+      document.getElementById("btnOpenBrowser").classList.remove("show");
+
+      if (!auth.currentUser) {
+        setKeyMsg("Verifying account...", "warn");
+        const signedIn = await ensureSignedInForKey(norm);
+        if (!signedIn) {
+          isVerifyingKey = false;
+          btnSubmitKey.querySelector("span").textContent = "Submit";
+          updateSubmitEnabled();
+          return;
+        }
+      }
+
+      await completeKeySubmission(norm);
     });
 
     document.getElementById("btnGetKey").addEventListener("click", () => openTgLink(GET_KEY_TELEGRAM_URL));

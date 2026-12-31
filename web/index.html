@@ -2,2323 +2,2002 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PREDICTOR 5.0 — WinGo Demo Practice</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>PREDICTOR 5.0 — Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-dark: #22090d;
-      --card-burgundy: #3b161b;
-      --card-deep: #290d11;
-      --card-tray: #1c070a;
-      --peach-top: #ff7c76;
-      --peach-mid: #ffaa99;
-      --peach-light: #ffd5c2;
-      --coral-red: #fb5353;
-      --coral-soft: #ff6e68;
-      --green: #17b15e;
-      --green-dark: #118c4a;
-      --violet: #b659fe;
-      --violet-dark: #8833d9;
-      --orange-big: #ffa82e;
-      --blue-small: #6ea8f4;
-      --text-white: #ffffff;
-      --text-soft: #f3d5d1;
-      --text-muted: #b68a86;
-      --text-dark: #2a0d12;
+      --bg-0: #01050d;
+      --bg-1: #020919;
+      --bg-2: #04122a;
+      --cyan: #4cf8ff;
+      --blue: #0a7aff;
+      --blue-deep: #1558b0;
+      --green: #00ff88;
+      --gold: #ffd13b;
+      --purple: #b347ff;
+      --magenta: #c44dff;
+      --red: #ff2e55;
+      --text: #eaf6ff;
+      --muted: #92b2d6;
+      --border: rgba(46, 140, 255, 0.55);
+      --orbitron: 'Orbitron', 'Segoe UI', system-ui, sans-serif;
+      --rajdhani: 'Rajdhani', 'Segoe UI', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: #170609;
-      color: var(--text-white);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-    }
-
-    .app-shell {
+    html, body {
       width: 100%;
-      max-width: 430px;
       min-height: 100vh;
-      background: var(--bg-dark);
-      position: relative;
-      padding-bottom: 34px;
-      box-shadow: 0 0 40px rgba(0, 0, 0, 0.7);
+      background: var(--bg-0);
+      color: var(--text);
+      font-family: var(--rajdhani);
       overflow-x: hidden;
     }
 
-    /* Warm Coral-to-Peach Hero Top Backdrop (Matches Screenshot) */
-    .hero-backdrop {
-      background: linear-gradient(180deg, #ff7e78 0%, #ffb4a1 54%, #ffd0bd 82%, var(--bg-dark) 100%);
-      padding: 10px 14px 16px;
+    .app-frame {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #031026 0%, #020919 52%, #01050d 100%);
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 120, 255, 0.16);
     }
 
-    /* Top Header Bar */
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
+    canvas#cyberCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
     }
 
-    .icon-btn {
-      width: 34px;
-      height: 34px;
+    .screen {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: none;
+      flex-direction: column;
+      padding: calc(env(safe-area-inset-top, 0px) + 18px) 22px calc(env(safe-area-inset-bottom, 0px) + 22px);
+    }
+    .screen.active { display: flex; animation: screenIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .stagger-1 { animation: riseIn 0.45s 0.05s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .stagger-2 { animation: riseIn 0.45s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .stagger-3 { animation: riseIn 0.45s 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .stagger-4 { animation: riseIn 0.45s 0.30s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Buttons */
+    .btn-striped-blue {
+      position: relative;
+      width: 100%;
+      height: 52px;
+      border-radius: 999px;
+      border: 1.2px solid rgba(76, 248, 255, 0.85);
+      background: linear-gradient(90deg, #0c74ff 0%, #00b9de 100%);
+      color: #fff;
+      font-family: var(--rajdhani);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .btn-striped-blue::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(-55deg, rgba(0, 0, 0, 0.15) 0 14px, transparent 14px 28px);
+      background-size: 40px 40px;
+      animation: moveStripes 1.6s linear infinite;
+    }
+    .btn-striped-blue::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0; left: -40%;
+      width: 35%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+      transform: skewX(-20deg);
+      animation: sheenSweep 2.8s ease-in-out infinite;
+    }
+    .btn-striped-blue span { position: relative; z-index: 2; }
+    .btn-striped-blue:active { transform: scale(0.96); }
+    .btn-striped-blue:disabled {
+      opacity: 0.48;
+      border-color: #1e5278;
+      background: linear-gradient(90deg, #0c345e, #0b4657);
+      cursor: not-allowed;
+    }
+
+    .btn-striped-purple {
+      position: relative;
+      width: 100%;
+      height: 44px;
+      border-radius: 10px;
+      border: 1.2px solid rgba(224, 179, 255, 0.9);
+      background: linear-gradient(90deg, #7b2ff7 0%, #c44dff 50%, #7b2ff7 100%);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.14s ease;
+    }
+    .btn-striped-purple::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(-55deg, rgba(255, 255, 255, 0.18) 0 12px, transparent 12px 24px);
+      background-size: 34px 34px;
+      animation: moveStripes 1.3s linear infinite;
+    }
+    .btn-striped-purple span { position: relative; z-index: 2; }
+    .btn-striped-purple:active { transform: scale(0.96); }
+
+    @keyframes moveStripes {
+      from { background-position: 0 0; }
+      to { background-position: 40px 0; }
+    }
+    @keyframes sheenSweep {
+      0% { left: -45%; }
+      55%, 100% { left: 130%; }
+    }
+
+    .btn-outline {
+      width: 100%;
+      height: 50px;
+      border-radius: 999px;
+      border: 1.2px solid rgba(40, 130, 214, 0.72);
+      background: rgba(4, 13, 31, 0.8);
+      color: #cde5ff;
+      font-family: var(--rajdhani);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    .btn-outline:active { transform: scale(0.96); border-color: var(--cyan); }
+
+    .back-btn {
+      width: 42px; height: 42px;
       border-radius: 50%;
-      border: none;
-      background: rgba(255, 255, 255, 0.16);
-      color: #ffffff;
+      border: 1px solid rgba(76, 248, 255, 0.35);
+      background: rgba(4, 14, 34, 0.7);
+      color: var(--cyan);
+      font-size: 20px;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
-      font-size: 16px;
     }
 
-    .top-brand {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      line-height: 1.05;
-    }
-
-    .brand-logo-text {
-      font-size: 21px;
-      font-weight: 900;
-      font-style: italic;
-      letter-spacing: 0.8px;
-      background: linear-gradient(180deg, #fff5c0 0%, #ff5a36 52%, #b91c1c 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 2px 3px rgba(60, 8, 8, 0.45));
-    }
-
-    .brand-demo-tag {
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.9px;
-      color: #3a1116;
-      background: rgba(255, 255, 255, 0.72);
-      padding: 2px 8px;
-      border-radius: 999px;
-      margin-top: 2px;
-    }
-
-    .top-right-icons {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .sync-dot-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 8px;
-      border-radius: 999px;
-      background: rgba(28, 7, 10, 0.58);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      font-size: 10px;
-      font-weight: 800;
-      color: #6ee7b7;
-    }
-
-    .blink-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #22c55e;
-      box-shadow: 0 0 8px #22c55e;
-      animation: pulseDot 0.9s infinite alternate ease-in-out;
-    }
-
-    @keyframes pulseDot {
-      0% { opacity: 0.3; transform: scale(0.8); }
-      100% { opacity: 1; transform: scale(1.2); }
-    }
-
-    /* Glossy Burgundy Virtual Demo Balance Card */
-    .wallet-card {
+    /* Step 1: INTRO */
+    .logo-stage {
       position: relative;
-      border-radius: 20px;
-      background: linear-gradient(135deg, #4b1d23 0%, #5c252b 45%, #3d151a 100%);
-      padding: 16px 16px 14px;
-      overflow: hidden;
-      box-shadow: 0 10px 22px rgba(45, 10, 14, 0.38);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      text-align: center;
-    }
-
-    .wallet-card::before {
-      content: "";
-      position: absolute;
-      width: 170px;
-      height: 170px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.04) 70%);
-      left: -34px;
-      bottom: -48px;
-      pointer-events: none;
-    }
-
-    .wallet-card::after {
-      content: "";
-      position: absolute;
-      width: 185px;
-      height: 185px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.05) 72%);
-      right: -36px;
-      top: -54px;
-      pointer-events: none;
-    }
-
-    .wallet-content {
-      position: relative;
-      z-index: 2;
+      width: 224px;
+      height: 224px;
+      margin: 12px auto 14px;
       display: flex;
-      flex-direction: column;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+    }
+    .holo-ring {
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--cyan);
+      border-bottom-color: var(--blue);
+      animation: spin 6.5s linear infinite;
+      opacity: 0.7;
+    }
+    .sonar-ring {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(76, 248, 255, 0.5);
+      animation: sonar 2.4s ease-out infinite;
+    }
+    .logo-img-float {
+      width: 196px;
+      height: 196px;
+      object-fit: contain;
+      border-radius: 26px;
+      animation: floatY 2.8s ease-in-out infinite;
+      filter: drop-shadow(0 0 24px rgba(10, 132, 255, 0.55));
     }
 
-    .wallet-balance-line {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes sonar {
+      0% { transform: scale(0.75); opacity: 0.65; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(-7px); }
+      50% { transform: translateY(7px); }
     }
 
-    .balance-amount {
+    .slash-row { display: flex; gap: 7px; margin-bottom: 10px; }
+    .slash {
+      width: 18px; height: 22px;
+      background: linear-gradient(180deg, var(--cyan), var(--blue));
+      transform: skewX(-22deg);
+      animation: slashPulse 1.5s ease-in-out infinite alternate;
+    }
+    .slash:nth-child(2) { animation-delay: 0.35s; }
+    @keyframes slashPulse { from { opacity: 0.45; } to { opacity: 1; } }
+
+    .welcome-sub {
+      font-family: var(--orbitron);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .brand-title-row { display: flex; align-items: center; gap: 10px; }
+    .brand-word {
+      font-family: var(--orbitron);
       font-size: 24px;
       font-weight: 900;
-      letter-spacing: 0.3px;
-      color: #ffffff;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      letter-spacing: 1.5px;
     }
-
-    .balance-unit-badge {
-      font-size: 11px;
-      font-weight: 800;
-      color: #ffd5c2;
-      background: rgba(255, 255, 255, 0.14);
-      padding: 2px 7px;
-      border-radius: 999px;
+    .badge-50 {
+      position: relative;
+      display: inline-block;
+      padding: 4px 16px;
+      background: linear-gradient(90deg, #0a6bff, #00c2ee);
+      transform: skewX(-16deg);
+      font-family: var(--orbitron);
+      font-size: 20px;
+      font-weight: 900;
+      font-style: italic;
+      overflow: hidden;
     }
-
-    .refresh-icon-btn {
-      border: none;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.85);
-      font-size: 15px;
-      cursor: pointer;
-      padding: 2px 4px;
+    .badge-50 span { display: inline-block; transform: skewX(16deg); }
+    .badge-50::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+      animation: sheenSweep 2.4s ease-in-out infinite;
     }
-
-    .wallet-subtitle {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #f3d2cc;
-      margin-bottom: 6px;
-    }
-
-    .wallet-pill-row {
-      width: 100%;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-      margin-top: 2px;
-    }
-
-    .pill-action-btn {
-      border: none;
-      border-radius: 999px;
-      padding: 10px 12px;
-      font-size: 14px;
-      font-weight: 800;
-      color: #ffffff;
-      cursor: pointer;
-      transition: transform 0.12s ease;
-    }
-
-    .pill-action-btn:active {
-      transform: scale(0.96);
-    }
-
-    .btn-coral-pill {
-      background: linear-gradient(90deg, #ff5d5d, #fb4a50);
-      box-shadow: 0 4px 12px rgba(251, 74, 80, 0.42);
-    }
-
-    .btn-green-pill {
-      background: linear-gradient(90deg, #19b662, #12a152);
-      box-shadow: 0 4px 12px rgba(23, 177, 94, 0.42);
-    }
-
-    /* Announcement / Sync Bar */
-    .notice-bar {
+    .laser-line {
+      position: relative;
+      width: 140px;
+      height: 3px;
       margin-top: 12px;
-      background: #481d22;
-      border-radius: 999px;
-      padding: 6px 8px 6px 12px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--cyan), var(--blue), transparent);
+    }
+    .laser-dot {
+      position: absolute;
+      top: -2px;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 10px var(--cyan);
+      animation: laserGlide 2s ease-in-out infinite alternate;
+    }
+    @keyframes laserGlide { from { left: 0; } to { left: 112px; } }
+
+    .spacer { flex: 1; }
+    .bottom-stack { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+    .hint-text { text-align: center; font-size: 16px; color: #fff; }
+    .hint-text b { color: var(--cyan); }
+
+    /* Step 2 & 3 Skulls */
+    .sticker-stage {
+      position: relative;
+      width: 196px;
+      height: 196px;
+      margin: 0 auto 14px;
       display: flex;
       align-items: center;
-      gap: 8px;
-      border: 1px solid rgba(255, 170, 153, 0.18);
+      justify-content: center;
+      perspective: 700px;
+    }
+    .skull-circle {
+      width: 162px;
+      height: 162px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(76, 248, 255, 0.55);
+      box-shadow: 0 0 32px rgba(76, 248, 255, 0.35);
+      animation: floatY 2.4s ease-in-out infinite;
+    }
+    .skull-circle.gold {
+      border-color: rgba(255, 209, 59, 0.65);
+      box-shadow: 0 0 34px rgba(255, 209, 59, 0.35);
     }
 
-    .notice-speaker {
-      color: #ff625c;
-      font-size: 15px;
-      flex-shrink: 0;
+    .disco-3d-wrap {
+      position: relative;
+      width: 164px;
+      height: 164px;
+      transform-style: preserve-3d;
+      animation: discoTurn 3.4s ease-in-out infinite;
+    }
+    @keyframes discoTurn {
+      0%, 100% { transform: rotateY(-22deg) translateY(-5px) rotateZ(-3deg); }
+      50% { transform: rotateY(22deg) translateY(6px) rotateZ(3deg); }
+    }
+    .star-eye {
+      position: absolute;
+      top: 36%;
+      width: 46px;
+      height: 46px;
+      pointer-events: none;
+      transform-origin: center;
+      animation: starPop 3.4s ease-in-out infinite;
+      filter: drop-shadow(0 0 10px rgba(255, 209, 59, 0.85));
+    }
+    .star-eye.left { left: 19%; }
+    .star-eye.right { right: 19%; }
+    @keyframes starPop {
+      0%, 10%, 42%, 58%, 90%, 100% { transform: scale(0) rotate(-18deg); opacity: 0; }
+      22%, 30%, 70%, 78% { transform: scale(1.08) rotate(8deg); opacity: 1; }
+    }
+    .glint-spark {
+      position: absolute;
+      left: 20%; top: 20%;
+      width: 26px; height: 26px;
+      pointer-events: none;
+      animation: glintPulse 1.4s ease-in-out infinite alternate;
+    }
+    @keyframes glintPulse {
+      from { transform: scale(0.45); opacity: 0.4; }
+      to { transform: scale(1.1); opacity: 1; }
     }
 
-    .notice-text {
-      flex: 1;
+    .center-h1 {
+      font-family: var(--orbitron);
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      text-align: center;
+      color: #fff;
+    }
+    .center-h1 span { color: var(--cyan); }
+    .center-sub {
+      font-family: var(--orbitron);
       font-size: 11px;
-      color: #f6dcd7;
+      font-weight: 600;
+      letter-spacing: 2.6px;
+      text-align: center;
+      color: var(--cyan);
+      margin-top: 6px;
+    }
+
+    .name-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1.8px solid #1f5fa8;
+      padding: 12px 8px;
+      color: #fff;
+      font-family: var(--rajdhani);
+      font-size: 21px;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .name-input:focus { border-bottom-color: var(--cyan); }
+    .name-input::placeholder { color: #6b85a6; font-weight: 600; }
+
+    .key-input {
+      width: 100%;
+      height: 54px;
+      border-radius: 14px;
+      border: 1.2px solid #28588e;
+      background: rgba(4, 14, 33, 0.85);
+      color: #fff;
+      text-align: center;
+      font-family: var(--orbitron);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      outline: none;
+      text-transform: uppercase;
+    }
+    .key-input:focus { border-color: var(--cyan); }
+    .key-input::placeholder { font-family: var(--rajdhani); font-size: 18px; letter-spacing: 0.4px; color: #6b85a6; text-transform: none; }
+
+    .error-msg {
+      color: #ff5b76;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      min-height: 18px;
+      line-height: 1.35;
+    }
+    .error-msg.ok { color: var(--green); }
+    .error-msg.warn { color: var(--gold); }
+
+    .btn-browser-fallback {
+      width: 100%;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 209, 59, 0.72);
+      background: rgba(255, 209, 59, 0.14);
+      color: var(--gold);
+      font-family: var(--orbitron);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      display: none;
+    }
+    .btn-browser-fallback.show { display: block; }
+
+    /* Step 4: Pitch-black Welcome Splash */
+    #screenWelcome {
+      background: #000 !important;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+    }
+    .welcome-splash-line {
+      font-family: var(--orbitron);
+      font-weight: 900;
+      margin: 5px 0;
+    }
+    .ws-1 { font-size: 28px; }
+    .ws-2 { font-size: 25px; }
+    .ws-3 {
+      font-size: 30px;
+      letter-spacing: 1.8px;
+      background: linear-gradient(90deg, #0a7aff, #4cf8ff, #0a7aff);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: textShimmer 2s linear infinite;
+    }
+    @keyframes textShimmer { to { background-position: 220% center; } }
+    .ws-bar {
+      width: 170px;
+      height: 3px;
+      border-radius: 99px;
+      background: #0f2544;
+      margin: 18px auto 0;
+      overflow: hidden;
+    }
+    .ws-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #0a7aff, #4cf8ff);
+      transition: width 2s ease;
+    }
+
+    /* Step 5: Homepage Dashboard */
+    .hud-header {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(4, 13, 32, 0.96), rgba(3, 8, 20, 0.94));
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .hud-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .hud-greet {
+      font-family: var(--orbitron);
+      font-size: 16px;
+      font-weight: 900;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      font-weight: 600;
     }
-
-    .notice-detail-btn {
-      border: none;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #ff635d, #fb4c50);
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 6px 14px;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    /* Main Content Container */
-    .main-content {
-      padding: 0 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    /* 4-Slot Clock Timer Tabs (Matches Screenshot) */
-    .clock-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      background: #532227;
-      border-radius: 14px;
-      overflow: hidden;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-    }
-
-    .clock-tab {
-      border: none;
-      background: transparent;
-      padding: 11px 4px 10px;
-      display: flex;
-      flex-direction: column;
+    .hud-greet span { color: var(--cyan); }
+    .api-pill {
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      cursor: pointer;
-      color: #d4a6a2;
-      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(0, 255, 136, 0.14);
+      border: 1px solid rgba(0, 255, 136, 0.72);
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: 9px;
       font-weight: 700;
-      line-height: 1.15;
-      border-radius: 14px;
-      transition: all 0.2s ease;
+      white-space: nowrap;
     }
-
-    .clock-tab.active {
-      background: linear-gradient(180deg, #ff998b 0%, #ffd2bf 100%);
-      color: #2f0e13;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-    }
-
-    .clock-dial {
-      width: 34px;
-      height: 34px;
+    .blink-dot {
+      width: 7px; height: 7px;
       border-radius: 50%;
-      background: #d8d8dc;
-      border: 3px solid #f4f4f6;
-      position: relative;
-      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.25);
-    }
-
-    .clock-tab.active .clock-dial {
-      background: radial-gradient(circle at 35% 35%, #ff6b57, #d62828);
-      border-color: #fff2ee;
-    }
-
-    .clock-dial::before {
-      content: "";
-      position: absolute;
-      width: 2px;
-      height: 9px;
-      background: #47474d;
-      left: 50%;
-      top: 50%;
-      transform-origin: bottom center;
-      transform: translate(-50%, -100%) rotate(-32deg);
-      border-radius: 2px;
-    }
-
-    .clock-dial::after {
-      content: "";
-      position: absolute;
-      width: 2px;
-      height: 11px;
-      background: #47474d;
-      left: 50%;
-      top: 50%;
-      transform-origin: bottom center;
-      transform: translate(-50%, -100%) rotate(42deg);
-      border-radius: 2px;
-    }
-
-    .clock-tab.active .clock-dial::before,
-    .clock-tab.active .clock-dial::after {
-      background: #2f0e13;
-    }
-
-    .clock-center-dot {
-      position: absolute;
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: #333;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 2;
-    }
-
-    .clock-tab.active .clock-center-dot {
-      background: #ffffff;
-    }
-
-    /* Perforated Ticket Countdown Card */
-    .ticket-card {
-      position: relative;
-      background: linear-gradient(135deg, #ff9688 0%, #ffb7a4 52%, #ffcab8 100%);
-      border-radius: 14px;
-      padding: 13px 12px;
-      display: grid;
-      grid-template-columns: 1.04fr 1fr;
-      gap: 8px;
-      color: var(--text-dark);
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.32);
-      overflow: hidden;
-    }
-
-    .ticket-card::before,
-    .ticket-card::after {
-      content: "";
-      position: absolute;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: var(--bg-dark);
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 3;
-    }
-
-    .ticket-card::before { top: -8px; }
-    .ticket-card::after { bottom: -8px; }
-
-    .ticket-divider {
-      position: absolute;
-      top: 10px;
-      bottom: 10px;
-      left: 50%;
-      border-left: 1.5px dashed rgba(68, 22, 27, 0.45);
-      pointer-events: none;
-    }
-
-    .ticket-left {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 7px;
-      padding-right: 8px;
-    }
-
-    .how-to-play-btn {
-      border: 1px solid rgba(58, 20, 24, 0.55);
-      background: rgba(255, 255, 255, 0.25);
-      color: var(--text-dark);
-      border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 11px;
-      font-weight: 800;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      cursor: pointer;
-    }
-
-    .ticket-mode-name {
-      font-size: 12px;
-      font-weight: 800;
-      color: #361015;
-    }
-
-    .recent-chips-row {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .mini-chip {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: 900;
-      position: relative;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
-    }
-
-    .mini-chip span {
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: #ffffff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .mini-chip.c-green { background: conic-gradient(#17b15e 0 60deg, #98f5be 60deg 90deg, #17b15e 90deg 240deg, #98f5be 240deg 270deg, #17b15e 270deg 360deg); color: #128a49; }
-    .mini-chip.c-red { background: conic-gradient(#ef4444 0 60deg, #fecaca 60deg 90deg, #ef4444 90deg 240deg, #fecaca 240deg 270deg, #ef4444 270deg 360deg); color: #dc2626; }
-    .mini-chip.c-0 { background: linear-gradient(135deg, #ef4444 50%, #9333ea 50%); color: #9333ea; }
-    .mini-chip.c-5 { background: linear-gradient(135deg, #17b15e 50%, #9333ea 50%); color: #15803d; }
-
-    .ticket-right {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 6px;
-      padding-left: 8px;
-    }
-
-    .time-rem-title {
-      font-size: 12px;
-      font-weight: 800;
-      color: #361015;
-    }
-
-    .flip-timer {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .flip-digit {
-      width: 24px;
-      height: 32px;
-      background: #3d181c;
-      color: #fff3ec;
-      border-radius: 5px;
-      font-size: 19px;
-      font-weight: 900;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
-    }
-
-    .flip-colon {
-      width: 14px;
-      height: 32px;
-      background: #3d181c;
-      color: #fff3ec;
-      border-radius: 5px;
-      font-size: 18px;
-      font-weight: 900;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .ticket-period-id {
-      font-size: 13px;
-      font-weight: 900;
-      letter-spacing: 0.3px;
-      color: #2a0d12;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Main WinGo Board Card */
-    .board-card {
-      background: var(--card-burgundy);
-      border-radius: 16px;
-      padding: 13px 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      position: relative;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-    }
-
-    .lock-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(24, 6, 9, 0.8);
-      backdrop-filter: blur(3px);
-      border-radius: 16px;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      z-index: 20;
-    }
-
-    .lock-overlay.show {
-      display: flex;
-    }
-
-    .lock-big-box {
-      width: 82px;
-      height: 112px;
-      border-radius: 16px;
-      background: linear-gradient(180deg, #ff8f7f, #ffcab8);
-      color: #3a1216;
-      font-size: 68px;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
-    }
-
-    /* Color Buttons Row */
-    .color-btn-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    .color-btn {
-      border: none;
-      padding: 11px 6px;
-      font-size: 15px;
-      font-weight: 800;
-      color: #ffffff;
-      cursor: pointer;
-      transition: transform 0.12s ease;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
-    }
-
-    .color-btn:active { transform: scale(0.95); }
-    .btn-green-pick { background: var(--green); border-radius: 4px 14px 4px 14px; }
-    .btn-violet-pick { background: var(--violet); border-radius: 10px; }
-    .btn-red-pick { background: var(--coral-red); border-radius: 14px 4px 14px 4px; }
-
-    /* Glossy 0-9 Chip Balls Tray */
-    .balls-tray {
-      background: var(--card-tray);
-      border-radius: 14px;
-      padding: 12px 10px;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 10px 8px;
-      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.55);
-    }
-
-    .chip-ball {
-      aspect-ratio: 1 / 1;
-      border-radius: 50%;
-      border: none;
-      padding: 0;
-      cursor: pointer;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: inset 0 -4px 7px rgba(0, 0, 0, 0.42), 0 4px 10px rgba(0, 0, 0, 0.48);
-      transition: transform 0.14s ease, box-shadow 0.14s ease;
-    }
-
-    .chip-ball:active {
-      transform: scale(0.91);
-    }
-
-    .chip-ball.random-glow {
-      transform: scale(1.09);
-      box-shadow: 0 0 0 3px #fde047, 0 0 18px #facc15;
-    }
-
-    .chip-ball::before {
-      content: "";
-      position: absolute;
-      inset: 3px;
-      border-radius: 50%;
-      border: 2.5px dashed rgba(255, 255, 255, 0.65);
-      pointer-events: none;
-    }
-
-    .chip-inner {
-      width: 66%;
-      height: 66%;
-      border-radius: 50%;
-      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f1f5f9 75%, #cbd5e1 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 23px;
-      font-weight: 900;
-      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.35);
-      position: relative;
-      z-index: 2;
-    }
-
-    .chip-green { background: conic-gradient(#17b15e 0 55deg, #86efac 55deg 85deg, #17b15e 85deg 235deg, #86efac 235deg 265deg, #17b15e 265deg 360deg); }
-    .chip-green .chip-inner { color: #16a34a; }
-
-    .chip-red { background: conic-gradient(#ef4444 0 55deg, #fca5a5 55deg 85deg, #ef4444 85deg 235deg, #fca5a5 235deg 265deg, #ef4444 265deg 360deg); }
-    .chip-red .chip-inner { color: #ef4444; }
-
-    .chip-0 { background: linear-gradient(135deg, #ef4444 50%, #a855f7 50%); }
-    .chip-0 .chip-inner {
-      background: linear-gradient(135deg, #fff5f5 48%, #f3e8ff 52%);
-      color: #a855f7;
-    }
-
-    .chip-5 { background: linear-gradient(135deg, #17b15e 50%, #a855f7 50%); }
-    .chip-5 .chip-inner {
-      background: linear-gradient(135deg, #f0fdf4 48%, #f3e8ff 52%);
-      color: #9333ea;
-    }
-
-    /* Multiplier Strip (Random, X1, X5, X10, X20, X50, X100) */
-    .mult-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .random-btn {
-      border: 1px solid #d96b66;
-      background: transparent;
-      color: #f48b84;
-      border-radius: 9px;
-      padding: 8px 10px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .random-btn:active { background: rgba(244, 139, 132, 0.16); }
-
-    .mult-chip {
-      flex: 1;
-      border: none;
-      background: #23090c;
-      color: #e4c6c2;
-      border-radius: 9px;
-      padding: 8px 2px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .mult-chip.active {
       background: var(--green);
-      color: #ffffff;
-      box-shadow: 0 3px 10px rgba(23, 177, 94, 0.45);
+      animation: dotBlink 0.7s ease-in-out infinite alternate;
     }
+    @keyframes dotBlink { from { opacity: 0.25; } to { opacity: 1; } }
 
-    /* Big / Small Split Pill */
-    .big-small-pill {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+    .mini-pill-btn {
+      padding: 4px 9px;
       border-radius: 999px;
-      overflow: hidden;
-      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(46, 140, 255, 0.65);
+      background: #0d1d38;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 700;
+      cursor: pointer;
     }
-
-    .bs-half {
-      border: none;
-      padding: 12px 10px;
-      font-size: 16px;
-      font-weight: 800;
-      color: #ffffff;
+    .hud-divider {
+      height: 1px;
+      margin: 8px 0;
+      background: linear-gradient(90deg, rgba(76, 248, 255, 0.45), transparent);
+    }
+    .plan-text { color: var(--gold); font-weight: 800; font-size: 13px; letter-spacing: 0.8px; }
+    .device-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(46, 140, 255, 0.55);
+      background: #06152e;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 9.5px;
       cursor: pointer;
     }
 
-    .bs-half:active { opacity: 0.9; }
-    .bs-big { background: linear-gradient(90deg, #ffae34, #f5971f); }
-    .bs-small { background: linear-gradient(90deg, #6daaf5, #5395ec); }
-
-    /* Compact Sync & Instant Test Row */
-    .quick-demo-row {
+    .ticker-bar {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
       gap: 8px;
-      padding-top: 2px;
-    }
-
-    .active-count-tag {
-      font-size: 11px;
-      font-weight: 700;
-      color: #f3c6be;
-      background: rgba(255, 170, 153, 0.12);
-      border: 1px solid rgba(255, 170, 153, 0.28);
-      padding: 5px 10px;
-      border-radius: 8px;
-    }
-
-    .instant-check-btn {
-      border: 1px solid rgba(255, 180, 160, 0.55);
-      background: rgba(255, 130, 118, 0.18);
-      color: #ffd5c2;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 6px 11px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
-    /* 3-Tab History Selector (Game history | Chart | My history) */
-    .history-tab-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .h-tab-btn {
-      border: none;
-      border-radius: 10px;
-      padding: 11px 6px;
-      font-size: 13px;
-      font-weight: 800;
-      background: #471c21;
-      color: #d7aba7;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .h-tab-btn.active {
-      background: linear-gradient(180deg, #ffaa99, #ffd6c4);
-      color: #2f0e13;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-    }
-
-    /* History Table Card */
-    .history-panel {
-      background: var(--card-burgundy);
+      padding: 9px 12px;
       border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
-    }
-
-    .history-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-    }
-
-    .history-table thead {
-      background: var(--coral-red);
-      color: #ffffff;
-    }
-
-    .history-table th {
-      padding: 12px 6px;
-      font-size: 13px;
-      font-weight: 800;
-      text-align: center;
-    }
-
-    .history-table td {
-      padding: 11px 6px;
-      text-align: center;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      color: #f3d7d3;
-      font-weight: 600;
-    }
-
-    .history-table tbody tr:last-child td {
-      border-bottom: none;
-    }
-
-    .hist-period-cell {
-      font-variant-numeric: tabular-nums;
-      font-size: 12px;
-      letter-spacing: 0.2px;
-    }
-
-    .hist-num {
-      font-size: 20px;
-      font-weight: 900;
-      line-height: 1;
-    }
-
-    .hist-num.n-green { color: #19c368; }
-    .hist-num.n-red { color: #f64c4c; }
-    .hist-num.n-0 {
-      background: linear-gradient(180deg, #f64c4c 45%, #c084fc 55%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .hist-num.n-5 {
-      background: linear-gradient(180deg, #19c368 45%, #c084fc 55%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .dot-pair {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-    }
-
-    .color-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-
-    .dot-green { background: #19c368; }
-    .dot-red { background: #f64c4c; }
-    .dot-violet { background: #b659fe; }
-
-    /* Chart Pane */
-    .chart-wrap {
-      padding: 10px 8px 12px;
-      position: relative;
-    }
-
-    .chart-row {
-      display: grid;
-      grid-template-columns: 94px 1fr 24px;
-      align-items: center;
-      padding: 7px 2px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      background: linear-gradient(90deg, #051733, #030e21, #051733);
+      margin-bottom: 10px;
       font-size: 11px;
+      white-space: nowrap;
+      overflow-x: auto;
     }
+    .ticker-link { color: var(--cyan); font-weight: 700; cursor: pointer; text-decoration: none; }
+    .ticker-sec { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.7px; color: #cde6ff; }
 
-    .chart-balls {
-      display: grid;
-      grid-template-columns: repeat(10, 1fr);
-      gap: 2px;
-      align-items: center;
-      justify-items: center;
+    .hero-hub-card {
+      border-radius: 20px;
+      border: 1.2px solid rgba(76, 248, 255, 0.48);
+      background: linear-gradient(180deg, #040d21, #020714, #051129);
+      padding: 20px 14px;
+      text-align: center;
+      margin-bottom: 12px;
     }
-
-    .chart-slot {
-      width: 18px;
-      height: 18px;
+    .hero-skull-wrap {
+      position: relative;
+      width: 122px; height: 122px;
+      margin: 0 auto 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hero-skull-wrap img {
+      width: 102px; height: 102px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 210, 195, 0.28);
-      color: #a97f7b;
-      font-size: 10px;
+      object-fit: cover;
+      object-position: center 22%;
+      border: 1.5px solid rgba(76, 248, 255, 0.65);
+      animation: floatY 2.4s ease-in-out infinite;
+    }
+    .hero-hub-title { font-family: var(--orbitron); font-size: 22px; font-weight: 900; letter-spacing: 2.2px; }
+    .hero-hub-sub { font-family: var(--orbitron); font-size: 10px; letter-spacing: 3px; color: #9ac2ec; margin-top: 4px; }
+
+    .protocols-card {
+      border-radius: 18px;
+      border: 1.4px solid rgba(31, 122, 224, 0.78);
+      background: linear-gradient(180deg, #06152e, #030b1b, #061735);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .proto-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .proto-title-box { display: flex; align-items: center; gap: 10px; }
+    .proto-icon {
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(76, 248, 255, 0.72);
+      background: rgba(30, 136, 255, 0.22);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--cyan); font-weight: 900; font-size: 18px;
+    }
+    .proto-heading { font-family: var(--orbitron); font-size: 12.5px; font-weight: 900; line-height: 1.25; letter-spacing: 1.3px; }
+    .proto-heading span { color: var(--cyan); display: block; }
+    .official-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #1f7ae0;
+      background: #0a244d;
+      font-family: var(--orbitron);
+      font-size: 8.5px;
       font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      letter-spacing: 0.9px;
     }
-
-    .chart-slot.hit-green { background: #17b15e; border-color: #17b15e; color: #fff; font-weight: 900; }
-    .chart-slot.hit-red { background: #fb5353; border-color: #fb5353; color: #fff; font-weight: 900; }
-    .chart-slot.hit-0 { background: linear-gradient(135deg, #fb5353 50%, #b659fe 50%); border-color: #fff; color: #fff; font-weight: 900; }
-    .chart-slot.hit-5 { background: linear-gradient(135deg, #17b15e 50%, #b659fe 50%); border-color: #fff; color: #fff; font-weight: 900; }
-
-    .chart-bs-pill {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      font-size: 10px;
+    .proto-row {
+      display: flex;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(31, 122, 224, 0.36);
+      background: rgba(5, 17, 38, 0.94);
+      margin-top: 8px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: #d6eaff;
+    }
+    .proto-num {
+      flex-shrink: 0;
+      width: 28px; height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #2896ff, #0a4ca8);
+      border: 1px solid rgba(76, 248, 255, 0.65);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--orbitron);
+      font-size: 10.5px;
       font-weight: 900;
       color: #fff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+    }
+    .scam-tag { color: var(--red); font-weight: 800; }
+
+    .select-game-banner {
+      border-radius: 16px;
+      border: 1.2px solid rgba(76, 248, 255, 0.6);
+      background: linear-gradient(180deg, #071733, #030b1d);
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .select-game-banner h3 { font-family: var(--orbitron); font-size: 14px; font-weight: 900; letter-spacing: 2px; }
+    .chevrons {
+      color: var(--cyan);
+      font-size: 18px;
+      line-height: 10px;
+      margin-top: 4px;
+      animation: bounceDown 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes bounceDown { from { transform: translateY(0); opacity: 0.55; } to { transform: translateY(4px); opacity: 1; } }
+
+    .filter-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 0 12px;
+      scrollbar-width: none;
+    }
+    .filter-strip::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      flex: 0 0 auto;
+      min-height: 36px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(46, 140, 255, 0.45);
+      background: rgba(7, 19, 43, 0.85);
+      color: var(--muted);
+      font-family: var(--orbitron);
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .filter-chip.active {
+      border-color: var(--cyan);
+      background: linear-gradient(90deg, rgba(10, 122, 255, 0.42), rgba(76, 248, 255, 0.25));
+      color: #fff;
+      box-shadow: 0 0 12px rgba(76, 248, 255, 0.25);
     }
 
-    .chart-bs-pill.big { background: var(--orange-big); }
-    .chart-bs-pill.small { background: var(--blue-small); }
-
-    /* Pagination Bar (< 1/5 >) */
-    .pager-card {
-      background: var(--card-burgundy);
+    .games-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .game-card {
+      --card-accent: rgba(255, 209, 59, 0.8);
+      --card-glow: rgba(255, 209, 59, 0.14);
+      border-radius: 18px;
+      padding: 10px;
+      border: 1.5px solid var(--card-accent);
+      background: linear-gradient(180deg, var(--card-glow), #070c1f 45%, #050814);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .game-card:active { transform: scale(0.97); }
+    .game-logo-box {
+      height: 92px;
       border-radius: 12px;
-      padding: 12px;
+      background: #02050c;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+      padding: 6px;
+    }
+    .game-logo-box.light { background: #fff; }
+    .game-logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+    .game-logo-box.cover { padding: 0; }
+    .game-logo-box.cover img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+    .game-name { font-size: 15px; font-weight: 800; color: #fff; }
+    .server-ok {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 28px;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      color: var(--green);
     }
 
-    .pager-btn {
-      width: 38px;
-      height: 36px;
-      border: none;
-      border-radius: 8px;
-      background: var(--coral-red);
-      color: #ffffff;
-      font-size: 18px;
-      font-weight: 900;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .pager-btn:disabled {
-      background: #55282d;
-      color: #9b6e6a;
-      cursor: default;
-    }
-
-    .pager-info {
-      font-size: 13px;
-      font-weight: 800;
-      color: #f3d7d3;
-    }
-
-    .status-win { color: #22c55e; font-weight: 900; }
-    .status-miss { color: #fb7185; font-weight: 700; }
-    .status-pending { color: #fbbf24; font-weight: 800; }
-
-    /* Disclaimer */
     .disclaimer-box {
-      background: #2b0f13;
-      border: 1px solid rgba(255, 170, 153, 0.16);
       border-radius: 12px;
-      padding: 11px 12px;
-      font-size: 11px;
-      line-height: 1.48;
-      color: #b58884;
+      border: 1px solid rgba(46, 140, 255, 0.35);
+      background: rgba(5, 13, 28, 0.82);
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: #7ea0c7;
+      line-height: 1.4;
       text-align: center;
+      margin-bottom: 12px;
     }
 
-    /* Stake Bottom Sheet */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
+      z-index: 30;
+      background: rgba(1, 5, 14, 0.86);
+      backdrop-filter: blur(6px);
       display: none;
-      align-items: flex-end;
+      align-items: center;
       justify-content: center;
-      z-index: 100;
+      padding: 18px;
     }
-
     .modal-backdrop.open { display: flex; }
-
-    .stake-sheet {
+    .modal-card {
       width: 100%;
-      max-width: 430px;
-      background: #361419;
-      border-top-left-radius: 22px;
-      border-top-right-radius: 22px;
-      overflow: hidden;
-      animation: slideUp 0.2s ease-out;
-    }
-
-    @keyframes slideUp {
-      from { transform: translateY(100%); }
-      to { transform: translateY(0); }
-    }
-
-    .sheet-banner {
-      padding: 14px 16px;
-      text-align: center;
-      background: linear-gradient(135deg, #fb5353, #ff897a);
-      color: #ffffff;
-    }
-
-    .sheet-banner.green { background: linear-gradient(135deg, #17b15e, #22c55e); }
-    .sheet-banner.violet { background: linear-gradient(135deg, #9333ea, #b659fe); }
-    .sheet-banner.big { background: linear-gradient(135deg, #f5971f, #ffb23f); }
-    .sheet-banner.small { background: linear-gradient(135deg, #4b8ce8, #6ea8f4); }
-
-    .sheet-banner-title {
-      font-size: 17px;
-      font-weight: 900;
-    }
-
-    .sheet-banner-sub {
-      display: inline-block;
-      margin-top: 6px;
-      background: rgba(255, 255, 255, 0.92);
-      color: #2f0e13;
-      padding: 4px 18px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 900;
-    }
-
-    .sheet-body {
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .sheet-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .sheet-label {
-      font-size: 13px;
-      font-weight: 800;
-      color: #f3d5d1;
-    }
-
-    .unit-chips {
-      display: flex;
-      gap: 6px;
-    }
-
-    .unit-chip {
-      border: 1px solid rgba(255, 170, 153, 0.28);
-      background: #22090d;
-      color: #f3d5d1;
-      border-radius: 8px;
-      padding: 7px 11px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .unit-chip.active {
-      background: var(--coral-red);
-      border-color: var(--coral-red);
-      color: #ffffff;
-    }
-
-    .sheet-mult-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 6px;
-    }
-
-    .sheet-footer {
-      display: grid;
-      grid-template-columns: 1fr 1.9fr;
-    }
-
-    .sheet-cancel {
-      border: none;
-      background: #270d11;
-      color: #cfa4a0;
-      padding: 15px 10px;
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .sheet-confirm {
-      border: none;
-      background: linear-gradient(90deg, #ff625c, #fb4a50);
-      color: #ffffff;
-      padding: 15px 10px;
-      font-size: 14px;
-      font-weight: 900;
-      cursor: pointer;
-    }
-
-    /* Celebratory Winged-Rocket Ticket Result Popup (Matches Screenshot Design, Demo Mode) */
-    .center-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 120;
-      overflow: hidden;
-    }
-
-    .center-backdrop.open { display: flex; }
-
-    .confetti-layer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-    }
-
-    .confetti-piece {
-      position: absolute;
-      top: -16px;
-      width: 9px;
-      height: 14px;
-      border-radius: 2px;
-      opacity: 0.92;
-      animation: confettiFall 2.4s linear infinite;
-    }
-
-    @keyframes confettiFall {
-      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
-      100% { transform: translateY(105vh) rotate(520deg); opacity: 0.25; }
-    }
-
-    .win-modal-wrap {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      max-width: 318px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin-top: 24px;
-    }
-
-    .win-badge-top {
-      position: relative;
-      width: 276px;
-      height: 98px;
-      margin-bottom: -44px;
-      z-index: 4;
-      pointer-events: none;
-    }
-
-    .result-card {
-      width: 100%;
+      max-width: 390px;
+      max-height: 90vh;
+      overflow-y: auto;
       border-radius: 22px;
-      background: linear-gradient(180deg, #ff7b52 0%, #fb5643 58%, #f23c3f 100%);
-      padding: 54px 18px 18px;
+      border: 1.5px solid rgba(196, 77, 255, 0.72);
+      background: linear-gradient(180deg, #0a0f24, #050712, #090b1c);
+      padding: 18px;
       text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 13px;
-      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      position: relative;
     }
-
-    .result-card.miss-card {
-      background: linear-gradient(180deg, #6b7280 0%, #4b5563 60%, #374151 100%);
-    }
-
-    .result-headline {
-      font-size: 25px;
-      font-weight: 900;
-      letter-spacing: 0.3px;
-      color: #ffffff;
-      text-shadow: 0 2px 6px rgba(130, 20, 12, 0.38);
-    }
-
-    .result-pills-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      flex-wrap: wrap;
-      font-size: 13px;
-      font-weight: 700;
-      color: #fff3ee;
-    }
-
-    .res-tag-pill {
-      padding: 4px 10px;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 800;
-      color: #ffffff;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
-    }
-
-    .res-tag-circle {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      font-weight: 900;
-      color: #ffffff;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
-    }
-
-    .res-bg-green { background: #19b963; }
-    .res-bg-red { background: #ef4444; }
-    .res-bg-violet { background: #a855f7; }
-    .res-bg-0 { background: linear-gradient(135deg, #ef4444 50%, #a855f7 50%); }
-    .res-bg-5 { background: linear-gradient(135deg, #19b963 50%, #a855f7 50%); }
-
-    /* Recessed Ticket Slot + Popping White Paper Receipt */
-    .receipt-slot-wrap {
-      width: 100%;
-      position: relative;
-      padding-top: 6px;
-      margin-top: 2px;
-    }
-
-    .receipt-slot-lip {
-      width: 96%;
-      height: 18px;
-      margin: 0 auto;
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
       border-radius: 999px;
-      background: linear-gradient(180deg, #ff9d7a, #e24e30);
-      padding: 4px 8px;
-      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(76, 248, 255, 0.4);
+      background: #050d20;
+      margin-bottom: 12px;
     }
-
-    .receipt-slot-hole {
-      width: 100%;
-      height: 100%;
+    .mode-tab {
+      padding: 8px 6px;
       border-radius: 999px;
-      background: #6c1810;
-      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.65);
-    }
-
-    .receipt-paper {
-      width: 84%;
-      margin: -9px auto 0;
-      background: linear-gradient(180deg, #ffdcd8 0%, #ffffff 18%, #ffffff 100%);
-      border-radius: 4px 4px 8px 8px;
-      padding: 16px 12px 14px;
-      box-shadow: 0 12px 22px rgba(120, 18, 14, 0.38);
-      clip-path: polygon(5% 0%, 95% 0%, 100% 100%, 0% 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .receipt-bonus-label {
-      font-size: 13px;
-      font-weight: 800;
-      color: #c94b44;
-    }
-
-    .receipt-amount {
-      font-size: 27px;
-      font-weight: 900;
-      color: #eb3d3d;
-      letter-spacing: 0.2px;
-      line-height: 1.15;
-    }
-
-    .receipt-demo-note {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--orbitron);
       font-size: 10px;
       font-weight: 800;
-      color: #9f3e38;
-      background: #ffe9e6;
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      background: linear-gradient(90deg, #2758ff, #6d3bff);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(64, 100, 255, 0.5);
+    }
+    .period-plaque {
+      border-radius: 14px;
+      border: 1.2px solid rgba(76, 248, 255, 0.65);
+      background: #04122a;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .period-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--orbitron); font-size: 10px; color: var(--cyan); margin-bottom: 4px; }
+    .period-id { font-family: var(--mono); font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 0.8px; }
+    .timer-pill {
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: 6px;
+      border: 1px solid var(--cyan);
+      background: rgba(0, 212, 255, 0.16);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .analyzer-box {
+      border-radius: 16px;
+      border: 1px solid rgba(179, 71, 255, 0.65);
+      background: #050817;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .analyzer-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 10px; margin-bottom: 12px; }
+    .progress-track {
+      width: 100%; height: 8px;
+      border-radius: 99px;
+      background: #141c38;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .progress-fill {
+      width: 0%; height: 100%;
+      background: linear-gradient(90deg, #00d4ff, #b347ff, #00ff88);
+      transition: width 0.15s linear;
+    }
+    .scan-row {
+      display: grid;
+      grid-template-columns: 1.5fr 0.6fr 0.9fr 0.7fr;
+      align-items: center;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: #c6d7f5;
       margin-bottom: 3px;
     }
-
-    .receipt-period-line {
-      font-size: 12px;
-      font-weight: 600;
-      color: #6b7280;
-      line-height: 1.35;
-      font-variant-numeric: tabular-nums;
+    .scan-row.active {
+      background: rgba(0, 212, 255, 0.18);
+      border: 1px solid rgba(76, 248, 255, 0.7);
+      color: #fff;
     }
+    .color-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 2px; }
 
-    /* 3 Seconds Auto Close Row */
-    .auto-close-row {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 4px 6px 0;
-      color: rgba(255, 255, 255, 0.94);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .auto-check-circle {
-      width: 22px;
-      height: 22px;
+    .result-ball {
+      width: 108px; height: 108px;
       border-radius: 50%;
-      border: 1.8px solid rgba(255, 255, 255, 0.9);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
+      margin: 8px auto;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--orbitron);
+      font-size: 46px;
       font-weight: 900;
-      background: rgba(255, 255, 255, 0.14);
-      flex-shrink: 0;
+      color: #1c1c1c;
+      background: radial-gradient(circle at 35% 32%, #ffffff 0%, #ffe6eb 45%, #ff2e55 72%, #a80024 100%);
+      box-shadow: 0 0 28px rgba(255, 46, 85, 0.55);
+      animation: popIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .result-ball.green {
+      background: radial-gradient(circle at 35% 32%, #ffffff 0%, #e4ffef 45%, #00e676 72%, #008242 100%);
+      box-shadow: 0 0 28px rgba(0, 255, 136, 0.5);
+    }
+    .result-ball.violet {
+      background: radial-gradient(circle at 35% 32%, #ffffff 0%, #f5e6ff 45%, #b347ff 72%, #591696 100%);
+      box-shadow: 0 0 28px rgba(179, 71, 255, 0.55);
+    }
+    .bs-banner {
+      display: inline-block;
+      margin: 10px auto;
+      padding: 10px 28px;
+      border-radius: 14px;
+      font-family: var(--orbitron);
+      font-size: 34px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 3px;
+      animation: popIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .bs-banner.big {
+      color: #ffe066;
+      border: 2px solid #ffd13b;
+      background: linear-gradient(180deg, rgba(255, 209, 59, 0.25), rgba(140, 82, 0, 0.35));
+      text-shadow: 0 0 18px rgba(255, 209, 59, 0.6);
+    }
+    .bs-banner.small {
+      color: #d9b3ff;
+      border: 2px solid #b347ff;
+      background: linear-gradient(180deg, rgba(179, 71, 255, 0.28), rgba(62, 12, 110, 0.4));
+      text-shadow: 0 0 18px rgba(179, 71, 255, 0.65);
+    }
+    @keyframes popIn {
+      from { transform: scale(0.5); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
     }
 
-    .auto-check-circle.checked {
-      background: rgba(255, 255, 255, 0.28);
+    .records-table {
+      border-top: 1px solid rgba(76, 248, 255, 0.25);
+      margin-top: 12px;
+      padding-top: 8px;
+      text-align: left;
     }
-
-    .win-close-circle-btn {
-      margin-top: 16px;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.88);
-      background: rgba(0, 0, 0, 0.28);
-      color: #ffffff;
-      font-size: 20px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    .info-modal-card {
-      width: 100%;
-      max-width: 350px;
-      border-radius: 20px;
-      background: #38151a;
-      border: 1.5px solid #ffaa99;
-      padding: 18px;
-      color: #f8ded9;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .info-modal-card h3 {
-      color: #ffd5c2;
-      font-size: 16px;
-      text-align: center;
-    }
-
-    .info-modal-card p {
-      font-size: 12px;
-      line-height: 1.55;
-      color: #e9c5c0;
-    }
+    .records-title { font-family: var(--orbitron); font-size: 10px; color: var(--cyan); letter-spacing: 1.5px; margin-bottom: 6px; text-align: center; }
+    .rec-head { font-size: 9px; color: #7fa0c4; font-family: var(--mono); }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Warm Coral/Peach Hero Section -->
-    <div class="hero-backdrop">
-      <div class="top-bar">
-        <button class="icon-btn" onclick="openInfoModal()" aria-label="Demo Sync Info">ⓘ</button>
-        <div class="top-brand">
-          <div class="brand-logo-text">PREDICTOR 5.0</div>
-          <div class="brand-demo-tag">WINGO DEMO PRACTICE</div>
+  <canvas id="cyberCanvas"></canvas>
+  <div class="app-frame">
+
+    <!-- STEP 1: INTRO -->
+    <section id="screenIntro" class="screen active">
+      <div class="logo-stage stagger-1">
+        <div class="sonar-ring"></div>
+        <div class="holo-ring"></div>
+        <img src="./assets/logo_v5.jpg" alt="Predictor 5.0 Logo" class="logo-img-float" />
+      </div>
+
+      <div class="stagger-2">
+        <div class="slash-row"><div class="slash"></div><div class="slash"></div></div>
+        <div class="welcome-sub">WELCOME TO</div>
+        <div class="brand-title-row">
+          <div class="brand-word">PREDICTOR</div>
+          <div class="badge-50"><span>5.0</span></div>
         </div>
-        <div class="top-right-icons">
-          <div class="sync-dot-pill">
-            <span class="blink-dot"></span>
-            <span>SYNC</span>
+        <div class="laser-line"><div class="laser-dot"></div></div>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div class="bottom-stack stagger-4">
+        <div class="hint-text">Click below to start the <b>predictor!</b></div>
+        <button id="btnStart" class="btn-striped-blue"><span>Let's Start</span></button>
+        <button id="btnJoinTelegram" class="btn-outline">Join Telegram</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: CHOOSE YOUR NAME -->
+    <section id="screenName" class="screen">
+      <div><button id="btnBackName" class="back-btn" aria-label="Back">&#8592;</button></div>
+      <div class="spacer"></div>
+
+      <div class="stagger-1">
+        <div class="sticker-stage">
+          <div class="sonar-ring" style="border-color: rgba(255,209,59,0.5);"></div>
+          <img src="./assets/skull_gold.jpg" alt="Choose Name Skull" class="skull-circle gold" />
+        </div>
+      </div>
+      <h1 class="center-h1 stagger-2">CHOOSE YOUR NAME</h1>
+      <div class="center-sub stagger-3">SET UP YOUR PLAYER PROFILE</div>
+
+      <div class="spacer"></div>
+
+      <div class="bottom-stack stagger-4">
+        <input id="inputPlayerName" class="name-input" type="text" maxlength="24" placeholder="Enter your name!" autocomplete="name" />
+        <button id="btnSaveName" class="btn-striped-blue" disabled><span>Save</span></button>
+      </div>
+    </section>
+
+    <!-- STEP 3: HELLO, <NAME>! / ACCESS KEY -->
+    <section id="screenKey" class="screen">
+      <div><button id="btnBackKey" class="back-btn" aria-label="Back">&#8592;</button></div>
+      <div class="spacer"></div>
+
+      <div class="stagger-1">
+        <div class="sticker-stage">
+          <div class="sonar-ring"></div>
+          <div class="disco-3d-wrap">
+            <img src="./assets/skull_disco.jpg" alt="Disco Skull" class="skull-circle" />
+            <!-- Animated golden 5-point star eyes -->
+            <svg class="star-eye left" viewBox="0 0 100 100" aria-hidden="true">
+              <defs><linearGradient id="sg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff59d"/><stop offset="55%" stop-color="#ffd13b"/><stop offset="100%" stop-color="#ffa000"/></linearGradient></defs>
+              <polygon points="50,6 62,36 95,38 69,59 77,91 50,74 23,91 31,59 5,38 38,36" fill="url(#sg1)" stroke="#9c5700" stroke-width="5" stroke-linejoin="round"/>
+            </svg>
+            <svg class="star-eye right" viewBox="0 0 100 100" aria-hidden="true">
+              <polygon points="50,6 62,36 95,38 69,59 77,91 50,74 23,91 31,59 5,38 38,36" fill="url(#sg1)" stroke="#9c5700" stroke-width="5" stroke-linejoin="round"/>
+            </svg>
+            <svg class="glint-spark" viewBox="0 0 100 100" aria-hidden="true">
+              <path d="M50 0 L62 38 L100 50 L62 62 L50 100 L38 62 L0 50 L38 38 Z" fill="#ffffff"/>
+            </svg>
           </div>
-          <button id="soundToggleBtn" class="icon-btn" onclick="toggleSound()" aria-label="Toggle Sound">🔊</button>
         </div>
       </div>
 
-      <!-- Glossy Burgundy Virtual Demo Balance Card (Virtual Demo Coins ONLY) -->
-      <div class="wallet-card">
-        <div class="wallet-content">
-          <div class="wallet-balance-line">
-            <span id="demoBalance" class="balance-amount">10,000.00</span>
-            <span class="balance-unit-badge">DEMO COINS</span>
-            <button class="refresh-icon-btn" onclick="tickClock()" aria-label="Refresh Clock">↻</button>
+      <h1 class="center-h1 stagger-2">HELLO, <span id="helloNameLabel">PLAYER!</span></h1>
+      <div class="center-sub stagger-3">ENTER YOUR ACCESS KEY</div>
+
+      <div class="spacer"></div>
+
+      <div class="bottom-stack stagger-4">
+        <input id="inputAccessKey" class="key-input" type="text" maxlength="40" placeholder="Paste your Access Key!" autocomplete="off" spellcheck="false" />
+        <div id="keyError" class="error-msg"></div>
+        <button id="btnOpenBrowser" class="btn-browser-fallback" type="button">OPEN IN CHROME / BROWSER</button>
+        <button id="btnSubmitKey" class="btn-striped-blue" disabled><span>Submit</span></button>
+        <button id="btnGetKey" class="btn-outline" type="button">Get Key</button>
+      </div>
+    </section>
+
+    <!-- STEP 4: WELCOME SPLASH -->
+    <section id="screenWelcome" class="screen">
+      <div>
+        <div class="welcome-splash-line ws-1">Hey <span id="splashName" style="color:#0a7aff;">PLAYER!</span></div>
+        <div class="welcome-splash-line ws-2"><span style="color:#0a7aff;">Welcome</span> to</div>
+        <div class="welcome-splash-line ws-3">PREDICTOR 5.0</div>
+        <div class="ws-bar"><div id="wsFill" class="ws-bar-fill"></div></div>
+      </div>
+    </section>
+
+    <!-- STEP 5: HOMEPAGE DASHBOARD -->
+    <section id="screenHome" class="screen">
+      <div class="hud-header">
+        <div class="hud-row">
+          <div class="hud-greet">HEY, <span id="homeName">PLAYER</span></div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <div class="api-pill"><span class="blink-dot"></span>API ONLINE</div>
+            <button id="btnLogout" class="mini-pill-btn">LOGOUT</button>
           </div>
-          <div class="wallet-subtitle">
-            <span>🪙</span>
-            <span>Virtual Demo Balance (No Real Money)</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-row">
+          <div class="plan-text">Gold PLAN</div>
+          <button id="btnCopyDevice" class="device-chip">DEVICE ID : <span id="deviceIdVal">MINI50</span></button>
+        </div>
+      </div>
+
+      <div class="ticker-bar">
+        <span id="tickerAdmin" class="ticker-link">@lAnimeshTrader &#10004;</span>
+        <span style="color:var(--cyan);">&#8226;</span>
+        <span class="ticker-sec">SECURE CONNECTION ESTABLISHED</span>
+      </div>
+
+      <div class="hero-hub-card">
+        <div class="hero-skull-wrap">
+          <div class="holo-ring" style="inset:-4px;"></div>
+          <img src="./assets/logo_v5.jpg" alt="Predictor 5.0 Emblem" />
+        </div>
+        <div class="hero-hub-title">PREDICTOR 5.0</div>
+        <div class="hero-hub-sub">OFFICIAL GAME HUB</div>
+      </div>
+
+      <div class="protocols-card">
+        <div class="proto-header">
+          <div class="proto-title-box">
+            <div class="proto-icon">#</div>
+            <div class="proto-heading">SYSTEM<span>PROTOCOLS</span></div>
           </div>
-          <div class="wallet-pill-row">
-            <button class="pill-action-btn btn-coral-pill" onclick="resetDemoBalance()">Reset Coins</button>
-            <button class="pill-action-btn btn-green-pill" onclick="addDemoCoins()">+5,000 Coins</button>
-          </div>
+          <div class="official-pill">OFFICIAL 5.0</div>
+        </div>
+        <div class="proto-row">
+          <div class="proto-num">01</div>
+          <div>We never ask for game deposits or promote third-party gambling websites.</div>
+        </div>
+        <div class="proto-row">
+          <div class="proto-num">02</div>
+          <div>Versions 4.0 or older are deprecated. Anyone selling them as current is a <span class="scam-tag">SCAM</span>.</div>
+        </div>
+        <div class="proto-row">
+          <div class="proto-num">03</div>
+          <div>For genuine access, purchase <b>ONLY</b> from our official admin: <span id="protoAdminLink" class="ticker-link">@lAnimeshTrader &#10004;</span></div>
         </div>
       </div>
 
-      <!-- Announcement Bar -->
-      <div class="notice-bar">
-        <span class="notice-speaker">🔊</span>
-        <div class="notice-text">Synced with PREDICTOR 5.0 App Clock (30s / 1Min / 2Min) • Virtual Demo Practice Mode</div>
-        <button class="notice-detail-btn" onclick="openInfoModal()">Detail</button>
-      </div>
-    </div>
-
-    <!-- Main Dark Burgundy Body -->
-    <div class="main-content">
-      <!-- 4-Slot Clock Timer Selector -->
-      <div class="clock-tabs">
-        <button class="clock-tab active" data-sec="30" onclick="selectMode(30, this)">
-          <span class="clock-dial"><span class="clock-center-dot"></span></span>
-          <span>WinGo<br />30sec</span>
-        </button>
-        <button class="clock-tab" data-sec="60" onclick="selectMode(60, this)">
-          <span class="clock-dial"><span class="clock-center-dot"></span></span>
-          <span>WinGo<br />1Min</span>
-        </button>
-        <button class="clock-tab" data-sec="120" onclick="selectMode(120, this)">
-          <span class="clock-dial"><span class="clock-center-dot"></span></span>
-          <span>WinGo<br />2Min</span>
-        </button>
-        <button class="clock-tab" data-sec="300" onclick="selectMode(300, this)">
-          <span class="clock-dial"><span class="clock-center-dot"></span></span>
-          <span>WinGo<br />5Min</span>
-        </button>
+      <div class="select-game-banner">
+        <h3>SELECT YOUR GAME</h3>
+        <div class="chevrons">&#8964;<br/>&#8964;</div>
       </div>
 
-      <!-- Perforated Peach Ticket Countdown Banner -->
-      <div class="ticket-card">
-        <div class="ticket-divider"></div>
-        <div class="ticket-left">
-          <button class="how-to-play-btn" onclick="openInfoModal()">
-            <span>📋</span>
-            <span>How to play</span>
-          </button>
-          <div id="ticketModeLabel" class="ticket-mode-name">WinGo 30sec</div>
-          <div id="recentMiniChips" class="recent-chips-row"></div>
-        </div>
-        <div class="ticket-right">
-          <div class="time-rem-title">Time remaining</div>
-          <div class="flip-timer">
-            <span id="m1" class="flip-digit">0</span>
-            <span id="m2" class="flip-digit">0</span>
-            <span class="flip-colon">:</span>
-            <span id="s1" class="flip-digit">3</span>
-            <span id="s2" class="flip-digit">0</span>
-          </div>
-          <div id="periodCode" class="ticket-period-id">20261214300001</div>
-        </div>
+      <div class="filter-strip" id="filterStrip">
+        <button class="filter-chip active" data-filter="ALL" type="button">ALL (21)</button>
+        <button class="filter-chip" data-filter="WIN_SERIES" type="button">WIN SERIES</button>
+        <button class="filter-chip" data-filter="CLUB_HUB" type="button">CLUB &amp; PLAY</button>
+        <button class="filter-chip" data-filter="SPECIAL_MODES" type="button">SPECIAL</button>
       </div>
 
-      <!-- Main WinGo Board Card -->
-      <div class="board-card">
-        <div id="lockOverlay" class="lock-overlay">
-          <div id="lockD1" class="lock-big-box">0</div>
-          <div id="lockD2" class="lock-big-box">5</div>
-        </div>
+      <div id="gamesGrid" class="games-grid"></div>
 
-        <!-- Green / Violet / Red Buttons -->
-        <div class="color-btn-row">
-          <button class="color-btn btn-green-pick" onclick="openStakeModal('COLOR', 'Green', '2x', 'green')">Green</button>
-          <button class="color-btn btn-violet-pick" onclick="openStakeModal('COLOR', 'Violet', '4.5x', 'violet')">Violet</button>
-          <button class="color-btn btn-red-pick" onclick="openStakeModal('COLOR', 'Red', '2x', 'red')">Red</button>
-        </div>
-
-        <!-- 0-9 Glossy Casino-Chip Balls Tray -->
-        <div class="balls-tray">
-          <button class="chip-ball chip-0" data-num="0" onclick="openStakeModal('NUMBER', '0', '9x', 'violet')"><span class="chip-inner">0</span></button>
-          <button class="chip-ball chip-green" data-num="1" onclick="openStakeModal('NUMBER', '1', '9x', 'green')"><span class="chip-inner">1</span></button>
-          <button class="chip-ball chip-red" data-num="2" onclick="openStakeModal('NUMBER', '2', '9x', 'red')"><span class="chip-inner">2</span></button>
-          <button class="chip-ball chip-green" data-num="3" onclick="openStakeModal('NUMBER', '3', '9x', 'green')"><span class="chip-inner">3</span></button>
-          <button class="chip-ball chip-red" data-num="4" onclick="openStakeModal('NUMBER', '4', '9x', 'red')"><span class="chip-inner">4</span></button>
-          <button class="chip-ball chip-5" data-num="5" onclick="openStakeModal('NUMBER', '5', '9x', 'green')"><span class="chip-inner">5</span></button>
-          <button class="chip-ball chip-red" data-num="6" onclick="openStakeModal('NUMBER', '6', '9x', 'red')"><span class="chip-inner">6</span></button>
-          <button class="chip-ball chip-green" data-num="7" onclick="openStakeModal('NUMBER', '7', '9x', 'green')"><span class="chip-inner">7</span></button>
-          <button class="chip-ball chip-red" data-num="8" onclick="openStakeModal('NUMBER', '8', '9x', 'red')"><span class="chip-inner">8</span></button>
-          <button class="chip-ball chip-green" data-num="9" onclick="openStakeModal('NUMBER', '9', '9x', 'green')"><span class="chip-inner">9</span></button>
-        </div>
-
-        <!-- Random + Multiplier Row -->
-        <div class="mult-row">
-          <button class="random-btn" onclick="triggerRandomBall()">Random</button>
-          <button class="mult-chip active" data-mult="1" onclick="selectMultiplier(1)">X1</button>
-          <button class="mult-chip" data-mult="5" onclick="selectMultiplier(5)">X5</button>
-          <button class="mult-chip" data-mult="10" onclick="selectMultiplier(10)">X10</button>
-          <button class="mult-chip" data-mult="20" onclick="selectMultiplier(20)">X20</button>
-          <button class="mult-chip" data-mult="50" onclick="selectMultiplier(50)">X50</button>
-          <button class="mult-chip" data-mult="100" onclick="selectMultiplier(100)">X100</button>
-        </div>
-
-        <!-- Big / Small Split Pill -->
-        <div class="big-small-pill">
-          <button class="bs-half bs-big" onclick="openStakeModal('SIZE', 'Big', '2x', 'big')">Big</button>
-          <button class="bs-half bs-small" onclick="openStakeModal('SIZE', 'Small', '2x', 'small')">Small</button>
-        </div>
-
-        <div class="quick-demo-row">
-          <div id="activeEntriesTag" class="active-count-tag">Active Demo Entries: 0</div>
-          <button class="instant-check-btn" onclick="resolveInstantDemoRound()">Check Synced Result ⚡</button>
-        </div>
-      </div>
-
-      <!-- 3-Tab History Header -->
-      <div class="history-tab-row">
-        <button id="tabGame" class="h-tab-btn active" onclick="switchHistoryTab('game')">Game history</button>
-        <button id="tabChart" class="h-tab-btn" onclick="switchHistoryTab('chart')">Chart</button>
-        <button id="tabMine" class="h-tab-btn" onclick="switchHistoryTab('mine')">My history</button>
-      </div>
-
-      <!-- History Panel -->
-      <div class="history-panel">
-        <div id="paneGame">
-          <table class="history-table">
-            <thead>
-              <tr>
-                <th>Period</th>
-                <th>Number</th>
-                <th>Big Small</th>
-                <th>Color</th>
-              </tr>
-            </thead>
-            <tbody id="historyBody"></tbody>
-          </table>
-        </div>
-
-        <div id="paneChart" style="display:none;">
-          <table class="history-table">
-            <thead>
-              <tr>
-                <th style="width:96px;">Period</th>
-                <th>0 1 2 3 4 5 6 7 8 9</th>
-                <th style="width:36px;">B/S</th>
-              </tr>
-            </thead>
-          </table>
-          <div id="chartBody" class="chart-wrap"></div>
-        </div>
-
-        <div id="paneMine" style="display:none;">
-          <table class="history-table">
-            <thead>
-              <tr>
-                <th>Period</th>
-                <th>Select</th>
-                <th>Coins</th>
-                <th>Result</th>
-              </tr>
-            </thead>
-            <tbody id="myHistoryBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Pagination Card (< 1/5 >) -->
-      <div id="pagerCard" class="pager-card">
-        <button id="prevPageBtn" class="pager-btn" onclick="changePage(-1)">‹</button>
-        <span id="pageIndicator" class="pager-info">1/5</span>
-        <button id="nextPageBtn" class="pager-btn" onclick="changePage(1)">›</button>
-      </div>
-
-      <!-- Clear Demo Disclaimer -->
       <div class="disclaimer-box">
-        <strong>DEMO PRACTICE SIMULATOR ONLY:</strong> Synced deterministically with the PREDICTOR 5.0 companion demo clock (30sec / 1Min / 2Min). Virtual Demo Coins only — no real money, no deposits, no withdrawals, and no financial betting.
+        LIVE FIREBASE KEY VERIFICATION — Keys are checked directly against the PREDICTOR 5.0 Firestore registry (active, unexpired, unrevoked, account-bound). Analyzer signals are simulated for UI preview.
+      </div>
+    </section>
+  </div>
+
+  <!-- SELECT GAME MODE MODAL -->
+  <div id="modeModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="font-family:var(--orbitron);font-size:18px;font-weight:900;color:var(--cyan);margin-bottom:6px;" id="modalGameName">MAAN.WIN</div>
+      <div style="font-family:var(--orbitron);font-size:13px;font-weight:800;margin-bottom:10px;">SELECT GAME MODE</div>
+      <div class="api-pill" style="margin-bottom:14px;"><span class="blink-dot"></span>SERVER CONNECTED</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">
+        <button class="btn-striped-purple" data-interval="30"><span>WINGO 30S</span></button>
+        <button class="btn-striped-purple" data-interval="60"><span>WINGO 1M</span></button>
+        <button class="btn-striped-purple" data-interval="120"><span>WINGO 2M</span></button>
+      </div>
+      <button id="btnCancelMode" class="btn-outline" style="height:42px;font-size:13px;">CANCEL</button>
+    </div>
+  </div>
+
+  <!-- ANALYZER MODAL -->
+  <div id="analyzerModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-family:var(--orbitron);font-size:13px;font-weight:900;color:var(--cyan);" id="anTitle">MAAN.WIN • 30S</div>
+        <button id="btnCloseAn" class="mini-pill-btn">CLOSE</button>
+      </div>
+
+      <div class="mode-switch">
+        <button id="tabBigSmall" class="mode-tab active">BIG / SMALL</button>
+        <button id="tabNumber" class="mode-tab">NUMBER</button>
+      </div>
+
+      <div class="period-plaque">
+        <div class="period-top"><span>PERIOD NUMBER</span><span id="anCountdown" class="timer-pill">00:30</span></div>
+        <div id="anPeriodId" class="period-id">20261230000000</div>
+      </div>
+
+      <div class="analyzer-box">
+        <div class="analyzer-head">
+          <span style="color:#b7ceff;font-weight:700;">5.0 API</span>
+          <span id="anStatusBadge" style="color:var(--green);font-weight:700;">LIVE SERVER</span>
+        </div>
+
+        <div id="stageStandby">
+          <img src="./assets/logo_v5.jpg" alt="Standby Skull" style="width:74px;height:74px;border-radius:50%;object-fit:cover;object-position:center 22%;margin:6px auto;display:block;border:1.5px solid rgba(76,248,255,0.5);" />
+          <div style="font-family:var(--orbitron);font-size:10px;color:#b7d4ff;letter-spacing:1px;margin:8px 0 4px;">TAP BELOW TO GET NEXT PREDICTION</div>
+        </div>
+
+        <div id="stageScanning" style="display:none;">
+          <div class="progress-track"><div id="scanProgress" class="progress-fill"></div></div>
+          <div id="scanRows"></div>
+          <div id="scanStatusText" style="font-family:var(--mono);font-size:10px;color:var(--cyan);margin-top:8px;">ANALYZING LIVE HISTORY...</div>
+        </div>
+
+        <div id="stageResult" style="display:none;"></div>
+      </div>
+
+      <button id="btnGetPrediction" class="btn-striped-purple" style="height:48px;font-size:13px;"><span>GET PREDICTION</span></button>
+
+      <div class="records-table">
+        <div class="records-title">GAME RECORDS</div>
+        <div class="scan-row rec-head"><span>PERIOD</span><span>NUM</span><span>B/S</span><span>COLOR</span></div>
+        <div id="recordsBody"></div>
       </div>
     </div>
   </div>
 
-  <!-- Stake Bottom Sheet -->
-  <div id="stakeModal" class="modal-backdrop" onclick="if(event.target===this) closeStakeModal()">
-    <div class="stake-sheet">
-      <div id="sheetBanner" class="sheet-banner">
-        <div id="sheetModeTitle" class="sheet-banner-title">WinGo 30sec</div>
-        <div id="sheetPickBadge" class="sheet-banner-sub">Select Big</div>
-      </div>
-      <div class="sheet-body">
-        <div class="sheet-row">
-          <span class="sheet-label">Demo Coins</span>
-          <div class="unit-chips">
-            <button class="unit-chip active" data-unit="1" onclick="pickUnit(1)">1</button>
-            <button class="unit-chip" data-unit="10" onclick="pickUnit(10)">10</button>
-            <button class="unit-chip" data-unit="100" onclick="pickUnit(100)">100</button>
-            <button class="unit-chip" data-unit="1000" onclick="pickUnit(1000)">1000</button>
-          </div>
-        </div>
-        <div class="sheet-row">
-          <span class="sheet-label">Multiplier</span>
-          <span id="sheetTotalHint" style="font-size:12px;font-weight:800;color:#ffd5c2;">1 × X1 = 1 Coin</span>
-        </div>
-        <div class="sheet-mult-grid">
-          <button class="mult-chip active" data-sheet-mult="1" onclick="selectMultiplier(1)">X1</button>
-          <button class="mult-chip" data-sheet-mult="5" onclick="selectMultiplier(5)">X5</button>
-          <button class="mult-chip" data-sheet-mult="10" onclick="selectMultiplier(10)">X10</button>
-          <button class="mult-chip" data-sheet-mult="20" onclick="selectMultiplier(20)">X20</button>
-          <button class="mult-chip" data-sheet-mult="50" onclick="selectMultiplier(50)">X50</button>
-          <button class="mult-chip" data-sheet-mult="100" onclick="selectMultiplier(100)">X100</button>
-        </div>
-      </div>
-      <div class="sheet-footer">
-        <button class="sheet-cancel" onclick="closeStakeModal()">Cancel</button>
-        <button id="sheetConfirmBtn" class="sheet-confirm" onclick="confirmDemoEntry()">Total Demo Coins 1</button>
-      </div>
-    </div>
-  </div>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDocFromServer,
+      setDoc,
+      updateDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-  <!-- Celebratory Winged-Rocket Ticket Result Popup Modal -->
-  <div id="resultModal" class="center-backdrop" onclick="if(event.target===this) closeResultModal()">
-    <div id="confettiLayer" class="confetti-layer"></div>
-    <div class="win-modal-wrap">
-      <!-- Winged Rocket Medal + Orange Ribbon Banner -->
-      <svg class="win-badge-top" viewBox="0 0 280 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <!-- Ribbon tails -->
-        <path d="M10 62 C36 42, 74 40, 102 48 L96 86 C64 78, 36 82, 22 96 L20 75 L10 62Z" fill="#e67222"/>
-        <path d="M270 62 C244 42, 206 40, 178 48 L184 86 C216 78, 244 82, 258 96 L260 75 L270 62Z" fill="#e67222"/>
-        <!-- Ribbon highlight folds -->
-        <path d="M18 60 C46 42, 82 40, 110 48 L104 78 C72 70, 44 74, 24 88 Z" fill="url(#ribGrad)"/>
-        <path d="M262 60 C234 42, 198 40, 170 48 L176 78 C208 70, 236 74, 256 88 Z" fill="url(#ribGrad)"/>
-        <!-- Left & Right Angel Wings -->
-        <path d="M96 52 C74 44, 68 24, 82 14 C84 26, 94 32, 104 34 Z" fill="#fff4e6"/>
-        <path d="M94 60 C72 56, 62 40, 72 28 C78 38, 88 44, 100 46 Z" fill="#ffe6cc"/>
-        <path d="M184 52 C206 44, 212 24, 198 14 C196 26, 186 32, 176 34 Z" fill="#fff4e6"/>
-        <path d="M186 60 C208 56, 218 40, 208 28 C202 38, 192 44, 180 46 Z" fill="#ffe6cc"/>
-        <!-- Gold Medal Circle -->
-        <circle cx="140" cy="48" r="40" fill="url(#goldOuter)"/>
-        <circle cx="140" cy="48" r="32" fill="url(#goldInner)" stroke="#fff4c4" stroke-width="2.5"/>
-        <!-- Rocket Icon -->
-        <path d="M140 24 C150 32, 152 44, 150 56 L130 56 C128 44, 130 32, 140 24Z" fill="#ffffff"/>
-        <path d="M130 48 L122 58 L131 58 Z" fill="#fff0c7"/>
-        <path d="M150 48 L158 58 L149 58 Z" fill="#fff0c7"/>
-        <circle cx="140" cy="42" r="5" fill="#f59e0b"/>
-        <path d="M136 58 L140 68 L144 58 Z" fill="#fff4c4"/>
-        <defs>
-          <linearGradient id="ribGrad" x1="0" y1="40" x2="0" y2="88" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#ffba5a"/>
-            <stop offset="1" stop-color="#f27a24"/>
-          </linearGradient>
-          <linearGradient id="goldOuter" x1="140" y1="8" x2="140" y2="88" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#ffe699"/>
-            <stop offset="1" stop-color="#f59e0b"/>
-          </linearGradient>
-          <linearGradient id="goldInner" x1="140" y1="16" x2="140" y2="80" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#ffd24d"/>
-            <stop offset="1" stop-color="#f08c16"/>
-          </linearGradient>
-        </defs>
-      </svg>
-
-      <div id="resultCard" class="result-card">
-        <div id="resultHeadline" class="result-headline">Congratulations</div>
-
-        <div class="result-pills-row">
-          <span>Demo results</span>
-          <span id="resultColorChip" class="res-tag-pill res-bg-green">Green</span>
-          <span id="resultDigitChip" class="res-tag-circle res-bg-green">3</span>
-          <span id="resultSizeChip" class="res-tag-pill res-bg-green">Small</span>
-        </div>
-
-        <div class="receipt-slot-wrap">
-          <div class="receipt-slot-lip">
-            <div class="receipt-slot-hole"></div>
-          </div>
-          <div class="receipt-paper">
-            <div id="receiptBonusLabel" class="receipt-bonus-label">Demo Bonus</div>
-            <div id="resultCoinsVal" class="receipt-amount">+200.00 Pts</div>
-            <div class="receipt-demo-note">VIRTUAL DEMO PRACTICE</div>
-            <div id="resultPeriodMode" class="receipt-period-line">Period: WinGo 30sec</div>
-            <div id="resultPeriodSub" class="receipt-period-line">20261214300001</div>
-          </div>
-        </div>
-
-        <div class="auto-close-row" onclick="toggleAutoClose()">
-          <span id="autoCloseCheck" class="auto-check-circle checked">✓</span>
-          <span id="autoCloseLabel">3 seconds auto close</span>
-        </div>
-      </div>
-
-      <button class="win-close-circle-btn" onclick="closeResultModal()" aria-label="Close Result">✕</button>
-    </div>
-  </div>
-
-  <!-- How To Play / Sync Details Modal -->
-  <div id="infoModal" class="center-backdrop" onclick="if(event.target===this) closeInfoModal()">
-    <div class="info-modal-card">
-      <h3>PREDICTOR 5.0 • WinGo Demo Rules</h3>
-      <p><strong>1. Live Clock Sync:</strong> <strong>WinGo 30sec</strong>, <strong>1Min</strong>, and <strong>2Min</strong> share the exact same live UTC Period ID and deterministic result engine as the PREDICTOR 5.0 Android App — so both always show the exact same Number (0–9), Big/Small, and Color.</p>
-      <p><strong>2. Virtual Demo Multipliers:</strong> Green/Red = 2x (1.5x on 0 or 5), Violet = 4.5x, Big (5–9) / Small (0–4) = 2x, Exact Number (0–9) = 9x.</p>
-      <p><strong>3. Virtual Demo Mode Only:</strong> This simulator uses free virtual Demo Coins only. Tap <strong>+5,000 Coins</strong> anytime to refill your practice balance.</p>
-      <button class="pill-action-btn btn-coral-pill" style="width:100%;margin-top:4px;" onclick="closeInfoModal()">Got It</button>
-    </div>
-  </div>
-
-  <script>
-    const STORAGE_KEY = "predictor5_wingo_demo_v2";
-    const MODES = [30, 60, 120, 300];
-    const PAGE_SIZE = 10;
-    const TOTAL_SEED_ROWS = 50;
-
-    let state = {
-      balance: 10000,
-      modeSeconds: 30,
-      baseUnit: 10,
-      multiplier: 1,
-      soundOn: true,
-      activeTab: "game",
-      currentPage: 1,
-      pendingPick: null,
-      activeEntries: [],
-      myEntries: [],
-      historyByMode: { 30: [], 60: [], 120: [], 300: [] },
-      lastResolvedPeriod: { 30: "", 60: "", 120: "", 300: "" }
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDNMDGuO45b15hgDK1fUw6AKjejrEQiA98",
+      authDomain: "gen-lang-client-0192893107.firebaseapp.com",
+      projectId: "gen-lang-client-0192893107",
+      storageBucket: "gen-lang-client-0192893107.firebasestorage.app",
+      messagingSenderId: "118164869767"
     };
 
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (saved && typeof saved.balance === "number") {
-        state.balance = saved.balance;
-        if (Array.isArray(saved.myEntries)) state.myEntries = saved.myEntries.slice(0, 40);
-      }
-    } catch (_) {}
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: "select_account" });
 
-    function saveState() {
+    const JOIN_TELEGRAM_URL = "https://t.me/+PfiSV3ZTM6gwNTFl";
+    const GET_KEY_TELEGRAM_URL = "https://t.me/lAnimeshTrader?text=Hello%2C%20I%20want%20PREDICTOR%205.0%20Access%20Key";
+    const STORAGE_NAME_KEY = "predictor5_player_name";
+    const STORAGE_DEV_KEY = "predictor5_device_id";
+    const STORAGE_VERIFIED_KEY = "predictor5_verified_key";
+    const KEY_REGEX = /^[A-Z0-9-]{6,40}$/;
+
+    // Complete 21-game catalog matching Android GameModule.entries (Maan.win & JAI CLUB featured first)
+    const GAMES = [
+      { id: "manwin", name: "Maan.win", category: "WIN_SERIES", logo: "./assets/maan_win.png", accent: "rgba(255, 209, 59, 0.85)", glow: "rgba(255, 209, 59, 0.16)", bg: "dark", fit: true },
+      { id: "jai_club", name: "JAI CLUB", category: "CLUB_HUB", logo: "./assets/jai_club.jpg", accent: "rgba(179, 71, 255, 0.85)", glow: "rgba(179, 71, 255, 0.16)", bg: "light", fit: true },
+      { id: "tiranga_games", name: "Tiranga Games", category: "CLUB_HUB", logo: "./assets/logo_tiranga_games.jpg", accent: "rgba(0, 210, 255, 0.8)", glow: "rgba(0, 210, 255, 0.14)", bg: "dark", fit: false },
+      { id: "club_91", name: "91 Club", category: "CLUB_HUB", logo: "./assets/logo_91club.jpg", accent: "rgba(255, 86, 118, 0.82)", glow: "rgba(255, 86, 118, 0.14)", bg: "light", fit: true },
+      { id: "daman", name: "Daman", category: "CLUB_HUB", logo: "./assets/logo_daman.jpg", accent: "rgba(255, 168, 46, 0.82)", glow: "rgba(255, 168, 46, 0.14)", bg: "light", fit: true },
+      { id: "jalwa_game", name: "Jalwa Game", category: "CLUB_HUB", logo: "./assets/logo_jalwa_game.jpg", accent: "rgba(76, 248, 255, 0.82)", glow: "rgba(76, 248, 255, 0.14)", bg: "dark", fit: false },
+      { id: "bdg", name: "BDG Game", category: "CLUB_HUB", logo: "./assets/logo_bdg_game.jpg", accent: "rgba(255, 204, 51, 0.82)", glow: "rgba(255, 204, 51, 0.14)", bg: "dark", fit: false },
+      { id: "big_mumbai", name: "Big Mumbai", category: "CLUB_HUB", logo: "./assets/logo_big_mumbai.jpg", accent: "rgba(255, 145, 58, 0.82)", glow: "rgba(255, 145, 58, 0.14)", bg: "light", fit: true },
+      { id: "lottery_7", name: "Lottery 7", category: "WIN_SERIES", logo: "./assets/logo_lottery7.jpg", accent: "rgba(255, 75, 145, 0.82)", glow: "rgba(255, 75, 145, 0.14)", bg: "dark", fit: false },
+      { id: "game_51", name: "51 Game", category: "CLUB_HUB", logo: "./assets/logo_51_game.jpg", accent: "rgba(255, 118, 66, 0.82)", glow: "rgba(255, 118, 66, 0.14)", bg: "dark", fit: false },
+      { id: "raja_games", name: "RAJA Games", category: "CLUB_HUB", logo: "./assets/logo_raja_games.jpg", accent: "rgba(255, 92, 138, 0.82)", glow: "rgba(255, 92, 138, 0.14)", bg: "dark", fit: false },
+      { id: "goagames", name: "Goagames", category: "CLUB_HUB", logo: "./assets/logo_goagames.jpg", accent: "rgba(0, 230, 140, 0.82)", glow: "rgba(0, 230, 140, 0.14)", bg: "dark", fit: false },
+      { id: "diuwin", name: "DiuWin", category: "WIN_SERIES", logo: "./assets/logo_diuwin.jpg", accent: "rgba(76, 248, 255, 0.82)", glow: "rgba(76, 248, 255, 0.14)", bg: "dark", fit: false },
+      { id: "yono_game", name: "Sikkim", category: "CLUB_HUB", logo: "./assets/logo_sikkim.png", accent: "rgba(56, 152, 255, 0.85)", glow: "rgba(56, 152, 255, 0.15)", bg: "dark", fit: true },
+      { id: "raxi_win", name: "RAXI.WIN", category: "WIN_SERIES", logo: "./assets/logo_raxi_win.jpg", accent: "rgba(255, 71, 126, 0.82)", glow: "rgba(255, 71, 126, 0.14)", bg: "dark", fit: false },
+      { id: "yarwin", name: "YaarWin", category: "WIN_SERIES", logo: "./assets/logo_yaarwin.jpg", accent: "rgba(76, 248, 255, 0.82)", glow: "rgba(76, 248, 255, 0.14)", bg: "light", fit: true },
+      { id: "dm_first", name: "DmFirst", category: "SPECIAL_MODES", logo: "./assets/logo_dm_first.jpg", accent: "rgba(255, 179, 54, 0.82)", glow: "rgba(255, 179, 54, 0.14)", bg: "dark", fit: false },
+      { id: "dm_play", name: "DmPlay", category: "SPECIAL_MODES", logo: "./assets/logo_dm_play.jpg", accent: "rgba(92, 168, 255, 0.82)", glow: "rgba(92, 168, 255, 0.14)", bg: "dark", fit: false },
+      { id: "tera_l_game", name: "13L Game", category: "SPECIAL_MODES", logo: "./assets/logo_13l_game.webp", accent: "rgba(182, 89, 254, 0.82)", glow: "rgba(182, 89, 254, 0.14)", bg: "light", fit: true },
+      { id: "dm_win", name: "DmWin", category: "WIN_SERIES", logo: "./assets/logo_dm_win.png", accent: "rgba(64, 224, 168, 0.82)", glow: "rgba(64, 224, 168, 0.14)", bg: "dark", fit: true },
+      { id: "club_6", name: "6CLUB.COM", category: "CLUB_HUB", logo: "./assets/logo_6club.jpg", accent: "rgba(255, 160, 48, 0.82)", glow: "rgba(255, 160, 48, 0.14)", bg: "dark", fit: false }
+    ];
+
+    // Telegram WebApp SDK init
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          balance: state.balance,
-          myEntries: state.myEntries.slice(0, 40)
-        }));
+        tg.ready();
+        tg.expand();
+        if (tg.setHeaderColor) tg.setHeaderColor("#020919");
+        if (tg.setBackgroundColor) tg.setBackgroundColor("#01050d");
       } catch (_) {}
     }
 
-    function modeName(sec) {
-      if (sec === 30) return "WinGo 30sec";
-      if (sec === 60) return "WinGo 1Min";
-      if (sec === 120) return "WinGo 2Min";
-      return "WinGo 5Min";
-    }
-
-    // Exact match with DemoPeriodClock.compute() in PREDICTOR 5.0 Android App
-    function computePeriodInfo(intervalSec, offsetRounds = 0) {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const secInDay = nowSec % 86400;
-      const roundIdx = Math.floor(secInDay / intervalSec) + 1 + offsetRounds;
-      const remaining = intervalSec - (secInDay % intervalSec);
-      const d = new Date(nowSec * 1000);
-      const yyyy = d.getUTCFullYear();
-      const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-      const dd = String(d.getUTCDate()).padStart(2, "0");
-      const codePrefix = intervalSec === 30 ? "30" : intervalSec === 60 ? "60" : intervalSec === 120 ? "12" : "05";
-      const seq = String(Math.max(1, roundIdx)).padStart(4, "0");
-      return {
-        periodId: `${yyyy}${mm}${dd}${codePrefix}${seq}`,
-        remaining
-      };
-    }
-
-    // Exact bit-for-bit match with DemoPeriodClock.syncedDemoDigitForPeriod() in Android App
-    function syncedDemoDigitForPeriod(periodId) {
-      const input = "PRED5_DEMO_SYNC:" + periodId;
-      let h = 0x811c9dc5 | 0;
-      for (let i = 0; i < input.length; i++) {
-        h = h ^ (input.charCodeAt(i) & 0xff);
-        h = Math.imul(h, 0x01000193);
+    function openTgLink(url) {
+      if (tg && typeof tg.openTelegramLink === "function" && url.startsWith("https://t.me/")) {
+        tg.openTelegramLink(url);
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
       }
-      h = h ^ (h >>> 16);
-      h = Math.imul(h, 0x7feb352d);
-      h = h ^ (h >>> 15);
-      h = Math.imul(h, 0x846ca68b | 0);
-      h = h ^ (h >>> 16);
-      return (h >>> 0) % 10;
     }
 
-    function digitColors(n) {
-      if (n === 0) return ["RED", "VIOLET"];
-      if (n === 5) return ["GREEN", "VIOLET"];
-      return n % 2 === 1 ? ["GREEN"] : ["RED"];
+    function openInExternalBrowser() {
+      const target = window.location.href;
+      if (tg && typeof tg.openLink === "function") {
+        tg.openLink(target);
+      } else {
+        window.open(target, "_blank", "noopener,noreferrer");
+      }
     }
 
-    function chipClass(n) {
-      if (n === 0) return "chip-0";
-      if (n === 5) return "chip-5";
-      return n % 2 === 1 ? "chip-green" : "chip-red";
+    // Detect restricted embedded WebView (Telegram)
+    function isLikelyEmbeddedWebView() {
+      const ua = navigator.userAgent || "";
+      return /Telegram/i.test(ua) || (tg && Boolean(tg.initData));
     }
 
-    function miniChipClass(n) {
-      if (n === 0) return "c-0";
-      if (n === 5) return "c-5";
-      return n % 2 === 1 ? "c-green" : "c-red";
+    // Stable short device ID
+    let deviceId = localStorage.getItem(STORAGE_DEV_KEY);
+    if (!deviceId) {
+      deviceId = "TG" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      localStorage.setItem(STORAGE_DEV_KEY, deviceId);
     }
 
-    function numTextClass(n) {
-      if (n === 0) return "n-0";
-      if (n === 5) return "n-5";
-      return n % 2 === 1 ? "n-green" : "n-red";
+    // State
+    let currentScreen = "screenIntro";
+    let currentUser = null;
+    let verifiedAccessKey = null;
+    let activeFilter = "ALL";
+    let playerName = localStorage.getItem(STORAGE_NAME_KEY) || (tg?.initDataUnsafe?.user?.first_name || "");
+    let selectedGame = "Maan.win";
+    let selectedInterval = 30;
+    let displayMode = "BIG_SMALL";
+    let lockedResults = {};
+    let records = [];
+    let isAnalyzing = false;
+    let isVerifyingKey = false;
+    let clockTimer = null;
+
+    function normalizeKey(raw) {
+      return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
     }
 
-    function chartHitClass(n) {
-      if (n === 0) return "hit-0";
-      if (n === 5) return "hit-5";
-      return n % 2 === 1 ? "hit-green" : "hit-red";
+    function setKeyMsg(text, kind) {
+      const el = document.getElementById("keyError");
+      el.className = "error-msg" + (kind ? " " + kind : "");
+      el.textContent = text || "";
     }
 
-    function seedInitialHistory() {
-      MODES.forEach(sec => {
-        const list = [];
-        for (let i = 1; i <= TOTAL_SEED_ROWS; i++) {
-          const p = computePeriodInfo(sec, -i);
-          const digit = syncedDemoDigitForPeriod(p.periodId);
-          list.push({
-            periodId: p.periodId,
-            digit,
-            size: digit >= 5 ? "Big" : "Small",
-            colors: digitColors(digit)
+    function updateSubmitEnabled() {
+      const norm = normalizeKey(document.getElementById("inputAccessKey").value);
+      const btn = document.getElementById("btnSubmitKey");
+      btn.disabled = isVerifyingKey || norm.length < 4;
+    }
+
+    function updateAuthUi(user) {
+      currentUser = user;
+      const btnOpenBrowser = document.getElementById("btnOpenBrowser");
+      if (user && btnOpenBrowser) {
+        btnOpenBrowser.classList.remove("show");
+      }
+      updateSubmitEnabled();
+    }
+
+    function showScreen(id) {
+      // Security gate: NEVER allow entering Home without verified Firebase user & key
+      if (id === "screenHome" && (!currentUser || !verifiedAccessKey)) {
+        id = "screenKey";
+      }
+      currentScreen = id;
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      const el = document.getElementById(id);
+      if (el) el.classList.add("active");
+      if (id === "screenHome") {
+        document.getElementById("homeName").textContent = (playerName || currentUser?.displayName || "PLAYER").toUpperCase();
+        document.getElementById("deviceIdVal").textContent = deviceId;
+        renderGamesGrid();
+      }
+    }
+
+    // Dynamic 21-game renderer
+    function renderGamesGrid() {
+      const grid = document.getElementById("gamesGrid");
+      grid.innerHTML = "";
+      const list = activeFilter === "ALL"
+        ? GAMES
+        : GAMES.filter((g) => g.category === activeFilter);
+
+      list.forEach((game) => {
+        const card = document.createElement("div");
+        card.className = "game-card";
+        card.style.setProperty("--card-accent", game.accent);
+        card.style.setProperty("--card-glow", game.glow);
+
+        const logoBox = document.createElement("div");
+        logoBox.className = "game-logo-box"
+          + (game.bg === "light" ? " light" : "")
+          + (!game.fit ? " cover" : "");
+
+        const img = document.createElement("img");
+        img.src = game.logo;
+        img.alt = game.name;
+        img.loading = "lazy";
+        logoBox.appendChild(img);
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "game-name";
+        nameEl.textContent = game.name;
+
+        const statusEl = document.createElement("div");
+        statusEl.className = "server-ok";
+        const dot = document.createElement("span");
+        dot.className = "blink-dot";
+        const stTxt = document.createTextNode("SERVER CONNECTED");
+        statusEl.append(dot, stTxt);
+
+        const cta = document.createElement("button");
+        cta.className = "btn-striped-purple";
+        cta.type = "button";
+        const ctaSpan = document.createElement("span");
+        ctaSpan.textContent = "START PREDICTION";
+        cta.appendChild(ctaSpan);
+
+        card.append(logoBox, nameEl, statusEl, cta);
+        card.addEventListener("click", () => {
+          selectedGame = game.name;
+          document.getElementById("modalGameName").textContent = game.name.toUpperCase();
+          modeModal.classList.add("open");
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    // Filter chips
+    document.querySelectorAll("#filterStrip .filter-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        activeFilter = chip.getAttribute("data-filter") || "ALL";
+        document.querySelectorAll("#filterStrip .filter-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        renderGamesGrid();
+      });
+    });
+
+    const SESSION_PENDING_KEY = "predictor5_pending_key";
+
+    // Seamless APK-style auth triggered automatically inside Submit (no separate Google box)
+    async function ensureSignedInForKey(pendingKey) {
+      if (auth.currentUser) return true;
+      sessionStorage.setItem(SESSION_PENDING_KEY, pendingKey);
+      try {
+        await signInWithPopup(auth, googleProvider);
+        return Boolean(auth.currentUser);
+      } catch (err) {
+        const code = err?.code || "";
+        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+          try {
+            await signInWithRedirect(auth, googleProvider);
+            return false;
+          } catch (redirErr) {
+            sessionStorage.removeItem(SESSION_PENDING_KEY);
+            handleAuthError(redirErr);
+            return false;
+          }
+        }
+        sessionStorage.removeItem(SESSION_PENDING_KEY);
+        handleAuthError(err);
+        return false;
+      }
+    }
+
+    function handleAuthError(err) {
+      const code = err?.code || "";
+      if (code === "auth/unauthorized-domain") {
+        setKeyMsg("Domain not authorized yet. Add sk81124434145-ai.github.io in Firebase Console → Auth → Settings → Authorized domains.");
+      } else if (code === "auth/popup-closed-by-user") {
+        setKeyMsg("Verification cancelled. Tap Submit again.");
+      } else if (isLikelyEmbeddedWebView()) {
+        document.getElementById("btnOpenBrowser").classList.add("show");
+        setKeyMsg("Telegram WebView blocked verification. Tap OPEN IN CHROME / BROWSER below.");
+      } else {
+        setKeyMsg(err?.message || "Verification failed. Please try again.");
+      }
+    }
+
+    getRedirectResult(auth).catch((err) => {
+      sessionStorage.removeItem(SESSION_PENDING_KEY);
+      if (err) handleAuthError(err);
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      updateAuthUi(user);
+      if (user) {
+        const pending = normalizeKey(sessionStorage.getItem(SESSION_PENDING_KEY));
+        if (pending && KEY_REGEX.test(pending)) {
+          sessionStorage.removeItem(SESSION_PENDING_KEY);
+          document.getElementById("helloNameLabel").textContent = (playerName || "PLAYER").toUpperCase() + "!";
+          document.getElementById("inputAccessKey").value = pending;
+          showScreen("screenKey");
+          await completeKeySubmission(pending);
+          return;
+        }
+        const savedKey = normalizeKey(localStorage.getItem(STORAGE_VERIFIED_KEY));
+        if (savedKey && KEY_REGEX.test(savedKey) && !verifiedAccessKey) {
+          const inp = document.getElementById("inputAccessKey");
+          if (inp && !inp.value) inp.value = savedKey;
+          updateSubmitEnabled();
+        }
+      } else {
+        verifiedAccessKey = null;
+        if (currentScreen === "screenHome") {
+          showScreen("screenKey");
+        }
+      }
+    });
+
+    document.getElementById("btnOpenBrowser").addEventListener("click", openInExternalBrowser);
+
+    // Strict Firestore Access Key verification (matches PredictorRepository.kt + firestore.rules)
+    async function verifyKeyWithFirestore(rawKey) {
+      const normalized = normalizeKey(rawKey);
+      if (!KEY_REGEX.test(normalized)) {
+        return { ok: false, message: "Invalid key format. Use letters, numbers & hyphens (6–40 chars)." };
+      }
+      if (!auth.currentUser) {
+        return { ok: false, message: "Please sign in with Google first to verify your key." };
+      }
+
+      const uid = auth.currentUser.uid;
+      const safeDevice = ("Web " + deviceId + (isLikelyEmbeddedWebView() ? " (TG)" : "")).slice(0, 100);
+      const safeDisplayName = (playerName || auth.currentUser.displayName || "Player").trim().slice(0, 80) || "Player";
+
+      let userSnap = null;
+      try {
+        userSnap = await getDocFromServer(doc(db, "users", uid));
+        if (userSnap.exists() && userSnap.data()?.deviceBlocked === true) {
+          return { ok: false, message: "DEVICE NOT SUPPORTED — This device is blocked by the administrator." };
+        }
+      } catch (err) {
+        if (err?.code === "unavailable") {
+          return { ok: false, message: "Unable to reach server. Check your internet connection." };
+        }
+      }
+
+      let keySnap;
+      try {
+        keySnap = await getDocFromServer(doc(db, "access_keys", normalized));
+      } catch (err) {
+        if (err?.code === "permission-denied") {
+          return { ok: false, message: "Permission denied. Sign in again with Google and retry." };
+        }
+        return { ok: false, message: "Server verification failed. Check internet and try again." };
+      }
+
+      if (!keySnap.exists()) {
+        return { ok: false, message: "ACCESS DENIED — Key not found in backend registry." };
+      }
+
+      const data = keySnap.data() || {};
+      const status = String(data.status || "EXPIRED").toUpperCase();
+      const expiryMs = data.expiresAt && typeof data.expiresAt.toMillis === "function"
+        ? data.expiresAt.toMillis()
+        : 0;
+
+      if (status === "REVOKED") {
+        return { ok: false, message: "KEY REVOKED — This key was revoked by the administrator." };
+      }
+      if (status !== "ACTIVE" || expiryMs <= Date.now()) {
+        return { ok: false, message: "KEY EXPIRED — This key has expired. Tap Get Key for a new key." };
+      }
+      if (data.claimedByUid && data.claimedByUid !== uid) {
+        return { ok: false, message: "KEY IN USE — This key is already bound to another account." };
+      }
+
+      // Claim/bind key atomically (matches firestore.rules Action 2)
+      try {
+        await updateDoc(doc(db, "access_keys", normalized), {
+          claimedByUid: uid,
+          claimedDeviceName: safeDevice,
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        return { ok: false, message: "Could not claim key on server. Try again or contact @lAnimeshTrader." };
+      }
+
+      // Sync user session (matches firestore.rules isValidUserSession)
+      const resolvedBoundName = String(data.boundPlayerName || data.label || "").trim().slice(0, 80);
+      const resolvedBoundUid = String(data.boundGameUid || "").trim().slice(0, 40);
+      try {
+        if (userSnap && userSnap.exists()) {
+          await updateDoc(doc(db, "users", uid), {
+            displayName: safeDisplayName,
+            activeKeyCode: normalized,
+            boundPlayerName: resolvedBoundName,
+            boundGameUid: resolvedBoundUid,
+            deviceName: safeDevice,
+            deviceSupported: true,
+            updatedAt: serverTimestamp()
+          });
+        } else {
+          await setDoc(doc(db, "users", uid), {
+            userId: uid,
+            displayName: safeDisplayName,
+            activeKeyCode: normalized,
+            boundPlayerName: resolvedBoundName,
+            boundGameUid: resolvedBoundUid,
+            deviceName: safeDevice,
+            deviceSupported: true,
+            deviceBlocked: false,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
           });
         }
-        state.historyByMode[sec] = list;
-        state.lastResolvedPeriod[sec] = computePeriodInfo(sec, 0).periodId;
-      });
-    }
-
-    function playSoftBeep(freq = 640, durationMs = 70) {
-      if (!state.soundOn) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = freq;
-        gain.gain.value = 0.04;
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        setTimeout(() => { osc.stop(); ctx.close(); }, durationMs);
-      } catch (_) {}
-    }
-
-    function toggleSound() {
-      state.soundOn = !state.soundOn;
-      document.getElementById("soundToggleBtn").textContent = state.soundOn ? "🔊" : "🔇";
-    }
-
-    function renderBalance() {
-      document.getElementById("demoBalance").textContent = state.balance.toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-      const activeCount = state.activeEntries.filter(e => e.modeSeconds === state.modeSeconds).length;
-      document.getElementById("activeEntriesTag").textContent = `Active Demo Entries: ${activeCount}`;
-    }
-
-    function renderHistory() {
-      const list = state.historyByMode[state.modeSeconds] || [];
-
-      // 5 recent mini chip balls inside the peach ticket banner
-      document.getElementById("recentMiniChips").innerHTML = list.slice(0, 5).map(r =>
-        `<span class="mini-chip ${miniChipClass(r.digit)}"><span>${r.digit}</span></span>`
-      ).join("");
-
-      const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
-      if (state.currentPage > totalPages) state.currentPage = totalPages;
-      const start = (state.currentPage - 1) * PAGE_SIZE;
-      const pageRows = list.slice(start, start + PAGE_SIZE);
-
-      // Game History table
-      document.getElementById("historyBody").innerHTML = pageRows.map(row => {
-        const dots = row.colors.map(c => {
-          const cls = c === "GREEN" ? "dot-green" : c === "RED" ? "dot-red" : "dot-violet";
-          return `<span class="color-dot ${cls}"></span>`;
-        }).join("");
-        return `
-          <tr>
-            <td class="hist-period-cell">${row.periodId}</td>
-            <td><span class="hist-num ${numTextClass(row.digit)}">${row.digit}</span></td>
-            <td>${row.size}</td>
-            <td><span class="dot-pair">${dots}</span></td>
-          </tr>
-        `;
-      }).join("");
-
-      // Chart pane (0-9 track per period)
-      document.getElementById("chartBody").innerHTML = pageRows.map(row => {
-        let slots = "";
-        for (let d = 0; d <= 9; d++) {
-          const cls = d === row.digit ? chartHitClass(d) : "";
-          slots += `<span class="chart-slot ${cls}">${d}</span>`;
-        }
-        const bsClass = row.size === "Big" ? "big" : "small";
-        const bsChar = row.size === "Big" ? "B" : "S";
-        return `
-          <div class="chart-row">
-            <span class="hist-period-cell" style="color:#dfbbb6;">${row.periodId.slice(-8)}</span>
-            <div class="chart-balls">${slots}</div>
-            <span class="chart-bs-pill ${bsClass}">${bsChar}</span>
-          </div>
-        `;
-      }).join("");
-
-      // My history pane
-      const myBody = document.getElementById("myHistoryBody");
-      if (!state.myEntries.length) {
-        myBody.innerHTML = `<tr><td colspan="4" style="color:#b68a86;padding:22px;">No demo entries yet. Tap any Color, Number (0–9), or Big/Small above.</td></tr>`;
-      } else {
-        myBody.innerHTML = state.myEntries.slice(0, 25).map(e => {
-          const cls = e.status === "WIN" ? "status-win" : e.status === "MISS" ? "status-miss" : "status-pending";
-          const label = e.status === "WIN" ? `+${e.payout}` : e.status === "MISS" ? `-${e.stake}` : "WAIT";
-          return `
-            <tr>
-              <td class="hist-period-cell">${e.periodId.slice(-8)}</td>
-              <td style="font-weight:800;color:#ffffff;">${e.value}</td>
-              <td>${e.stake}</td>
-              <td class="${cls}">${label}</td>
-            </tr>
-          `;
-        }).join("");
+      } catch (_) {
+        // Key claim succeeded; session metadata sync failure is non-blocking
       }
 
-      // Pagination controls
-      document.getElementById("pagerCard").style.display = state.activeTab === "mine" ? "none" : "flex";
-      document.getElementById("pageIndicator").textContent = `${state.currentPage}/${totalPages}`;
-      document.getElementById("prevPageBtn").disabled = state.currentPage <= 1;
-      document.getElementById("nextPageBtn").disabled = state.currentPage >= totalPages;
-    }
-
-    function changePage(delta) {
-      const list = state.historyByMode[state.modeSeconds] || [];
-      const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
-      state.currentPage = Math.max(1, Math.min(totalPages, state.currentPage + delta));
-      renderHistory();
-    }
-
-    function evaluateRound(modeSec, periodId, forcePopup = false) {
-      const digit = syncedDemoDigitForPeriod(periodId);
-      const size = digit >= 5 ? "Big" : "Small";
-      const colors = digitColors(digit);
-      const record = { periodId, digit, size, colors };
-
-      if (!state.historyByMode[modeSec].some(r => r.periodId === periodId)) {
-        state.historyByMode[modeSec].unshift(record);
-        state.historyByMode[modeSec] = state.historyByMode[modeSec].slice(0, TOTAL_SEED_ROWS);
+      if (resolvedBoundName && !localStorage.getItem(STORAGE_NAME_KEY)) {
+        playerName = resolvedBoundName;
       }
 
-      const matched = state.activeEntries.filter(e => e.modeSeconds === modeSec && e.periodId === periodId);
-      state.activeEntries = state.activeEntries.filter(e => !(e.modeSeconds === modeSec && e.periodId === periodId));
-
-      let totalWon = 0;
-      let totalStaked = 0;
-      matched.forEach(entry => {
-        totalStaked += entry.stake;
-        let won = false;
-        let mult = 0;
-        const valUpper = String(entry.value).toUpperCase();
-        if (entry.type === "NUMBER" && Number(entry.value) === digit) {
-          won = true; mult = 9;
-        } else if (entry.type === "SIZE" && valUpper === size.toUpperCase()) {
-          won = true; mult = 2;
-        } else if (entry.type === "COLOR" && colors.includes(valUpper)) {
-          won = true;
-          mult = valUpper === "VIOLET" ? 4.5 : (colors.includes("VIOLET") ? 1.5 : 2);
-        }
-        const payout = won ? Math.round(entry.stake * mult) : 0;
-        if (won) {
-          state.balance += payout;
-          totalWon += payout;
-        }
-        const saved = state.myEntries.find(x => x.id === entry.id);
-        if (saved) {
-          saved.status = won ? "WIN" : "MISS";
-          saved.payout = payout;
-        }
-      });
-
-      saveState();
-      renderBalance();
-      renderHistory();
-
-      if ((matched.length > 0 || forcePopup) && modeSec === state.modeSeconds) {
-        showResultPopup(record, totalWon, totalStaked);
-      }
+      return { ok: true, keyCode: normalized };
     }
 
-    let autoCloseEnabled = true;
-    let autoCloseTimerId = null;
+    // Step 1
+    document.getElementById("btnStart").addEventListener("click", () => {
+      const inp = document.getElementById("inputPlayerName");
+      inp.value = playerName || "";
+      document.getElementById("btnSaveName").disabled = inp.value.trim().length < 2;
+      showScreen("screenName");
+    });
+    document.getElementById("btnJoinTelegram").addEventListener("click", () => openTgLink(JOIN_TELEGRAM_URL));
 
-    function renderConfetti(show) {
-      const layer = document.getElementById("confettiLayer");
-      if (!show) {
-        layer.innerHTML = "";
+    // Step 2
+    document.getElementById("btnBackName").addEventListener("click", () => showScreen("screenIntro"));
+    const inpName = document.getElementById("inputPlayerName");
+    const btnSaveName = document.getElementById("btnSaveName");
+    inpName.addEventListener("input", () => {
+      btnSaveName.disabled = inpName.value.trim().length < 2;
+    });
+    btnSaveName.addEventListener("click", () => {
+      const cleaned = inpName.value.trim();
+      if (cleaned.length < 2) return;
+      playerName = cleaned;
+      localStorage.setItem(STORAGE_NAME_KEY, cleaned);
+      document.getElementById("helloNameLabel").textContent = cleaned.toUpperCase() + "!";
+      setKeyMsg("");
+      showScreen("screenKey");
+    });
+
+    // Step 3
+    document.getElementById("btnBackKey").addEventListener("click", () => showScreen("screenName"));
+    const inpKey = document.getElementById("inputAccessKey");
+    const btnSubmitKey = document.getElementById("btnSubmitKey");
+    inpKey.addEventListener("input", () => {
+      const cleaned = normalizeKey(inpKey.value);
+      if (inpKey.value !== cleaned) inpKey.value = cleaned;
+      setKeyMsg("");
+      updateSubmitEnabled();
+    });
+
+    async function completeKeySubmission(norm) {
+      isVerifyingKey = true;
+      btnSubmitKey.disabled = true;
+      btnSubmitKey.querySelector("span").textContent = "Verifying...";
+      setKeyMsg("Checking access key...", "warn");
+
+      const result = await verifyKeyWithFirestore(norm);
+      isVerifyingKey = false;
+      btnSubmitKey.querySelector("span").textContent = "Submit";
+      updateSubmitEnabled();
+
+      if (!result.ok) {
+        verifiedAccessKey = null;
+        localStorage.removeItem(STORAGE_VERIFIED_KEY);
+        setKeyMsg(result.message);
         return;
       }
-      const colors = ["#fde047", "#38bdf8", "#4ade80", "#fb7185", "#c084fc", "#fb923c"];
-      let html = "";
-      for (let i = 0; i < 28; i++) {
-        const left = Math.round((i * 3.7 + (i % 5) * 2) % 98);
-        const delay = ((i % 7) * 0.25).toFixed(2);
-        const dur = (1.8 + (i % 5) * 0.28).toFixed(2);
-        const color = colors[i % colors.length];
-        html += `<span class="confetti-piece" style="left:${left}%;background:${color};animation-delay:${delay}s;animation-duration:${dur}s;"></span>`;
-      }
-      layer.innerHTML = html;
+
+      sessionStorage.removeItem(SESSION_PENDING_KEY);
+      verifiedAccessKey = result.keyCode;
+      localStorage.setItem(STORAGE_VERIFIED_KEY, result.keyCode);
+      setKeyMsg("KEY VERIFIED!", "ok");
+
+      document.getElementById("splashName").textContent = (playerName || "PLAYER").toUpperCase() + "!";
+      showScreen("screenWelcome");
+      const fill = document.getElementById("wsFill");
+      fill.style.width = "0%";
+      requestAnimationFrame(() => { fill.style.width = "100%"; });
+      setTimeout(() => {
+        if (currentScreen === "screenWelcome") showScreen("screenHome");
+      }, 2100);
     }
 
-    function resultColorClass(record) {
-      if (record.digit === 0) return "res-bg-0";
-      if (record.digit === 5) return "res-bg-5";
-      return record.digit % 2 === 1 ? "res-bg-green" : "res-bg-red";
-    }
-
-    function toggleAutoClose() {
-      autoCloseEnabled = !autoCloseEnabled;
-      const box = document.getElementById("autoCloseCheck");
-      box.classList.toggle("checked", autoCloseEnabled);
-      box.textContent = autoCloseEnabled ? "✓" : "";
-      if (!autoCloseEnabled && autoCloseTimerId) {
-        clearTimeout(autoCloseTimerId);
-        autoCloseTimerId = null;
-      }
-    }
-
-    function showResultPopup(record, totalWon, totalStaked) {
-      if (autoCloseTimerId) {
-        clearTimeout(autoCloseTimerId);
-        autoCloseTimerId = null;
-      }
-
-      const card = document.getElementById("resultCard");
-      const headline = document.getElementById("resultHeadline");
-      const colorChip = document.getElementById("resultColorChip");
-      const digitChip = document.getElementById("resultDigitChip");
-      const sizeChip = document.getElementById("resultSizeChip");
-      const bonusLabel = document.getElementById("receiptBonusLabel");
-      const coinsVal = document.getElementById("resultCoinsVal");
-      const periodMode = document.getElementById("resultPeriodMode");
-      const periodSub = document.getElementById("resultPeriodSub");
-
-      const hasStake = totalStaked > 0;
-      const isWin = totalWon > 0;
-      const colorCls = resultColorClass(record);
-      const colorText = record.colors.map(c => c.charAt(0) + c.slice(1).toLowerCase()).join("+");
-
-      card.className = "result-card" + (hasStake && !isWin ? " miss-card" : "");
-      colorChip.className = `res-tag-pill ${colorCls}`;
-      colorChip.textContent = colorText;
-      digitChip.className = `res-tag-circle ${colorCls}`;
-      digitChip.textContent = String(record.digit);
-      sizeChip.className = `res-tag-pill ${colorCls}`;
-      sizeChip.textContent = record.size;
-
-      if (!hasStake) {
-        headline.textContent = "Synced Result";
-        bonusLabel.textContent = "App Clock Match";
-        coinsVal.textContent = `${record.digit} • ${record.size.toUpperCase()}`;
-        coinsVal.style.color = "#17b15e";
-        renderConfetti(true);
-      } else if (isWin) {
-        headline.textContent = "Congratulations";
-        bonusLabel.textContent = "Demo Bonus";
-        coinsVal.textContent = `+${totalWon.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Pts`;
-        coinsVal.style.color = "#eb3d3d";
-        renderConfetti(true);
-        playSoftBeep(880, 140);
-      } else {
-        headline.textContent = "Round Completed";
-        bonusLabel.textContent = "Practice Result";
-        coinsVal.textContent = `-${totalStaked.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Pts`;
-        coinsVal.style.color = "#6b7280";
-        renderConfetti(false);
-        playSoftBeep(320, 140);
-      }
-
-      periodMode.textContent = `Period: ${modeName(state.modeSeconds)}`;
-      periodSub.textContent = record.periodId;
-      document.getElementById("resultModal").classList.add("open");
-
-      if (autoCloseEnabled) {
-        autoCloseTimerId = setTimeout(() => {
-          closeResultModal();
-        }, 3000);
-      }
-    }
-
-    function closeResultModal() {
-      if (autoCloseTimerId) {
-        clearTimeout(autoCloseTimerId);
-        autoCloseTimerId = null;
-      }
-      document.getElementById("resultModal").classList.remove("open");
-      renderConfetti(false);
-    }
-
-    function openInfoModal() {
-      document.getElementById("infoModal").classList.add("open");
-    }
-
-    function closeInfoModal() {
-      document.getElementById("infoModal").classList.remove("open");
-    }
-
-    function resolveInstantDemoRound() {
-      playSoftBeep(720, 80);
-      const p = computePeriodInfo(state.modeSeconds, 0);
-      evaluateRound(state.modeSeconds, p.periodId, true);
-    }
-
-    function selectMode(sec, btn) {
-      playSoftBeep(540, 50);
-      state.modeSeconds = sec;
-      state.currentPage = 1;
-      document.querySelectorAll(".clock-tab").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById("ticketModeLabel").textContent = modeName(sec);
-      renderBalance();
-      renderHistory();
-      tickClock();
-    }
-
-    function switchHistoryTab(tab) {
-      state.activeTab = tab;
-      document.getElementById("tabGame").classList.toggle("active", tab === "game");
-      document.getElementById("tabChart").classList.toggle("active", tab === "chart");
-      document.getElementById("tabMine").classList.toggle("active", tab === "mine");
-      document.getElementById("paneGame").style.display = tab === "game" ? "block" : "none";
-      document.getElementById("paneChart").style.display = tab === "chart" ? "block" : "none";
-      document.getElementById("paneMine").style.display = tab === "mine" ? "block" : "none";
-      renderHistory();
-    }
-
-    function selectMultiplier(m) {
-      state.multiplier = m;
-      document.querySelectorAll("[data-mult]").forEach(b => b.classList.toggle("active", Number(b.dataset.mult) === m));
-      document.querySelectorAll("[data-sheet-mult]").forEach(b => b.classList.toggle("active", Number(b.dataset.sheetMult) === m));
-      updateSheetTotal();
-    }
-
-    function pickUnit(u) {
-      state.baseUnit = u;
-      document.querySelectorAll("[data-unit]").forEach(b => b.classList.toggle("active", Number(b.dataset.unit) === u));
-      updateSheetTotal();
-    }
-
-    function updateSheetTotal() {
-      const total = state.baseUnit * state.multiplier;
-      document.getElementById("sheetTotalHint").textContent = `${state.baseUnit} × X${state.multiplier} = ${total.toLocaleString()} Coins`;
-      document.getElementById("sheetConfirmBtn").textContent = `Total Demo Coins ${total.toLocaleString()}`;
-    }
-
-    function triggerRandomBall() {
-      const p = computePeriodInfo(state.modeSeconds, 0);
-      if (p.remaining <= 5) return;
-      const balls = Array.from(document.querySelectorAll(".chip-ball"));
-      let step = 0;
-      const maxSteps = 10;
-      const timer = setInterval(() => {
-        balls.forEach(b => b.classList.remove("random-glow"));
-        const idx = Math.floor(Math.random() * 10);
-        balls[idx].classList.add("random-glow");
-        playSoftBeep(420 + step * 35, 35);
-        step++;
-        if (step >= maxSteps) {
-          clearInterval(timer);
-          setTimeout(() => {
-            balls.forEach(b => b.classList.remove("random-glow"));
-            const theme = idx === 0 ? "violet" : idx === 5 ? "green" : (idx % 2 === 1 ? "green" : "red");
-            openStakeModal("NUMBER", String(idx), "9x", theme);
-          }, 260);
-        }
-      }, 65);
-    }
-
-    function openStakeModal(type, value, multLabel, theme) {
-      const p = computePeriodInfo(state.modeSeconds, 0);
-      if (p.remaining <= 5) return;
-      playSoftBeep(600, 45);
-      state.pendingPick = { type, value, multLabel };
-      const banner = document.getElementById("sheetBanner");
-      banner.className = "sheet-banner " + (theme || "");
-      document.getElementById("sheetModeTitle").textContent = modeName(state.modeSeconds);
-      document.getElementById("sheetPickBadge").textContent = `Select ${value} (${multLabel})`;
-      pickUnit(state.baseUnit);
-      selectMultiplier(state.multiplier);
-      document.getElementById("stakeModal").classList.add("open");
-    }
-
-    function closeStakeModal() {
-      document.getElementById("stakeModal").classList.remove("open");
-      state.pendingPick = null;
-    }
-
-    function confirmDemoEntry() {
-      if (!state.pendingPick) return;
-      const totalStake = state.baseUnit * state.multiplier;
-      if (state.balance < totalStake) {
-        alert("Not enough Demo Coins! Tap '+5,000 Coins' to refill your virtual demo balance.");
+    btnSubmitKey.addEventListener("click", async () => {
+      if (isVerifyingKey) return;
+      const norm = normalizeKey(inpKey.value);
+      if (!KEY_REGEX.test(norm)) {
+        setKeyMsg("Invalid key format (6–40 chars: A-Z, 0-9, hyphen).");
         return;
       }
-      const p = computePeriodInfo(state.modeSeconds, 0);
-      state.balance -= totalStake;
-      const entry = {
-        id: `${Date.now()}_${Math.random()}`,
-        modeSeconds: state.modeSeconds,
-        periodId: p.periodId,
-        type: state.pendingPick.type,
-        value: state.pendingPick.value,
-        stake: totalStake,
-        status: "PENDING",
-        payout: 0
+
+      isVerifyingKey = true;
+      btnSubmitKey.disabled = true;
+      btnSubmitKey.querySelector("span").textContent = "Verifying...";
+      document.getElementById("btnOpenBrowser").classList.remove("show");
+
+      if (!auth.currentUser) {
+        setKeyMsg("Verifying account...", "warn");
+        const signedIn = await ensureSignedInForKey(norm);
+        if (!signedIn) {
+          isVerifyingKey = false;
+          btnSubmitKey.querySelector("span").textContent = "Submit";
+          updateSubmitEnabled();
+          return;
+        }
+      }
+
+      await completeKeySubmission(norm);
+    });
+
+    document.getElementById("btnGetKey").addEventListener("click", () => openTgLink(GET_KEY_TELEGRAM_URL));
+    document.getElementById("screenWelcome").addEventListener("click", () => showScreen("screenHome"));
+
+    // Home actions
+    document.getElementById("btnLogout").addEventListener("click", async () => {
+      verifiedAccessKey = null;
+      localStorage.removeItem(STORAGE_VERIFIED_KEY);
+      await signOut(auth).catch(() => {});
+      inpKey.value = "";
+      setKeyMsg("");
+      showScreen("screenIntro");
+    });
+    document.getElementById("tickerAdmin").addEventListener("click", () => openTgLink(GET_KEY_TELEGRAM_URL));
+    document.getElementById("protoAdminLink").addEventListener("click", () => openTgLink(GET_KEY_TELEGRAM_URL));
+    document.getElementById("btnCopyDevice").addEventListener("click", () => {
+      if (navigator.clipboard) navigator.clipboard.writeText(deviceId).catch(() => {});
+      const old = document.getElementById("deviceIdVal").textContent;
+      document.getElementById("deviceIdVal").textContent = "COPIED";
+      setTimeout(() => { document.getElementById("deviceIdVal").textContent = old; }, 1100);
+    });
+
+    // SELECT GAME MODE modal
+    const modeModal = document.getElementById("modeModal");
+    document.getElementById("btnCancelMode").addEventListener("click", () => modeModal.classList.remove("open"));
+    modeModal.querySelectorAll("[data-interval]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedInterval = parseInt(btn.getAttribute("data-interval"), 10);
+        modeModal.classList.remove("open");
+        openAnalyzer();
+      });
+    });
+
+    // Period clock math
+    function computePeriod(intervalSec) {
+      const now = Math.floor(Date.now() / 1000);
+      const rem = intervalSec - (now % intervalSec);
+      const d = new Date();
+      const ymd = d.getUTCFullYear().toString()
+        + String(d.getUTCMonth() + 1).padStart(2, "0")
+        + String(d.getUTCDate()).padStart(2, "0");
+      const slot = String(Math.floor((now % 86400) / intervalSec) + 1).padStart(4, "0");
+      const suffix = intervalSec === 30 ? "10" : intervalSec === 60 ? "20" : "30";
+      return {
+        periodId: ymd + suffix + slot,
+        remaining: rem,
+        label: "00:" + String(rem).padStart(2, "0")
       };
-      state.activeEntries.push(entry);
-      state.myEntries.unshift(entry);
-      playSoftBeep(760, 75);
-      saveState();
-      renderBalance();
-      renderHistory();
-      closeStakeModal();
     }
 
-    function addDemoCoins() {
-      state.balance += 5000;
-      playSoftBeep(820, 60);
-      saveState();
-      renderBalance();
+    function dotColors(digit) {
+      if (digit === 0) return ["#b347ff", "#ff2e55"];
+      if (digit === 5) return ["#b347ff", "#00ff88"];
+      return [1, 3, 7, 9].includes(digit) ? ["#00ff88"] : ["#ff2e55"];
     }
 
-    function resetDemoBalance() {
-      state.balance = 10000;
-      state.activeEntries = [];
-      state.myEntries = [];
-      playSoftBeep(480, 60);
-      saveState();
-      renderBalance();
-      renderHistory();
-    }
-
-    function tickClock() {
-      MODES.forEach(sec => {
-        const info = computePeriodInfo(sec, 0);
-        if (state.lastResolvedPeriod[sec] && state.lastResolvedPeriod[sec] !== info.periodId) {
-          evaluateRound(sec, state.lastResolvedPeriod[sec]);
-          state.lastResolvedPeriod[sec] = info.periodId;
-        }
+    function renderRecords() {
+      const body = document.getElementById("recordsBody");
+      body.innerHTML = "";
+      records.slice(0, 5).forEach((r) => {
+        const row = document.createElement("div");
+        row.className = "scan-row";
+        const c1 = document.createElement("span"); c1.textContent = r.period.slice(-7);
+        const c2 = document.createElement("span"); c2.textContent = String(r.digit);
+        const c3 = document.createElement("span"); c3.textContent = r.outcome;
+        c3.style.color = r.outcome === "BIG" ? "#ffd13b" : "#b347ff";
+        const c4 = document.createElement("span");
+        dotColors(r.digit).forEach((col) => {
+          const dot = document.createElement("i");
+          dot.className = "color-dot";
+          dot.style.background = col;
+          c4.appendChild(dot);
+        });
+        row.append(c1, c2, c3, c4);
+        body.appendChild(row);
       });
+    }
 
-      const current = computePeriodInfo(state.modeSeconds, 0);
-      document.getElementById("periodCode").textContent = current.periodId;
-      const mins = Math.floor(current.remaining / 60);
-      const secs = current.remaining % 60;
-      const mStr = String(mins).padStart(2, "0");
-      const sStr = String(secs).padStart(2, "0");
-      document.getElementById("m1").textContent = mStr[0];
-      document.getElementById("m2").textContent = mStr[1];
-      document.getElementById("s1").textContent = sStr[0];
-      document.getElementById("s2").textContent = sStr[1];
+    function seedRecords() {
+      records = [];
+      const p = computePeriod(selectedInterval).periodId;
+      const base = BigInt(p);
+      for (let i = 1; i <= 5; i++) {
+        const digit = Math.floor(Math.random() * 10);
+        records.push({
+          period: (base - BigInt(i)).toString(),
+          digit,
+          outcome: digit >= 5 ? "BIG" : "SMALL"
+        });
+      }
+      renderRecords();
+    }
 
-      const lockEl = document.getElementById("lockOverlay");
-      if (current.remaining <= 5) {
-        lockEl.classList.add("show");
-        document.getElementById("lockD1").textContent = "0";
-        document.getElementById("lockD2").textContent = String(current.remaining);
+    function renderResult(res) {
+      const box = document.getElementById("stageResult");
+      box.innerHTML = "";
+      if (displayMode === "BIG_SMALL") {
+        const b = document.createElement("div");
+        b.className = "bs-banner " + (res.outcome === "BIG" ? "big" : "small");
+        b.textContent = res.outcome;
+        box.appendChild(b);
       } else {
-        lockEl.classList.remove("show");
+        const ball = document.createElement("div");
+        let cls = "result-ball";
+        if (res.digit === 0 || res.digit === 5) cls += " violet";
+        else if ([1, 3, 7, 9].includes(res.digit)) cls += " green";
+        ball.className = cls;
+        ball.textContent = String(res.digit);
+        box.appendChild(ball);
+      }
+      document.getElementById("stageStandby").style.display = "none";
+      document.getElementById("stageScanning").style.display = "none";
+      box.style.display = "block";
+    }
+
+    function refreshAnalyzerUi() {
+      const p = computePeriod(selectedInterval);
+      document.getElementById("anPeriodId").textContent = p.periodId;
+      document.getElementById("anCountdown").textContent = p.label;
+      const lockKey = `${selectedGame}::${selectedInterval}::${p.periodId}`;
+      const existing = lockedResults[lockKey];
+      const btn = document.getElementById("btnGetPrediction");
+      if (existing && !isAnalyzing) {
+        renderResult(existing);
+        btn.querySelector("span").textContent = `LOCKED • ${p.label}`;
+        btn.disabled = true;
+      } else if (!isAnalyzing) {
+        document.getElementById("stageStandby").style.display = "block";
+        document.getElementById("stageScanning").style.display = "none";
+        document.getElementById("stageResult").style.display = "none";
+        document.getElementById("anStatusBadge").textContent = "LIVE SERVER";
+        btn.querySelector("span").textContent = "GET PREDICTION";
+        btn.disabled = false;
       }
     }
 
-    seedInitialHistory();
-    renderBalance();
-    renderHistory();
-    tickClock();
-    setInterval(tickClock, 500);
+    const analyzerModal = document.getElementById("analyzerModal");
+    function openAnalyzer() {
+      const label = selectedInterval === 30 ? "30S" : selectedInterval === 60 ? "1M" : "2M";
+      document.getElementById("anTitle").textContent = `${selectedGame.toUpperCase()} • ${label}`;
+      seedRecords();
+      refreshAnalyzerUi();
+      analyzerModal.classList.add("open");
+      clearInterval(clockTimer);
+      clockTimer = setInterval(refreshAnalyzerUi, 1000);
+    }
+
+    document.getElementById("btnCloseAn").addEventListener("click", () => {
+      analyzerModal.classList.remove("open");
+      clearInterval(clockTimer);
+    });
+
+    document.getElementById("tabBigSmall").addEventListener("click", () => {
+      displayMode = "BIG_SMALL";
+      document.getElementById("tabBigSmall").classList.add("active");
+      document.getElementById("tabNumber").classList.remove("active");
+      refreshAnalyzerUi();
+    });
+    document.getElementById("tabNumber").addEventListener("click", () => {
+      displayMode = "NUMBER";
+      document.getElementById("tabNumber").classList.add("active");
+      document.getElementById("tabBigSmall").classList.remove("active");
+      refreshAnalyzerUi();
+    });
+
+    document.getElementById("btnGetPrediction").addEventListener("click", () => {
+      if (isAnalyzing) return;
+      const p = computePeriod(selectedInterval);
+      const lockKey = `${selectedGame}::${selectedInterval}::${p.periodId}`;
+      if (lockedResults[lockKey]) return;
+
+      isAnalyzing = true;
+      const btn = document.getElementById("btnGetPrediction");
+      btn.disabled = true;
+      btn.querySelector("span").textContent = "ANALYZING...";
+      document.getElementById("anStatusBadge").textContent = "ANALYZING SERVER DATA";
+      document.getElementById("stageStandby").style.display = "none";
+      document.getElementById("stageResult").style.display = "none";
+      document.getElementById("stageScanning").style.display = "block";
+
+      const scanRows = document.getElementById("scanRows");
+      const phases = [
+        "CONNECTING SERVER HISTORY...",
+        "ANALYZING LIVE HISTORY...",
+        "SCANNING PATTERN MATRIX...",
+        "LOCKING ROUND SIGNAL..."
+      ];
+      let step = 0;
+      const total = 16;
+      const base = BigInt(p.periodId);
+
+      const iv = setInterval(() => {
+        step++;
+        document.getElementById("scanProgress").style.width = Math.min(100, (step / total) * 100) + "%";
+        document.getElementById("scanStatusText").textContent = phases[Math.min(phases.length - 1, Math.floor((step / total) * phases.length))];
+        scanRows.innerHTML = "";
+        for (let i = 0; i < 6; i++) {
+          const d = Math.floor(Math.random() * 10);
+          const row = document.createElement("div");
+          row.className = "scan-row" + (i === (step % 6) ? " active" : "");
+          const c1 = document.createElement("span"); c1.textContent = (base - BigInt(i + step)).toString().slice(-7);
+          const c2 = document.createElement("span"); c2.textContent = String(d);
+          const c3 = document.createElement("span"); c3.textContent = d >= 5 ? "BIG" : "SMALL";
+          c3.style.color = d >= 5 ? "#ffd13b" : "#b347ff";
+          const c4 = document.createElement("span");
+          dotColors(d).forEach((col) => {
+            const dot = document.createElement("i"); dot.className = "color-dot"; dot.style.background = col; c4.appendChild(dot);
+          });
+          row.append(c1, c2, c3, c4);
+          scanRows.appendChild(row);
+        }
+
+        if (step >= total) {
+          clearInterval(iv);
+          isAnalyzing = false;
+          const digit = Math.floor(Math.random() * 10);
+          const res = { digit, outcome: digit >= 5 ? "BIG" : "SMALL" };
+          lockedResults[lockKey] = res;
+          records.unshift({ period: p.periodId, digit, outcome: res.outcome });
+          renderRecords();
+          document.getElementById("anStatusBadge").textContent = "LIVE SERVER";
+          refreshAnalyzerUi();
+        }
+      }, 125);
+    });
+
+    // Initial grid render
+    renderGamesGrid();
+
+    // Warped perspective grid + lightning bolts + trend graph Canvas loop
+    const canvas = document.getElementById("cyberCanvas");
+    const ctx = canvas.getContext("2d");
+    let t = 0;
+
+    function resize() {
+      canvas.width = window.innerWidth * window.devicePixelRatio;
+      canvas.height = window.innerHeight * window.devicePixelRatio;
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function drawBolt(x0, y0, pts, alpha) {
+      if (alpha <= 0.02) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      pts.forEach(([x, y]) => ctx.lineTo(x, y));
+      ctx.strokeStyle = `rgba(76, 248, 255, ${alpha * 0.45})`;
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.85})`;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function renderBg() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      if (currentScreen !== "screenWelcome") {
+        const cx = w * 0.5;
+        const cy = h * 0.34;
+        const scroll = (t * 0.004) % 1;
+
+        const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, w * 0.9);
+        g.addColorStop(0, "rgba(10, 95, 224, 0.32)");
+        g.addColorStop(1, "transparent");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = "rgba(21, 88, 176, 0.28)";
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 10; i++) {
+          const norm = (i / 10) * 2 - 1;
+          ctx.beginPath();
+          for (let s = 0; s <= 18; s++) {
+            const fy = s / 18;
+            const bow = 1 + Math.max(0, 1 - Math.pow(fy - 0.34, 2) * 1.15) * 0.16;
+            const x = cx + norm * (w * 0.56) * bow;
+            const y = fy * h;
+            if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        for (let r = 0; r < 18; r++) {
+          const fy = (r + scroll) / 18;
+          ctx.beginPath();
+          for (let s = 0; s <= 16; s++) {
+            const fx = s / 16;
+            const norm = fx * 2 - 1;
+            const y = fy * h - norm * norm * 18 * (0.45 - fy);
+            if (s === 0) ctx.moveTo(fx * w, y); else ctx.lineTo(fx * w, y);
+          }
+          const edge = Math.min(1, fy * 4, (1 - fy) * 4);
+          ctx.strokeStyle = `rgba(30, 117, 230, ${0.24 * edge})`;
+          ctx.stroke();
+        }
+
+        if (currentScreen === "screenName" || currentScreen === "screenKey") {
+          ctx.beginPath();
+          for (let i = 0; i <= 32; i++) {
+            const fx = i / 32;
+            const ang = fx * 4.5 * Math.PI + t * 0.03;
+            const y = h * 0.36 + (0.5 - fx) * 30 + (Math.sin(ang) * 0.6 + Math.sin(ang * 2.3 + 1) * 0.4) * 20;
+            if (i === 0) ctx.moveTo(fx * w, y); else ctx.lineTo(fx * w, y);
+          }
+          ctx.strokeStyle = "rgba(76, 248, 255, 0.22)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        const bc = (t * 0.008) % 1;
+        const a1 = bc > 0.14 && bc < 0.28 ? Math.sin(((bc - 0.14) / 0.14) * Math.PI) * 0.72 : 0;
+        const a2 = bc > 0.56 && bc < 0.70 ? Math.sin(((bc - 0.56) / 0.14) * Math.PI) * 0.66 : 0;
+        drawBolt(w * 0.34, h * 0.24, [[w * 0.26, h * 0.28], [w * 0.30, h * 0.31], [w * 0.16, h * 0.35], [w * 0.21, h * 0.39], [w * 0.12, h * 0.45]], a1);
+        drawBolt(w * 0.62, h * 0.22, [[w * 0.72, h * 0.26], [w * 0.67, h * 0.30], [w * 0.81, h * 0.33], [w * 0.76, h * 0.39], [w * 0.88, h * 0.44]], a2);
+      }
+
+      t += 1;
+      requestAnimationFrame(renderBg);
+    }
+    renderBg();
   </script>
 </body>
 </html>
