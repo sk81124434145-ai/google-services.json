@@ -19,6 +19,7 @@
     <string name="sample_disclaimer">SIMULATED ENGINE — Numbers and Big/Small results are randomly generated or manually logged. No guaranteed outcomes, betting, deposits, or withdrawals.</string>
     <string name="telegram_url">https://t.me/lAnimeshTrader?text=Hello%2C%20I%20want%20PREDICTOR%205.0%20Access%20Key</string>
     <string name="telegram_join_channel_url">https://t.me/+PfiSV3ZTM6gwNTFl</string>
+    <string name="telegram_upgrade_device_url">https://t.me/lAnimeshTrader?text=Hello%2C%20my%20device%20shows%20Device%20Not%20Supported.%20I%20want%20to%20upgrade%20device%20support%20(%E2%82%B91499).</string>
     <string name="overlay_channel_name">Floating Predictor HUD</string>
     <string name="overlay_channel_desc">Keeps the user-initiated floating analyzer bubble active over other apps.</string>
     <string name="overlay_notif_title">Predictor 5.0 Floating HUD</string>
